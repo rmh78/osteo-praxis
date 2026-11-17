@@ -1,0 +1,40 @@
+schema: spec-driven
+
+# Project context for OpenSpec artifacts (OpenSpec 2.1 / spec-driven schema).
+# Product overview, data model, screens and roadmap live in docs/.
+context: |
+  Product: native iPad app (SwiftUI, iPadOS 26+, iPad only) for an osteopath to document
+  patient, anamnesis, inspection, examination, working hypothesis, treatment and session close.
+  Repository: github.com/rmh78/osteo-praxis. First user: one osteopath opening her own practice.
+  UI is 4 steps (1 Anamnesis, 2 Inspection, 3 General exam incl. working hypothesis,
+  4 Treatment & close); the 6-point school session structure is mapped beneath them.
+  Binding boundaries:
+  - Not a medical device (EU MDR): the app documents only. It never derives, ranks or suggests
+    diagnoses, red flags, tests or treatments from patient data. Completeness prompts may only be
+    triggered by the user's own entries and never evaluate content.
+  - AI is extraction only: on-device Apple Foundation Models + SpeechAnalyzer; every value needs a
+    transcript span and per-field user review. No Private Cloud Compute, no third-party AI, no server.
+  - Patient data stays on device; optional user-toggled encrypted iCloud sync; explicit exports only.
+  - GDPR Art. 9 health data: consent record, export, deletion vs. retention duty (open item).
+  - Test data only in development, CI, screenshots and PRs.
+  - UI and PDF in German (primary) and English; specs, code and PR texts in English.
+  - Domain wording follows the user's school scheme; school-specific catalogs are configurable data.
+
+rules:
+  proposal:
+    - One change = one PR; name the roadmap id (C00, C01, ...) from docs/roadmap.md.
+    - State explicitly whether the change touches the MDR boundary and why it stays documentation-only.
+  specs:
+    - Use SHALL/MUST; every requirement has at least one scenario with WHEN and THEN.
+    - Mark each documentation field as school flow or app addition where relevant.
+    - No verbatim quotes, page references or author names from training material; own words only.
+  design:
+    - Prefer Apple frameworks; no third-party runtime dependencies without an explicit decision.
+  tasks:
+    - Each task names its verification (unit test, UI test, or Simulator screenshot iPad Air 11-inch M3, DE and EN).
+    - Definition of done per PR - build and all tests green, screenshots of changed screens attached, no new string without DE+EN, CI network guard green.
+
+operations:
+  apply:
+    guidance:
+      - Work in small changes, one PR each, test data only.
