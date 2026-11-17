@@ -1,0 +1,173 @@
+name: ios
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 26.6
+        run: |
+          set -euo pipefail
+          if [ ! -d /Applications/Xcode_26.6.app ]; then
+            echo "Xcode 26.6 is not on this image."
+            ls /Applications | grep Xcode || true
+            exit 1
+          fi
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          xcodebuild -version
+
+      - name: Validate OpenSpec
+        env:
+          OPENSPEC_TELEMETRY: "0"
+        run: npx -y @fission-ai/openspec@2.1.0 validate --all --strict
+
+      - name: Check string catalog
+        run: python3 scripts/check-string-catalog.py
+
+      - name: Network guard
+        run: sh scripts/check-network.sh
+
+      - name: Generate the Xcode project
+        run: |
+          set -euo pipefail
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          xcodegen --version
+          xcodegen generate
+          test -d OsteoPraxis.xcodeproj
+
+      - name: Choose the iPad simulator
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+
+          raw = subprocess.check_output(
+              ["xcrun", "simctl", "list", "devices", "available", "-j"],
+              text=True,
+          )
+          devices = json.loads(raw)["devices"]
+          candidates = []
+          for runtime, entries in devices.items():
+              if "iOS" not in runtime:
+                  continue
+              for device in entries:
+                  if not device.get("isAvailable", True):
+                      continue
+                  name = device["name"]
+                  if name == "iPad Air 11-inch (M3)":
+                      rank = 0
+                  elif name.startswith("iPad Air 11-inch"):
+                      rank = 1
+                  else:
+                      continue
+                  candidates.append((rank, runtime, name, device["udid"]))
+          if not candidates:
+              raise SystemExit("no iPad Air 11-inch simulator is available")
+          rank, runtime, name, udid = min(
+              candidates,
+              key=lambda item: (item[0], tuple(-ord(char) for char in item[1])),
+          )
+          Path("build").mkdir(exist_ok=True)
+          Path("build/simulator.txt").write_text(
+              f"name={name}\nruntime={runtime}\nudid={udid}\nrank={rank}\n",
+              encoding="utf-8",
+          )
+          Path("build/destination.txt").write_text(
+              f"platform=iOS Simulator,id={udid}\n",
+              encoding="utf-8",
+          )
+          print(f"chosen simulator: {name} ({runtime})")
+          PY
+          cat build/simulator.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Test
+        run: |
+          set -euo pipefail
+          DEST=$(tr -d '\n' < build/destination.txt)
+          rm -rf build/OsteoPraxis.xcresult
+          xcodebuild test \
+            -project OsteoPraxis.xcodeproj \
+            -scheme OsteoPraxis \
+            -destination "$DEST" \
+            -resultBundlePath "$PWD/build/OsteoPraxis.xcresult" \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: Export screenshots
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ ! -d build/OsteoPraxis.xcresult ]; then
+            echo "no xcresult bundle"
+            exit 1
+          fi
+          rm -rf build/attachments build/screenshots
+          mkdir -p build/screenshots
+          xcrun xcresulttool export attachments \
+            --path build/OsteoPraxis.xcresult \
+            --output-path build/attachments
+          python3 - <<'PY'
+          import json
+          import shutil
+          from pathlib import Path
+
+          staging = Path("build/attachments")
+          output = Path("build/screenshots")
+          manifest_path = staging / "manifest.json"
+          if not manifest_path.exists():
+              raise SystemExit("xcresulttool did not write manifest.json")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+          def walk(node):
+              if isinstance(node, dict):
+                  name = node.get("suggestedHumanReadableName") or node.get("name")
+                  exported = node.get("exportedFileName") or node.get("filename")
+                  if isinstance(name, str) and isinstance(exported, str):
+                      yield name, exported
+                  for value in node.values():
+                      yield from walk(value)
+              elif isinstance(node, list):
+                  for value in node:
+                      yield from walk(value)
+
+          copied = []
+          for name, exported in walk(manifest):
+              source = staging / exported
+              if not source.is_file():
+                  continue
+              safe = "".join(char if char.isalnum() or char in "._-" else "_" for char in name)
+              if "." not in safe:
+                  safe = f"{safe}.png"
+              target = output / safe
+              shutil.copyfile(source, target)
+              copied.append(target.name)
+          print("exported:", ", ".join(copied) or "(none)")
+          missing = [name for name in ("shell-de.png", "shell-en.png") if not (output / name).exists()]
+          if missing:
+              raise SystemExit("missing screenshots: " + ", ".join(missing))
+          PY
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shell-screenshots
+          path: build/screenshots/*.png
+          if-no-files-found: warn

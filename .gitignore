@@ -3,3 +3,5 @@ DerivedData/
 xcuserdata/
 .build/
 *.xcresult
+build/
+*.xcodeproj/
