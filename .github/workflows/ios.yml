@@ -152,9 +152,15 @@ jobs:
               source = staging / exported
               if not source.is_file():
                   continue
-              safe = "".join(char if char.isalnum() or char in "._-" else "_" for char in name)
-              if "." not in safe:
-                  safe = f"{safe}.png"
+              lowered = name.lower()
+              if "shell-de" in lowered:
+                  safe = "shell-de.png"
+              elif "shell-en" in lowered:
+                  safe = "shell-en.png"
+              else:
+                  safe = "".join(char if char.isalnum() or char in "._-" else "_" for char in name)
+                  if "." not in safe:
+                      safe = f"{safe}.png"
               target = output / safe
               shutil.copyfile(source, target)
               copied.append(target.name)
