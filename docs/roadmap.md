@@ -1,0 +1,63 @@
+# Roadmap (draft) – one change = one PR
+
+Global DoD for every implementation PR: build green, all tests green, new behaviour tested, Simulator
+screenshots (iPad Air 11-inch (M3), DE + EN) of every changed screen in the PR, test data only,
+CI network guard green, spec deltas in `openspec/changes/<id>/`.
+
+## Stage 0 – Feasibility
+**C00 `feasibility-test-app`** – small separate test app on the iPad (own target, not merged into the app)
+- Flow: the therapist dictates a synthetic case → sees the transcript and the extracted fields side by side →
+  marks each field **right / wrong / missing** → the app measures time (dictation, recognition, extraction,
+  review) → **CSV export** of all marks and timings (share sheet, manual).
+- Audio is **deleted after recognition by default**; a debug toggle may keep it for test recordings only.
+- Pipeline: SpeechAnalyzer/SpeechTranscriber (de-DE, on-device) → Foundation Models on-device guided
+  generation → span guard. Airplane-mode run proves no network.
+- Test set: 20 synthetic German dictations (10 first visit, 10 follow-up; 60–180 s) with gold field
+  annotations; vocabulary from the configurable domain catalogs. Test data only.
+- Go if: domain-term accuracy ≥ 90 %, precision ≥ 0.90, recall ≥ 0.75, unsupported after guard = 0,
+  extraction p90 ≤ 8 s, median correction < 30 s. Otherwise: decision memo (dictation-only, no AI, or rescope).
+
+## Stage 1 – Documentation core (v1)
+| # | Change | Acceptance criteria (beyond global DoD) |
+|---|---|---|
+| C01 | `project-scaffold` | Xcode project, iPadOS 26, Swift 6 strict, SwiftLint, String Catalog DE/EN with CI missing-key check, network guard, XCUITest screenshot job on iPad Air 11-inch, DEBUG demo seed, privacy manifest. Empty 3-column shell screenshot. |
+| C02 | `app-lock-encrypted-store` | SwiftData store with `.complete` protection test, Face ID/passcode lock with timeout, app-switcher cover. |
+| C03 | `patients-crud-consent` | S1–S4; diacritic search test; consent gate test; 2 000-patient scroll perf test. |
+| C04 | `calendar-local` | S5 day/week, create/move/cancel, overlap warning, kind default; no EventKit. |
+| C05 | `case-flow-shell` | S6 + S7 4-step stepper with school-point mapping as data, origin markers, exam-mode timer (default off), "Create appointment now" ≤ 2 taps (UI test), episodes, autosave ≤ 1 s, audit trail after done. |
+| C06 | `catalogs-and-templates` | Default school catalogs (tests, techniques incl. "custom", patterns, regions, safety items) as data, user templates/checklists CRUD, apply template test. |
+| C07 | `steps-1-3-findings-manual` | Anamnesis in school order + app-addition group, system review with examples, short summary; inspection pins, breathing, skin; exam system grid with quick test, leading system, symptom-area rows, radiating → neuro-tests block, mandatory laterality. |
+| C08 | `safety-checklist-gate` | Step 4 locked until all answered; static identical hint; decision required; follow-up confirm unchanged; item text snapshot test. |
+| C09 | `working-hypothesis` | Required hypothesis (finish blocked when empty), dysfunction rows primary/secondary, static autocomplete, no prefill test. |
+| C10 | `treatment-and-closing` | Entry point + reason, technique rows with rank, retest linked to step-3 rows, comparison inspection, change assessment, closing conversation (next visit when + why required); "same as last time"; ≤ 90 s usability check. |
+| C11 | `followup-delta` | Baseline vs. delta storage, previous-case panel, effective-state view with source dates, no silent copy test. |
+| C12 | `voice-dictation-ondevice` | Mic per section, availability/asset handling, audio deletion test, airplane-mode UI test, lag p90 ≤ 2 s on M3. |
+| C13 | `ai-extraction-review` | S8, availability fallback, span guard, accept/reject/edit, accept-all only after all viewed, nothing persisted before accept, MDR-boundary tests (no safety/diagnosis fill), eval harness rerun attached. |
+| C14 | `symptom-trends` | Optional NRS/ROM settings, S9 charts, empty state, no-interpretation UI inventory. |
+| C15 | `export-pdf-gdpr` | Case PDF DE/EN ≤ 3 s, patient export, encrypted full export round-trip, deletion incl. retention warning. |
+| C16 | `icloud-sync-optional` | Default off, opt-in flow, `.allowsCloudEncryption` schema test, CloudKit schema load test, delete propagates. Prerequisite: open item E2E/ADP verified. |
+| C17 | `v1-hardening` | Accessibility (Dynamic Type, VoiceOver labels), localization review by the first user, perf targets, 1-week dry run with synthetic cases. |
+
+## Stage 2 – Knowledge base (outline)
+- C18 `kb-model-editor`: entries with author/reviewer/review date/status, approval by the practising therapist.
+- C19 `kb-search`: user-initiated search, no patient link (test: identical results in/out of case).
+- C20 `kb-content-batch-1`: first approved entries (tests, techniques, notation) – content PR, review log.
+
+## Stage 3 – Cloud archive (before invoices)
+- C21 `backup-strategy`: reliable encrypted backup and restore test.
+- C22 `cloud-archive-retention`: immutable, encrypted archive copies of finished cases for the 10-year
+  retention duty (GoBD-ready for later invoices); provider and E2E design are open; no cloud processing.
+
+## Stage 4 – Invoices (outline, last)
+- C23 `invoice-gebueh`: GebüH positions, numbering, tax fields.
+- C24 `invoice-gobd-archive`: invoices into the archive from C22, storno instead of delete, export for tax advisor.
+
+## Open questions (to clarify with the first user / Harald)
+1. **"Ausgleichstechniken" / "AGST":** what exactly is meant? Until clarified there is no such technique
+   category, only a neutral "custom" chip.
+2. **Inspection drawing:** pins on a simple outline figure, or freehand Apple Pencil drawing for axes and
+   tilts (roughly doubles the effort of C07)?
+3. **Safe signs on follow-ups:** confirm "unchanged" by default, or re-answer every item each visit?
+4. Retention vs. erasure (§630f BGB vs. GDPR Art. 17) – needs a lawyer.
+5. iCloud end-to-end details (ADP dependency) before C16/C22.
+6. Keyboard dictation vs. own mic button; custom vocabulary; consent text and signature; time-target defaults for exam mode.
