@@ -1,0 +1,174 @@
+import Foundation
+import Testing
+@testable import OsteoPraxis
+
+struct ExtractionSpikeTests {
+    @Test func improvedPromptAddsLocaleAndFewShot() {
+        let current = ExtractionPrompt.instructions(for: .current)
+        let improved = ExtractionPrompt.instructions(for: .improved)
+        #expect(current == ExtractionPrompt.current)
+        #expect(!current.contains(ExtractionPrompt.localeLine))
+        #expect(!current.contains("stechenden Nackenschmerzen"))
+        #expect(improved.contains(ExtractionPrompt.localeLine))
+        #expect(improved.contains("stechenden Nackenschmerzen"))
+        #expect(improved.contains("seit fünf Tagen"))
+    }
+
+    @Test func improvedSamplingIsGreedyAndCurrentStaysUnset() {
+        let current = ExtractionRequest.options(for: .current)
+        let improved = ExtractionRequest.options(for: .improved)
+        #expect(current.samplingMode == nil)
+        #expect(current.temperature == nil)
+        #expect(improved.samplingMode?.kind == .greedy)
+        #expect(improved.temperature == 0)
+    }
+
+    @Test @MainActor func defaultDictationVariantIsCurrent() {
+        #if DEBUG
+        let previous = ExtractionChoice.useImprovedPrompt
+        ExtractionChoice.useImprovedPrompt = false
+        #expect(ExtractionSelection.dictationVariant() == .current)
+        ExtractionChoice.useImprovedPrompt = true
+        #expect(ExtractionSelection.dictationVariant() == .improved)
+        ExtractionChoice.useImprovedPrompt = previous
+        #else
+        #expect(ExtractionSelection.dictationVariant() == .current)
+        #endif
+    }
+
+    @Test func requiredSchemaKeepsEmptyAsBlankAndDropsSentinelPain() {
+        let generated = AnamnesisGeneration(
+            chiefComplaintQuote: "Nacken",
+            chiefComplaint: "Nacken",
+            sinceWhenQuote: "",
+            sinceWhen: "  ",
+            triggerQuote: "Sturz",
+            trigger: "Sturz",
+            localisationQuote: "",
+            localisation: "",
+            painIntensityQuote: "",
+            painIntensity: -1,
+            characterQuote: "stechend",
+            character: "stechend",
+            aggravatingFactorsQuote: "",
+            aggravatingFactors: "",
+            relievingFactorsQuote: "Liegen",
+            relievingFactors: "Liegen"
+        )
+        let raw = SchemaMapping.raw(from: generated)
+        #expect(raw.sinceWhen.value == "  ")
+        #expect(raw.painIntensity.value == "-1")
+        let quoted = SchemaMapping.quoted(from: raw)
+        #expect(quoted.chiefComplaint?.value == "Nacken")
+        #expect(quoted.sinceWhen == nil)
+        #expect(quoted.painIntensity == nil)
+        #expect(quoted.relievingFactors?.value == "Liegen")
+    }
+
+    @Test func optionalSchemaMapsNilToEmpty() {
+        let generated = OptionalAnamnesisGeneration(
+            chiefComplaintQuote: "Nacken",
+            chiefComplaint: "Nacken",
+            sinceWhenQuote: nil,
+            sinceWhen: nil,
+            triggerQuote: nil,
+            trigger: nil,
+            localisationQuote: nil,
+            localisation: nil,
+            painIntensityQuote: "sieben",
+            painIntensity: 7,
+            characterQuote: nil,
+            character: nil,
+            aggravatingFactorsQuote: nil,
+            aggravatingFactors: nil,
+            relievingFactorsQuote: nil,
+            relievingFactors: nil
+        )
+        let raw = SchemaMapping.raw(from: generated)
+        #expect(raw.chiefComplaint.value == "Nacken")
+        #expect(raw.sinceWhen.value.isEmpty)
+        #expect(raw.painIntensity.value == "7")
+        let quoted = SchemaMapping.quoted(from: raw)
+        #expect(quoted.painIntensity?.score == 7)
+        #expect(quoted.sinceWhen == nil)
+    }
+
+    @Test func summaryCountsMatchesAndDrops() {
+        let rows = [
+            sampleRow("01", .current, chief: .match, dropped: 1),
+            sampleRow("06", .current, chief: .missing, dropped: 0),
+            sampleRow("01", .improved, chief: .match, dropped: 0),
+            sampleRow("06", .improved, chief: .match, dropped: 2)
+        ]
+        let summaries = SpikeScore.summarize(rows)
+        let current = summaries.first { $0.variant == .current }
+        let improved = summaries.first { $0.variant == .improved }
+        #expect(current?.matches == 1)
+        #expect(current?.dropped == 1)
+        #expect(current?.expectedNonEmpty == 10)
+        #expect(improved?.matches == 2)
+        #expect(improved?.dropped == 2)
+        let csv = SpikeCSV.render(SpikeReport(rows: rows, summaries: summaries))
+        #expect(csv.contains("summary,current,1,10,1"))
+        #expect(csv.contains("summary,improved,2,10,2"))
+    }
+
+    @Test func unavailableModelSkipsTheCallAndStillReports() async {
+        let fake = FakeSpikeModel(readinessValue: .appleIntelligenceOff)
+        let report = await SpikeRunner.run(client: fake)
+        #expect(report.rows.count == 24)
+        #expect(fake.calls == 0)
+        #expect(report.rows.allSatisfy { $0.readiness == "appleIntelligenceOff" })
+        #expect(report.summaries.allSatisfy { $0.matches == 0 && $0.dropped == 0 && $0.expectedNonEmpty > 0 })
+    }
+
+    @Test func fakeModelFeedsTheMatcher() async {
+        let fake = FakeSpikeModel(readinessValue: .available)
+        let report = await SpikeRunner.run(client: fake)
+        #expect(fake.calls == 24)
+        let first = report.rows.first { $0.sentenceID == "01" && $0.variant == .current }
+        #expect(first?.raw.chiefComplaint.value == "stechenden Nackenschmerzen")
+        #expect(first?.matchStates[.chiefComplaint] == .match)
+        #expect(first?.outcome.fields.chiefComplaint == "stechenden Nackenschmerzen")
+    }
+
+    private func sampleRow(
+        _ id: String,
+        _ variant: ExtractionVariant,
+        chief: FieldMatchState,
+        dropped: Int
+    ) -> SpikeRow {
+        var states: [AnamnesisField: FieldMatchState] = [:]
+        for field in AnamnesisField.allCases {
+            states[field] = .missing
+        }
+        states[.chiefComplaint] = chief
+        return SpikeRow(
+            sentenceID: id,
+            variant: variant,
+            raw: RawAnamnesis(),
+            outcome: ExtractionOutcome(fields: ExtractedAnamnesis(), proposals: [:], droppedCount: dropped),
+            matchStates: states,
+            readiness: "available",
+            latency: 0
+        )
+    }
+}
+
+private final class FakeSpikeModel: AnamnesisModelClient, @unchecked Sendable {
+    var readinessValue: ModelReadiness
+    private(set) var calls = 0
+
+    init(readinessValue: ModelReadiness) {
+        self.readinessValue = readinessValue
+    }
+
+    func readiness(for locale: Locale) -> ModelReadiness { readinessValue }
+
+    func complete(transcript: String, locale: Locale, variant: ExtractionVariant) async throws -> RawAnamnesis {
+        calls += 1
+        return RawAnamnesis(
+            chiefComplaint: RawSlot(value: "stechenden Nackenschmerzen", quote: "stechenden Nackenschmerzen")
+        )
+    }
+}
