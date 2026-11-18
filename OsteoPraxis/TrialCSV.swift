@@ -18,6 +18,8 @@ struct TrialExportRow: Equatable, Sendable {
     var audioKept: Bool
     var extractionStatus: String = ExtractionStatus.ok.rawValue
     var extractionDetail: String = ""
+    var testSentenceID: String = ""
+    var matchStates: [AnamnesisField: FieldMatchState] = [:]
     var fields: [AnamnesisField: StoredField]
 }
 
@@ -47,7 +49,7 @@ enum TrialCSV {
             "id", "createdAt", "locale", "transcript",
             "recordingSeconds", "transcriptionSeconds", "extractionSeconds", "ratingSeconds",
             "rightCount", "wrongCount", "missingCount", "droppedCount", "audioKept",
-            "extractionStatus", "extractionDetail"
+            "extractionStatus", "extractionDetail", "testSentenceID"
         ]
         for field in AnamnesisField.allCases {
             names.append("\(field.rawValue)Extracted")
@@ -56,6 +58,7 @@ enum TrialCSV {
             names.append("\(field.rawValue)Dropped")
             names.append("\(field.rawValue)Mark")
             names.append("\(field.rawValue)Correction")
+            names.append("\(field.rawValue)Match")
         }
         return names.joined(separator: ",")
     }()
@@ -80,7 +83,8 @@ enum TrialCSV {
                 String(row.droppedCount),
                 row.audioKept ? "true" : "false",
                 row.extractionStatus,
-                row.extractionDetail
+                row.extractionDetail,
+                row.testSentenceID
             ]
             for field in AnamnesisField.allCases {
                 let stored = row.fields[field] ?? StoredField(extracted: "", mark: "", correction: "")
@@ -90,6 +94,7 @@ enum TrialCSV {
                 cells.append(stored.dropped ? "true" : "false")
                 cells.append(stored.mark)
                 cells.append(stored.correction)
+                cells.append(row.matchStates[field]?.rawValue ?? "")
             }
             lines.append(cells.map(escape).joined(separator: ","))
         }

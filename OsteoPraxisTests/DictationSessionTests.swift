@@ -153,6 +153,28 @@ struct DictationSessionTests {
         #expect(stored.isEmpty)
     }
 
+    @Test func testSentenceMatchStatesSurviveACorrection() async throws {
+        let harness = try SessionHarness()
+        harness.session.status = .ready
+        harness.session.selectTestSentence("01")
+        await harness.session.startRecording()
+        harness.session.stopRecording()
+        await harness.session.waitForWork()
+        let before = harness.session.ratingDraft?.matchStates
+        #expect(harness.session.ratingDraft?.testSentenceID == "01")
+        #expect(before?[.chiefComplaint] == .mismatch)
+        #expect(before?[.trigger] == .expectedEmptyOK)
+        #expect(before?[.painIntensity] == .missing)
+        #expect(before?.count == 8)
+        harness.session.setCorrection(.chiefComplaint, "anders")
+        #expect(harness.session.ratingDraft?.matchStates == before)
+        markAll(harness.session)
+        harness.session.finish(in: harness.context)
+        let stored = try harness.context.fetch(FetchDescriptor<DictationTrial>())
+        #expect(stored.first?.testSentenceID == "01")
+        #expect(MatchStateStore.decode(stored.first?.matchStatesJSON ?? "") == before)
+    }
+
     private func markAll(_ session: DictationSession) {
         for field in AnamnesisField.allCases {
             session.setMark(field, .right)
