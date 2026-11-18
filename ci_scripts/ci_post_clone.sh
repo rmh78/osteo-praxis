@@ -4,15 +4,21 @@ set -eu
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$root"
 
-team=${CI_TEAM_ID:-7H4A6PWSPS}
+if [ -n "${OSTEO_TEAM_ID+x}" ]; then
+  team=$OSTEO_TEAM_ID
+else
+  team=7H4A6PWSPS
+fi
 build=${CI_BUILD_NUMBER:-1}
 case "$team" in
   K7NUUHY6NB)
     echo "Refusing team K7NUUHY6NB" >&2
     exit 1
     ;;
-  *[!A-Za-z0-9]*)
-    echo "CI_TEAM_ID must be an Apple team id" >&2
+  [A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9])
+    ;;
+  *)
+    echo "OSTEO_TEAM_ID must be 10 uppercase letters or digits" >&2
     exit 1
     ;;
 esac
@@ -22,6 +28,8 @@ case "$build" in
     exit 1
     ;;
 esac
+
+echo "DEVELOPMENT_TEAM=${team} CURRENT_PROJECT_VERSION=${build}"
 
 version=2.47.0
 expected=6ef12a3ef5327c2c713397f46d9160550f8b1cdc5c925cd884d65c77c9f696cd
