@@ -31,7 +31,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.rmh78.osteopraxis
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_ENTITLEMENTS: OsteoPraxis/OsteoPraxis.entitlements
-        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_CFBundleDisplayName: Osteo Praxis
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Osteo Praxis nimmt die Testdiktate auf diesem iPad auf. Die Aufnahme bleibt auf dem Gerät und wird nach der Erkennung gelöscht."
@@ -40,6 +40,26 @@ targets:
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
         TARGETED_DEVICE_FAMILY: "2"
+    postBuildScripts:
+      - name: Set CFBundleIconName
+        basedOnDependencyAnalysis: true
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
+          - $(DERIVED_FILE_DIR)/cfbundle-icon-name.stamp
+        script: |
+          set -euo pipefail
+          plist="${TARGET_BUILD_DIR}/${INFOPLIST_PATH}"
+          if ! /usr/libexec/PlistBuddy -c "Print :CFBundleIconName" "$plist" >/dev/null 2>&1; then
+            /usr/libexec/PlistBuddy -c "Add :CFBundleIconName string AppIcon" "$plist"
+          else
+            /usr/libexec/PlistBuddy -c "Set :CFBundleIconName AppIcon" "$plist"
+          fi
+          name=$(/usr/bin/plutil -extract CFBundleIconName raw -o - "$plist")
+          test "$name" = "AppIcon"
+          mkdir -p "${DERIVED_FILE_DIR}"
+          touch "${DERIVED_FILE_DIR}/cfbundle-icon-name.stamp"
   OsteoPraxisTests:
     type: bundle.unit-test
     platform: iOS

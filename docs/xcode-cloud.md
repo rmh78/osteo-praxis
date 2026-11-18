@@ -28,6 +28,8 @@ Use team 7H4A6PWSPS. Do not use team K7NUUHY6NB.
 
 `Signing.xcconfig` includes `Local.xcconfig` and sets automatic signing. The app target and both test targets use that file. `ITSAppUsesNonExemptEncryption` is NO. `PrivacyInfo.xcprivacy` is a resource of the app target. `TestFlight/WhatToTest.de-DE.txt` and `TestFlight/WhatToTest.en-US.txt` are the tester notes. They describe the fictional dictation test only.
 
+The app icon is a designed asset, `OsteoPraxis/Assets.xcassets/AppIcon.appiconset/AppIcon.png`. It is a 1024x1024 RGB PNG with no alpha channel. `ASSETCATALOG_COMPILER_APPICON_NAME` is `AppIcon`. The asset compiler writes that name under `CFBundleIcons~ipad` only. A build phase then sets the top-level `CFBundleIconName` to `AppIcon`.
+
 `Local.xcconfig` is gitignored. The script overwrites it in the clone. Keep your own copy on a Mac you use for device installs.
 
 ## Release to TestFlight
@@ -49,5 +51,6 @@ After an archive, confirm three things on the build.
 1. The build number matches `CI_BUILD_NUMBER`.
 2. Export compliance is already answered, because `ITSAppUsesNonExemptEncryption` is NO.
 3. The tester notes are the German and English files in `TestFlight/`.
+4. `CFBundleIconName` in the built Info.plist is `AppIcon`.
 
 GitHub Actions does not run this archive. The macOS job in `.github/workflows/ios.yml` starts only from `workflow_dispatch`. Pull requests run the Linux checks.
