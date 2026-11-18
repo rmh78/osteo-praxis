@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Pick the iPad Air 11-inch simulator. Prefer the M4 name and the iOS 27.2 runtime."""
 
 import json
 import re
