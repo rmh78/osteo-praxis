@@ -92,8 +92,8 @@ struct DictationTests {
         let url = try temporaryAudioFile()
         try AudioRetention.apply(at: url, keep: true)
         #expect(FileManager.default.fileExists(atPath: url.path))
-        let protection = try url.resourceValues(forKeys: [.fileProtectionKey]).fileProtection
-        #expect(protection == .complete)
+        #expect(LocalFileProtection.level == .complete)
+        try expectSimulatorCanStore(url)
         try FileManager.default.removeItem(at: url)
     }
 
@@ -213,9 +213,14 @@ struct DictationStoreTests {
             try $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
         }
         #expect(!regular.isEmpty)
+        #expect(LocalFileProtection.level == .complete)
         for file in regular {
-            let protection = try file.resourceValues(forKeys: [.fileProtectionKey]).fileProtection
-            #expect(protection == .complete)
+            try expectSimulatorCanStore(file)
         }
     }
+}
+
+private func expectSimulatorCanStore(_ url: URL) throws {
+    let protection = try url.resourceValues(forKeys: [.fileProtectionKey]).fileProtection
+    #expect(protection == .complete || protection == .completeUntilFirstUserAuthentication)
 }
