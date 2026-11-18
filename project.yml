@@ -1,0 +1,76 @@
+name: OsteoPraxis
+options:
+  bundleIdPrefix: com.rmh78.osteopraxis
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: de
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    TARGETED_DEVICE_FAMILY: "2"
+    IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+    SUPPORTS_MACCATALYST: NO
+    SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEVELOPMENT_LANGUAGE: de
+    CODE_SIGN_IDENTITY: ""
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGNING_ALLOWED: NO
+    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: 0.1.0
+targets:
+  OsteoPraxis:
+    type: application
+    platform: iOS
+    sources:
+      - path: OsteoPraxis
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rmh78.osteopraxis
+        GENERATE_INFOPLIST_FILE: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Osteo Praxis
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        TARGETED_DEVICE_FAMILY: "2"
+  OsteoPraxisTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: OsteoPraxisTests
+    dependencies:
+      - target: OsteoPraxis
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.rmh78.osteopraxis.tests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/OsteoPraxis.app/OsteoPraxis"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+  OsteoPraxisUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: OsteoPraxisUITests
+    dependencies:
+      - target: OsteoPraxis
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.rmh78.osteopraxis.uitests
+        TEST_TARGET_NAME: OsteoPraxis
+schemes:
+  OsteoPraxis:
+    build:
+      targets:
+        OsteoPraxis: all
+        OsteoPraxisTests: [test]
+        OsteoPraxisUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - OsteoPraxisTests
+        - OsteoPraxisUITests
