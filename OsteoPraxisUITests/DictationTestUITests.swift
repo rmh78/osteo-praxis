@@ -18,22 +18,55 @@ final class DictationTestUITests: XCTestCase {
     }
 
     func testLockScreenInGerman() {
-        let app = launch(language: "de", locale: "de_DE", unlocked: false)
+        let app = launch(language: "de", locale: "de_DE", unlocked: false, extra: ["-uiTestBiometry", "touchID"])
         let title = app.staticTexts["lock.title"]
         XCTAssertTrue(title.waitForExistence(timeout: 30))
         XCTAssertEqual(title.label, "Osteo Praxis ist gesperrt.")
+        XCTAssertEqual(app.staticTexts["lock.body"].label, "Entsperre mit Touch ID oder dem Gerätecode.")
         XCTAssertTrue(app.buttons["lock.unlock"].exists)
+        XCTAssertFalse(app.buttons["lock.settings"].exists)
         XCTAssertFalse(app.buttons["dictation.record"].exists)
         attach(app, name: "lock-de")
     }
 
     func testLockScreenInEnglish() {
-        let app = launch(language: "en", locale: "en_US", unlocked: false)
+        let app = launch(language: "en", locale: "en_US", unlocked: false, extra: ["-uiTestBiometry", "touchID"])
         let title = app.staticTexts["lock.title"]
         XCTAssertTrue(title.waitForExistence(timeout: 30))
         XCTAssertEqual(title.label, "Osteo Praxis is locked.")
+        XCTAssertEqual(app.staticTexts["lock.body"].label, "Unlock with Touch ID or the device passcode.")
         XCTAssertTrue(app.buttons["lock.unlock"].exists)
+        XCTAssertFalse(app.buttons["lock.settings"].exists)
         attach(app, name: "lock-en")
+    }
+
+    func testMissingPasscodeInGerman() {
+        let app = launch(language: "de", locale: "de_DE", unlocked: false, extra: ["-uiTestPasscodeMissing"])
+        let title = app.staticTexts["lock.title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 30))
+        XCTAssertEqual(
+            app.staticTexts["lock.passcodeMissing"].label,
+            "Ohne Gerätecode bleibt Osteo Praxis gesperrt. Lege in den Einstellungen einen Code fest."
+        )
+        XCTAssertTrue(app.buttons["lock.settings"].exists)
+        XCTAssertEqual(app.buttons["lock.settings"].label, "Einstellungen öffnen")
+        XCTAssertFalse(app.buttons["lock.unlock"].exists)
+        XCTAssertFalse(app.buttons["dictation.record"].exists)
+        attach(app, name: "lock-passcode-de")
+    }
+
+    func testMissingPasscodeInEnglish() {
+        let app = launch(language: "en", locale: "en_US", unlocked: false, extra: ["-uiTestPasscodeMissing"])
+        let title = app.staticTexts["lock.title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 30))
+        XCTAssertEqual(
+            app.staticTexts["lock.passcodeMissing"].label,
+            "Osteo Praxis stays locked until this iPad has a passcode. Set a passcode in Settings."
+        )
+        XCTAssertTrue(app.buttons["lock.settings"].exists)
+        XCTAssertEqual(app.buttons["lock.settings"].label, "Open Settings")
+        XCTAssertFalse(app.buttons["lock.unlock"].exists)
+        attach(app, name: "lock-passcode-en")
     }
 
     func testDictationFlowInGerman() {

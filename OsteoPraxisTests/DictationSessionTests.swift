@@ -1,4 +1,5 @@
 import Foundation
+import LocalAuthentication
 import SwiftData
 import Testing
 @testable import OsteoPraxis
@@ -206,6 +207,85 @@ struct LockTests {
         #expect(!lock.isLocked)
         #expect(!lock.unlockFailed)
     }
+
+    @Test func stateMappingNamesTheBiometryWhenThePasscodeIsSet() {
+        let rows: [(BiometryKind, LockGate)] = [
+            (.touchID, .authenticate(.touchID)),
+            (.faceID, .authenticate(.faceID)),
+            (.opticID, .authenticate(.opticID)),
+            (.none, .authenticate(.none))
+        ]
+        for (biometry, expected) in rows {
+            let gate = lockGate(biometry: biometry, passcodeSet: true)
+            #expect(gate == expected)
+        }
+        #expect(LockGate.authenticate(.touchID).messageKey == "lock.body.touchID")
+        #expect(LockGate.authenticate(.faceID).messageKey == "lock.body.faceID")
+        #expect(LockGate.authenticate(.opticID).messageKey == "lock.body.opticID")
+        #expect(LockGate.authenticate(.none).messageKey == "lock.body.passcode")
+        #expect(LockGate.authenticate(.touchID).offersUnlock)
+        #expect(!LockGate.authenticate(.touchID).offersSettings)
+    }
+
+    @Test func stateMappingStaysLockedWithoutAPasscode() {
+        for biometry in [BiometryKind.touchID, .faceID, .opticID, .none] {
+            let gate = lockGate(biometry: biometry, passcodeSet: false)
+            #expect(gate == .passcodeMissing)
+        }
+        #expect(LockGate.passcodeMissing.messageKey == "lock.passcodeMissing")
+        #expect(LockGate.passcodeMissing.offersSettings)
+        #expect(!LockGate.passcodeMissing.offersUnlock)
+    }
+
+    @Test func passcodeNotSetErrorIsTheOnlyMissingPasscodeSignal() {
+        let missing = NSError(domain: LAError.errorDomain, code: LAError.passcodeNotSet.rawValue)
+        let other = NSError(domain: LAError.errorDomain, code: LAError.biometryNotAvailable.rawValue)
+        #expect(isPasscodeNotSet(missing))
+        #expect(!isPasscodeNotSet(other))
+        #expect(!isPasscodeNotSet(nil))
+        #expect(biometryKind(.touchID) == .touchID)
+        #expect(biometryKind(.faceID) == .faceID)
+        #expect(biometryKind(.opticID) == .opticID)
+        #expect(biometryKind(.none) == .none)
+    }
+
+    @Test func noPasscodeStaysLocked() async {
+        let authenticator = StubAuthenticator(
+            hardware: LockHardware(biometry: .touchID, passcodeSet: false),
+            result: .success
+        )
+        let lock = AppLock(authenticator: authenticator, startsLocked: true)
+        #expect(lock.gate == .passcodeMissing)
+        await lock.unlock()
+        #expect(lock.isLocked)
+        #expect(lock.gate == .passcodeMissing)
+    }
+
+    @Test func lostPasscodeSwitchesToTheSettingsGate() async {
+        let authenticator = StubAuthenticator(
+            hardware: LockHardware(biometry: .touchID, passcodeSet: true),
+            result: .passcodeNotSet
+        )
+        let lock = AppLock(authenticator: authenticator, startsLocked: true)
+        #expect(lock.gate == .authenticate(.touchID))
+        await lock.unlock()
+        #expect(lock.isLocked)
+        #expect(lock.gate == .passcodeMissing)
+        #expect(!lock.unlockFailed)
+    }
+
+    @Test func aNewPasscodeClearsTheSettingsGate() {
+        let authenticator = StubAuthenticator(
+            hardware: LockHardware(biometry: .faceID, passcodeSet: false),
+            result: .failed
+        )
+        let lock = AppLock(authenticator: authenticator, startsLocked: true)
+        #expect(lock.gate == .passcodeMissing)
+        authenticator.hardwareValue = LockHardware(biometry: .faceID, passcodeSet: true)
+        lock.sceneChanged(.active)
+        #expect(lock.gate == .authenticate(.faceID))
+        #expect(lock.isLocked)
+    }
 }
 
 @MainActor
@@ -316,11 +396,33 @@ private actor PermissionGate: MicrophoneAccess {
 }
 
 private struct AcceptingAuthenticator: DeviceAuthenticating {
-    func authenticate(reason: String) async -> Bool { true }
+    func hardware() -> LockHardware {
+        LockHardware(biometry: .touchID, passcodeSet: true)
+    }
+
+    func authenticate(reason: String) async -> UnlockResult { .success }
 }
 
 private struct DenyingAuthenticator: DeviceAuthenticating {
-    func authenticate(reason: String) async -> Bool { false }
+    func hardware() -> LockHardware {
+        LockHardware(biometry: .touchID, passcodeSet: true)
+    }
+
+    func authenticate(reason: String) async -> UnlockResult { .failed }
+}
+
+private final class StubAuthenticator: DeviceAuthenticating, @unchecked Sendable {
+    var hardwareValue: LockHardware
+    var result: UnlockResult
+
+    init(hardware: LockHardware, result: UnlockResult) {
+        hardwareValue = hardware
+        self.result = result
+    }
+
+    func hardware() -> LockHardware { hardwareValue }
+
+    func authenticate(reason: String) async -> UnlockResult { result }
 }
 
 private final class ManualClock: @unchecked Sendable {
