@@ -2,7 +2,6 @@ import CoreTransferable
 import SwiftUI
 import UniformTypeIdentifiers
 
-#if DEBUG
 struct ExtractionSpikeView: View {
     var client: any AnamnesisModelClient
     var onClose: () -> Void
@@ -137,4 +136,3 @@ struct SpikeCSVDocument: Transferable {
         .suggestedFileName("extraction-spike.csv")
     }
 }
-#endif

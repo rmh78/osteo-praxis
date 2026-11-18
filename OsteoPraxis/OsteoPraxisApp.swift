@@ -4,7 +4,7 @@ import SwiftUI
 @main
 struct OsteoPraxisApp: App {
     private enum Launch {
-        case ready(ModelContainer, DictationSession, AppLock)
+        case ready(ModelContainer, DictationSession, AppLock, DistributionGate)
         case storeFailed(String)
     }
 
@@ -25,12 +25,13 @@ struct OsteoPraxisApp: App {
             try? recordings.sweep()
         }
         let lock = AppLock(authenticator: SystemAuthenticator(), startsLocked: startsLocked)
+        let gate = DistributionGate()
         let opened = AppLaunch.resolve {
             try AppModelContainer.makeForAppLaunch(protector: protector)
         }
         switch opened {
         case .ready(let container):
-            launch = .ready(container, DictationComposition.makeSession(), lock)
+            launch = .ready(container, DictationComposition.makeSession(gate: gate), lock, gate)
         case .storeFailed(let code):
             launch = .storeFailed(code)
         }
@@ -39,8 +40,8 @@ struct OsteoPraxisApp: App {
     var body: some Scene {
         WindowGroup {
             switch launch {
-            case .ready(let container, let session, let lock):
-                RootView(session: session, lock: lock)
+            case .ready(let container, let session, let lock, let gate):
+                RootView(session: session, lock: lock, gate: gate)
                     .modelContainer(container)
             case .storeFailed(let code):
                 StoreOpenFailureView(code: code)
@@ -52,6 +53,7 @@ struct OsteoPraxisApp: App {
 private struct RootView: View {
     @Bindable var session: DictationSession
     @Bindable var lock: AppLock
+    var gate: DistributionGate
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -59,7 +61,7 @@ private struct RootView: View {
             if lock.isLocked {
                 LockScreen(lock: lock)
             } else {
-                DictationTestView(session: session, lock: lock)
+                DictationTestView(session: session, lock: lock, gate: gate)
             }
             if lock.coverVisible {
                 PrivacyCover()
@@ -68,5 +70,6 @@ private struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             lock.sceneChanged(phase)
         }
+        .task { await gate.resolveOnce() }
     }
 }

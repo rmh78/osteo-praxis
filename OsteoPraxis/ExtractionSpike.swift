@@ -61,23 +61,21 @@ enum ExtractionRequest {
 }
 
 enum ExtractionSelection {
-    @MainActor
-    static func dictationVariant() -> ExtractionVariant {
-        #if DEBUG
-        if ExtractionChoice.useImprovedPrompt {
+    static func dictationVariant(
+        channel: DistributionChannel,
+        useImprovedPrompt: Bool
+    ) -> ExtractionVariant {
+        if channel == .`internal` && useImprovedPrompt {
             return .improved
         }
-        #endif
         return .current
     }
 }
 
-#if DEBUG
 @MainActor
 enum ExtractionChoice {
     static var useImprovedPrompt = false
 }
-#endif
 
 struct RawSlot: Equatable, Sendable {
     var value: String
@@ -457,14 +455,16 @@ struct FixtureSpikeModel: AnamnesisModelClient {
         )
     }
 }
+#endif
 
 @MainActor
 enum SpikeComposition {
     static func makeClient() -> any AnamnesisModelClient {
+        #if DEBUG
         if ProcessInfo.processInfo.arguments.contains(AppModelContainer.uiTestFixturesArgument) {
             return FixtureSpikeModel()
         }
+        #endif
         return SystemAnamnesisModel()
     }
 }
-#endif

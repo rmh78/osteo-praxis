@@ -31,11 +31,14 @@ private struct MarkButton: View {
 struct DictationTestView: View {
     @Bindable var session: DictationSession
     @Bindable var lock: AppLock
+    var gate: DistributionGate
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \DictationTrial.createdAt, order: .reverse) private var trials: [DictationTrial]
-    #if DEBUG
     @State private var showSpike = false
-    #endif
+
+    private var showsTestTools: Bool {
+        gate.channel == .`internal`
+    }
 
     var body: some View {
         NavigationSplitView {
@@ -113,17 +116,13 @@ struct DictationTestView: View {
 
     @ViewBuilder
     private var idleDetail: some View {
-        #if DEBUG
-        if showSpike {
+        if showsTestTools && showSpike {
             ExtractionSpikeView(client: SpikeComposition.makeClient()) {
                 showSpike = false
             }
         } else {
             testSetDetail
         }
-        #else
-        testSetDetail
-        #endif
     }
 
     @ViewBuilder
@@ -146,19 +145,19 @@ struct DictationTestView: View {
                     .foregroundStyle(.secondary)
                 Text("dictation.boundary")
                     .font(.callout)
-                Button("testset.open") {
-                    session.showTestSetList()
+                if showsTestTools {
+                    Button("testset.open") {
+                        session.showTestSetList()
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(!session.allowsTestSetNavigation)
+                    .accessibilityIdentifier("testset.open")
+                    Button("spike.open") {
+                        showSpike = true
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("spike.open")
                 }
-                .buttonStyle(.bordered)
-                .disabled(!session.allowsTestSetNavigation)
-                .accessibilityIdentifier("testset.open")
-                #if DEBUG
-                Button("spike.open") {
-                    showSpike = true
-                }
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("spike.open")
-                #endif
                 availability
                 localePicker
                 Picker("lock.timeout", selection: $lock.timeout) {
