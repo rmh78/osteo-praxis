@@ -156,6 +156,37 @@ final class DictationTestUITests: XCTestCase {
         attach(app, name: "testset-result-en")
     }
 
+    func testDistributionInternalShowsToolsInGerman() {
+        let app = launch(language: "de", locale: "de_DE")
+        let spike = app.buttons["spike.open"]
+        XCTAssertTrue(spike.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["testset.open"].exists)
+        attach(app, name: "tools-dictation-de")
+        spike.tap()
+        let toggle = app.descendants(matching: .any)["spike.useImproved"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        attach(app, name: "tools-spike-de")
+    }
+
+    func testDistributionInternalShowsToolsInEnglish() {
+        let app = launch(language: "en", locale: "en_US")
+        let spike = app.buttons["spike.open"]
+        XCTAssertTrue(spike.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["testset.open"].exists)
+        attach(app, name: "tools-dictation-en")
+        spike.tap()
+        let toggle = app.descendants(matching: .any)["spike.useImproved"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        attach(app, name: "tools-spike-en")
+    }
+
+    func testDistributionHiddenHidesTools() {
+        let app = launch(language: "de", locale: "de_DE", distribution: "hidden")
+        XCTAssertTrue(app.buttons["dictation.record"].waitForExistence(timeout: 30))
+        XCTAssertFalse(app.buttons["spike.open"].exists)
+        XCTAssertFalse(app.buttons["testset.open"].exists)
+    }
+
     func testExtractionSpikeInGerman() {
         openSpike(language: "de", locale: "de_DE", shot: "spike-runner-de")
     }
@@ -294,6 +325,7 @@ final class DictationTestUITests: XCTestCase {
         locale: String,
         fixtures: Bool = true,
         unlocked: Bool = true,
+        distribution: String = "internal",
         extra: [String] = []
     ) -> XCUIApplication {
         let app = XCUIApplication()
@@ -301,7 +333,9 @@ final class DictationTestUITests: XCTestCase {
             "-AppleLanguages",
             "(\(language))",
             "-AppleLocale",
-            locale
+            locale,
+            "-uiTestDistribution",
+            distribution
         ]
         if fixtures {
             arguments.append("-uiTestFixtures")
