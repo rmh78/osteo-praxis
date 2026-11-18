@@ -5,7 +5,7 @@ Portrait: sidebar collapses. Lock screen overlays everything (app-security).
 
 | # | Screen | Column | Content / actions | Spec |
 |---|---|---|---|---|
-| S0 | Lock | full | Face ID / passcode prompt, neutral cover | app-security |
+| S0 | Lock | full | Biometry or passcode prompt, or a Settings button when the iPad has no passcode. Neutral cover. | app-security |
 | S1 | Patient list | sidebar/content | search, + new, archived filter, consent badge | patients |
 | S2 | Patient detail | detail | master data, consent, episodes, appointments, last working hypothesis/techniques (read-only), trends link | patients |
 | S3 | Patient edit (sheet) | sheet | form | patients |
@@ -46,8 +46,14 @@ Calendar entry: S5 tap appointment → S7 directly (patient preselected).
 | nav.patients | Patienten | Patients |
 | nav.calendar | Kalender | Calendar |
 | nav.settings | Einstellungen | Settings |
-| lock.title | Praxis gesperrt | Practice locked |
+| lock.title | Osteo Praxis ist gesperrt. | Osteo Praxis is locked. |
+| lock.body.touchID | Entsperre mit Touch ID oder dem Gerätecode. | Unlock with Touch ID or the device passcode. |
+| lock.body.faceID | Entsperre mit Face ID oder dem Gerätecode. | Unlock with Face ID or the device passcode. |
+| lock.body.opticID | Entsperre mit Optic ID oder dem Gerätecode. | Unlock with Optic ID or the device passcode. |
+| lock.body.passcode | Entsperre mit dem Gerätecode. | Unlock with the device passcode. |
+| lock.passcodeMissing | Ohne Gerätecode bleibt Osteo Praxis gesperrt. Lege in den Einstellungen einen Code fest. | Osteo Praxis stays locked until this iPad has a passcode. Set a passcode in Settings. |
 | lock.unlock | Entsperren | Unlock |
+| lock.settings | Einstellungen öffnen | Open Settings |
 | patients.search | Patient suchen | Search patient |
 | patients.new | Neuer Patient | New patient |
 | patients.consent.missing | Einwilligung fehlt | Consent missing |

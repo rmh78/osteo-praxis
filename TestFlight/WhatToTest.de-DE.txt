@@ -1,0 +1,5 @@
+Interne Testversion der Diktatprobe. Alle Texte sind erfunden.
+
+Prüfe die Sperre. Der Text nennt Touch ID, Face ID oder den Gerätecode, passend zu diesem iPad. Ohne Gerätecode bleibt die App gesperrt und bietet Einstellungen an.
+
+Es gibt keine Patientendaten.

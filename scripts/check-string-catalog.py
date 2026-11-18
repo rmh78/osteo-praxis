@@ -3,16 +3,23 @@ import json
 import sys
 from pathlib import Path
 
-path = Path("OsteoPraxis/Localizable.xcstrings")
-catalog = json.loads(path.read_text(encoding="utf-8"))
+catalogs = (
+    Path("OsteoPraxis/Localizable.xcstrings"),
+    Path("OsteoPraxis/InfoPlist.xcstrings"),
+)
 missing = []
-for key, entry in catalog.get("strings", {}).items():
-    localizations = entry.get("localizations", {})
-    for language in ("de", "en"):
-        unit = localizations.get(language, {}).get("stringUnit", {})
-        if unit.get("state") != "translated" or not unit.get("value"):
-            missing.append(f"{key} missing {language}")
+for path in catalogs:
+    catalog = json.loads(path.read_text(encoding="utf-8"))
+    count = 0
+    for key, entry in catalog.get("strings", {}).items():
+        count += 1
+        localizations = entry.get("localizations", {})
+        for language in ("de", "en"):
+            unit = localizations.get(language, {}).get("stringUnit", {})
+            if unit.get("state") != "translated" or not unit.get("value"):
+                missing.append(f"{path.name}: {key} missing {language}")
+    print(f"{path.name}: {count} keys")
 if missing:
     print("\n".join(missing))
     sys.exit(1)
-print(f"{len(catalog.get('strings', {}))} keys have de and en")
+print("de and en are present")
