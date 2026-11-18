@@ -52,6 +52,7 @@ enum ExtractionFailure: Error, Equatable, Sendable {
 
 struct OnDeviceExtractor: AnamnesisExtracting {
     var model: any AnamnesisModelClient = SystemAnamnesisModel()
+    var variant: @MainActor () -> ExtractionVariant = { .current }
 
     func readiness(for locale: Locale) -> ModelReadiness {
         model.readiness(for: locale)
@@ -61,7 +62,7 @@ struct OnDeviceExtractor: AnamnesisExtracting {
         let raw = try await model.complete(
             transcript: transcript,
             locale: locale,
-            variant: ExtractionSelection.dictationVariant()
+            variant: variant()
         )
         return SpanGuard.apply(transcript: transcript, quoted: SchemaMapping.quoted(from: raw), locale: locale)
     }

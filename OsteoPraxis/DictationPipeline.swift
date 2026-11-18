@@ -167,7 +167,7 @@ final class IdleCapture: AudioCapturing {
 
 enum DictationComposition {
     @MainActor
-    static func makeSession() -> DictationSession {
+    static func makeSession(gate: DistributionGate) -> DictationSession {
         let protector = SystemFileProtection()
         let recordings = (try? RecordingFolder.live(protector: protector))
             ?? RecordingFolder(root: FileManager.default.temporaryDirectory, protector: protector)
@@ -187,7 +187,12 @@ enum DictationComposition {
         #endif
         return DictationSession(
             speech: OnDeviceSpeech(),
-            extractor: OnDeviceExtractor(),
+            extractor: OnDeviceExtractor(variant: {
+                ExtractionSelection.dictationVariant(
+                    channel: gate.channel,
+                    useImprovedPrompt: ExtractionChoice.useImprovedPrompt
+                )
+            }),
             microphone: SystemMicrophoneAccess(),
             capture: AVAudioCapture(),
             recordings: recordings,
