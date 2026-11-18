@@ -1,0 +1,5 @@
+Internal build of the dictation test. Every text is fictional.
+
+Check the lock. The text names Touch ID, Face ID, or the device passcode for this iPad. With no passcode, the app stays locked and offers Settings.
+
+There is no patient data.
