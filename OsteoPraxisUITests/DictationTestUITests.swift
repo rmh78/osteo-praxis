@@ -134,6 +134,28 @@ final class DictationTestUITests: XCTestCase {
         XCTAssertFalse(row.waitForExistence(timeout: 2))
     }
 
+    func testTestSetFlowInGerman() {
+        let app = launch(language: "de", locale: "de_DE")
+        openSentenceOne(in: app, listShot: "testset-list-de", recordShot: "testset-record-de")
+        let status = app.descendants(matching: .any)["testset.extractionStatus"].firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 10))
+        XCTAssertTrue(status.label.contains("ok"))
+        XCTAssertTrue(app.staticTexts["testset.soll.chiefComplaint"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["testset.ist.chiefComplaint"].exists)
+        XCTAssertTrue(app.staticTexts["testset.match.chiefComplaint"].exists)
+        attach(app, name: "testset-result-de")
+    }
+
+    func testTestSetFlowInEnglish() {
+        let app = launch(language: "en", locale: "en_US")
+        openSentenceOne(in: app, listShot: "testset-list-en", recordShot: "testset-record-en")
+        let status = app.descendants(matching: .any)["testset.extractionStatus"].firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 10))
+        XCTAssertTrue(status.label.contains("ok"))
+        XCTAssertTrue(app.staticTexts["testset.soll.chiefComplaint"].waitForExistence(timeout: 5))
+        attach(app, name: "testset-result-en")
+    }
+
     func testUnavailableModelInGerman() {
         let app = launch(language: "de", locale: "de_DE", extra: ["-uiTestUnavailable"])
         let intelligence = app.staticTexts["availability.appleIntelligence"]
@@ -169,6 +191,27 @@ final class DictationTestUITests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 30))
         XCTAssertEqual(title.label, "The local database could not be opened.")
         attach(app, name: "store-error-en")
+    }
+
+    private func openSentenceOne(in app: XCUIApplication, listShot: String, recordShot: String) {
+        let open = app.buttons["testset.open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 30))
+        open.tap()
+        let sentence = app.buttons["testset.sentence.01"]
+        XCTAssertTrue(sentence.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["testset.list"].firstMatch.exists)
+        attach(app, name: listShot)
+        sentence.tap()
+        let prompt = app.staticTexts["testset.prompt"]
+        XCTAssertTrue(prompt.waitForExistence(timeout: 5))
+        XCTAssertTrue(prompt.label.contains("Nackenschmerzen"))
+        let record = app.buttons["dictation.record"]
+        XCTAssertTrue(record.waitForExistence(timeout: 5))
+        attach(app, name: recordShot)
+        record.tap()
+        let stop = app.buttons["dictation.stop"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        stop.tap()
     }
 
     private func trialRow(in app: XCUIApplication) -> XCUIElement {

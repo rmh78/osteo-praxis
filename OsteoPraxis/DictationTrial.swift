@@ -18,6 +18,8 @@ final class DictationTrial {
     var audioKept: Bool = false
     var extractionStatus: String = ExtractionStatus.ok.rawValue
     var extractionDetail: String = ""
+    var testSentenceID: String = ""
+    var matchStatesJSON: String = "{}"
     var fieldsJSON: String = "{}"
 
     init(draft: TrialDraft, counts: RatingCounts, ratingDuration: Double, createdAt: Date = Date()) {
@@ -36,7 +38,31 @@ final class DictationTrial {
         self.audioKept = false
         self.extractionStatus = draft.extractionStatus.rawValue
         self.extractionDetail = draft.extractionDetail
+        self.testSentenceID = draft.testSentenceID
+        self.matchStatesJSON = MatchStateStore.encode(draft.matchStates)
         self.fieldsJSON = TrialFieldStore.encode(draft)
+    }
+}
+
+enum MatchStateStore {
+    static func encode(_ states: [AnamnesisField: FieldMatchState]) -> String {
+        let payload = Dictionary(uniqueKeysWithValues: states.map { ($0.key.rawValue, $0.value.rawValue) })
+        let data = (try? JSONEncoder().encode(payload)) ?? Data("{}".utf8)
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    static func decode(_ json: String) -> [AnamnesisField: FieldMatchState] {
+        guard let data = json.data(using: .utf8),
+              let payload = try? JSONDecoder().decode([String: String].self, from: data) else {
+            return [:]
+        }
+        var states: [AnamnesisField: FieldMatchState] = [:]
+        for field in AnamnesisField.allCases {
+            if let raw = payload[field.rawValue], let state = FieldMatchState(rawValue: raw) {
+                states[field] = state
+            }
+        }
+        return states
     }
 }
 
@@ -91,6 +117,8 @@ extension TrialExportRow {
             audioKept: trial.audioKept,
             extractionStatus: trial.extractionStatus,
             extractionDetail: trial.extractionDetail,
+            testSentenceID: trial.testSentenceID,
+            matchStates: MatchStateStore.decode(trial.matchStatesJSON),
             fields: TrialFieldStore.decode(trial.fieldsJSON)
         )
     }
