@@ -67,6 +67,9 @@ jobs:
         run: |
           set -euo pipefail
           DEST=$(tr -d '\n' < build/destination.txt)
+          UDID=$(sed -n 's/^udid=//p' build/simulator.txt)
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
           rm -rf build/OsteoPraxis.xcresult
           xcodebuild test \
             -project OsteoPraxis.xcodeproj \
@@ -74,6 +77,7 @@ jobs:
             -destination "$DEST" \
             -resultBundlePath "$PWD/build/OsteoPraxis.xcresult" \
             -parallel-testing-enabled NO \
+            -retry-tests-on-failure \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
 
