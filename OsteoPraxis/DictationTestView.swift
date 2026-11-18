@@ -182,7 +182,7 @@ struct DictationTestView: View {
                         .textSelection(.enabled)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .frame(maxWidth: 420, maxHeight: .infinity, alignment: .topLeading)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
@@ -232,10 +232,15 @@ struct DictationTestView: View {
                 Text("field.empty")
                     .foregroundStyle(.secondary)
             }
-            HStack {
+            HStack(spacing: 8) {
                 ForEach(FieldMark.allCases) { mark in
-                    Button(LocalizedStringKey(mark.titleKey)) {
+                    Button {
                         session.setMark(field, mark)
+                    } label: {
+                        Text(LocalizedStringKey(mark.titleKey))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
                     .tint(draft.marks[field] == mark ? Color.accentColor : Color.secondary)
