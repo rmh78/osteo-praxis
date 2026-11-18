@@ -3,20 +3,35 @@ import SwiftUI
 
 @main
 struct OsteoPraxisApp: App {
-    private let container: ModelContainer
+    private enum Launch {
+        case ready(ModelContainer, DictationSession)
+        case storeFailed
+    }
+
+    private let launch: Launch
 
     init() {
+        if ProcessInfo.processInfo.arguments.contains("-uiTestStoreFailure") {
+            launch = .storeFailed
+            return
+        }
         do {
-            container = try AppModelContainer.makeForAppLaunch()
+            let container = try AppModelContainer.makeForAppLaunch()
+            launch = .ready(container, DictationComposition.makeSession())
         } catch {
-            fatalError("The local store did not open: \(error)")
+            launch = .storeFailed
         }
     }
 
     var body: some Scene {
         WindowGroup {
-            ShellView()
+            switch launch {
+            case .ready(let container, let session):
+                DictationTestView(session: session)
+                    .modelContainer(container)
+            case .storeFailed:
+                StoreOpenFailureView()
+            }
         }
-        .modelContainer(container)
     }
 }

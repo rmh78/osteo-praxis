@@ -1,16 +1,16 @@
 # Roadmap (draft) – one change = one PR
 
 Global DoD for every implementation PR: build green, all tests green, new behaviour tested, Simulator
-screenshots (iPad Air 11-inch (M3), DE + EN) of every changed screen in the PR, test data only,
+screenshots (iPad Air 11-inch (M4) on iOS 27.2, DE + EN) of every changed screen in the PR, test data only,
 CI network guard green, spec deltas in `openspec/changes/<id>/`.
 
 ## Stage 0 – Feasibility
-**C00 `feasibility-test-app`** – small separate test app on the iPad (own target, not merged into the app)
+**C00 `feasibility-test-app`** – dictation test inside the iPad app
 - Flow: the therapist dictates a synthetic case → sees the transcript and the extracted fields side by side →
   marks each field **right / wrong / missing** → the app measures time (dictation, recognition, extraction,
   review) → **CSV export** of all marks and timings (share sheet, manual).
 - Audio is **deleted after recognition by default**; a debug toggle may keep it for test recordings only.
-- Pipeline: SpeechAnalyzer/SpeechTranscriber (de-DE, on-device) → Foundation Models on-device guided
+- Pipeline: SpeechAnalyzer/SpeechTranscriber (de-DE, on-device, `AssetInputSequenceProvider` on iPadOS 27) → Foundation Models on-device guided
   generation → span guard. Airplane-mode run proves no network.
 - Test set: 20 synthetic German dictations (10 first visit, 10 follow-up; 60–180 s) with gold field
   annotations; vocabulary from the configurable domain catalogs. Test data only.
@@ -20,7 +20,7 @@ CI network guard green, spec deltas in `openspec/changes/<id>/`.
 ## Stage 1 – Documentation core (v1)
 | # | Change | Acceptance criteria (beyond global DoD) |
 |---|---|---|
-| C01 | `project-scaffold` | Xcode project, iPadOS 26, Swift 6 strict, SwiftLint, String Catalog DE/EN with CI missing-key check, network guard, XCUITest screenshot job on iPad Air 11-inch, DEBUG demo seed, privacy manifest. Empty 3-column shell screenshot. |
+| C01 | `project-scaffold` | Xcode project, iPadOS 27, Swift 6 strict, SwiftLint, String Catalog DE/EN with CI missing-key check, network guard, XCUITest screenshot job on iPad Air 11-inch, DEBUG demo seed, privacy manifest. Empty 3-column shell screenshot. |
 | C02 | `app-lock-encrypted-store` | SwiftData store with `.complete` protection test, Face ID/passcode lock with timeout, app-switcher cover. |
 | C03 | `patients-crud-consent` | S1–S4; diacritic search test; consent gate test; 2 000-patient scroll perf test. |
 | C04 | `calendar-local` | S5 day/week, create/move/cancel, overlap warning, kind default; no EventKit. |

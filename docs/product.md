@@ -33,19 +33,19 @@ encrypted iCloud sync and explicit exports.
 4. **Test data only** in development, CI, screenshots and PRs. Never real patient data.
 
 ## Constraints
-- Platform: iPadOS 26.0+, iPad only, landscape + portrait, Apple Pencil optional.
-- Target device: iPad Air 11" (M3). Simulator for screenshots: "iPad Air 11-inch (M3)".
+- Platform: iPadOS 27.0+, iPad only, landscape + portrait, Apple Pencil optional.
+- Target device: iPad Air 11" (M4). Simulator for screenshots: "iPad Air 11-inch (M4)" on iOS 27.2.
 - Apple Intelligence (Foundation Models) required for AI structuring; app fully usable without it.
 - Languages: German (primary, development language) and English, UI and PDF.
 - Privacy: GDPR Art. 9 (health data). Consent record per patient, export, deletion.
   Retention duties (e.g. 10 years for treatment records, §630f BGB) conflict with deletion → open item.
-- Performance (on iPad Air M3): app cold start < 2 s; patient list with 2 000 patients scrolls
+- Performance (on iPad Air 11-inch (M4)): app cold start < 2 s; patient list with 2 000 patients scrolls
   at 60 fps; saving a step < 200 ms.
 
 ## Tech stack
 - Swift 6 (strict concurrency), SwiftUI, Observation, SwiftData (local store; optional CloudKit).
 - Speech: `SpeechAnalyzer` + `SpeechTranscriber` (on-device, locale de-DE / en-US), assets via
-  `AssetInventory`.
+  `AssetInventory`, file audio via `AssetInputSequenceProvider` on iPadOS 27.
 - AI: Foundation Models framework, `SystemLanguageModel.default` (on-device model only),
   guided generation (`@Generable`) into extraction structs.
 - Security: Data Protection `.complete` on store and files, LocalAuthentication (Face ID / passcode),

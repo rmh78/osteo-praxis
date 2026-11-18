@@ -1,0 +1,290 @@
+import SwiftData
+import SwiftUI
+
+struct DictationTestView: View {
+    @Bindable var session: DictationSession
+    @Environment(\.modelContext) private var modelContext
+    @Query(sort: \DictationTrial.createdAt, order: .reverse) private var trials: [DictationTrial]
+    @State private var exportURL: URL?
+
+    var body: some View {
+        NavigationSplitView {
+            trialList
+        } detail: {
+            detail
+        }
+        .navigationSplitViewStyle(.balanced)
+        .task { await session.refresh() }
+        .task(id: trials.count) { writeExport() }
+        .onChange(of: session.locale) { _, _ in
+            Task { await session.refresh() }
+        }
+    }
+
+    private var trialList: some View {
+        List {
+            Section {
+                Text("trial.fictional")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            if trials.isEmpty {
+                Text("trial.empty")
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("trial.empty")
+            } else {
+                ForEach(trials) { trial in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(trial.createdAt, format: .dateTime.day().month().year().hour().minute())
+                            .font(.headline)
+                        Text(trial.transcript)
+                            .font(.body)
+                            .lineLimit(2)
+                        HStack(spacing: 12) {
+                            countLabel("rating.right", trial.rightCount)
+                            countLabel("rating.wrong", trial.wrongCount)
+                            countLabel("rating.missing", trial.missingCount)
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    }
+                    .accessibilityIdentifier("trial.row")
+                    .padding(.vertical, 4)
+                }
+            }
+        }
+        .navigationTitle(Text("trial.title"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                exportLink
+            }
+        }
+    }
+
+    private var detail: some View {
+        Group {
+            if session.phase == .rating, let draft = session.ratingDraft {
+                rating(draft)
+            } else {
+                dictation
+            }
+        }
+    }
+
+    private var dictation: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text("trial.fictional")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Text("dictation.boundary")
+                    .font(.callout)
+                availability
+                Picker("dictation.locale", selection: $session.locale) {
+                    ForEach(DictationLocale.allCases) { item in
+                        Text(LocalizedStringKey(item.titleKey)).tag(item)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("dictation.locale")
+                Toggle("dictation.keepAudio", isOn: $session.keepAudio)
+                    .accessibilityIdentifier("dictation.keepAudio")
+                controls
+            }
+            .frame(maxWidth: 720, alignment: .leading)
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+        .navigationTitle(Text("dictation.title"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    @ViewBuilder
+    private var availability: some View {
+        let keys = PipelineMessages.keys(for: session.status)
+        if !keys.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(keys, id: \.self) { key in
+                    Text(LocalizedStringKey(key))
+                        .accessibilityIdentifier(key)
+                }
+            }
+            .font(.body)
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 12))
+        }
+    }
+
+    @ViewBuilder
+    private var controls: some View {
+        switch session.phase {
+        case .recording:
+            Button {
+                Task { await session.stopRecording() }
+            } label: {
+                Label("dictation.stop", systemImage: "stop.fill")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.orange)
+            .accessibilityIdentifier("dictation.stop")
+        case .transcribing:
+            ProgressView("dictation.working")
+                .accessibilityIdentifier("dictation.working")
+        case .extracting:
+            ProgressView("dictation.extracting")
+                .accessibilityIdentifier("dictation.extracting")
+        case .downloadingSpeech:
+            ProgressView("availability.download")
+        case .failed(let failure):
+            VStack(alignment: .leading, spacing: 12) {
+                Text(LocalizedStringKey(failure.messageKey))
+                    .accessibilityIdentifier(failure.messageKey)
+                Button("failure.dismiss") {
+                    session.dismissFailure()
+                }
+                .accessibilityIdentifier("failure.dismiss")
+            }
+        case .idle, .rating:
+            if session.status.speech == .assetNotDownloaded {
+                Button("availability.download") {
+                    Task { await session.downloadSpeech() }
+                }
+                .accessibilityIdentifier("availability.download")
+            }
+            if session.status.canRecord {
+                Button {
+                    Task { await session.startRecording() }
+                } label: {
+                    Label("dictation.record", systemImage: "mic.fill")
+                        .font(.title2)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.red)
+                .accessibilityIdentifier("dictation.record")
+            }
+        }
+    }
+
+    private func rating(_ draft: TrialDraft) -> some View {
+        HStack(alignment: .top, spacing: 24) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("rating.transcript")
+                    .font(.headline)
+                ScrollView {
+                    Text(draft.transcript)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .textSelection(.enabled)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("rating.fields")
+                        .font(.headline)
+                    Text("rating.hint")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                    if draft.extractionFailed {
+                        Text("failure.extraction")
+                            .accessibilityIdentifier("failure.extraction")
+                    }
+                    ForEach(PipelineMessages.keys(for: session.status), id: \.self) { key in
+                        Text(LocalizedStringKey(key))
+                            .font(.callout)
+                            .accessibilityIdentifier(key)
+                    }
+                    ForEach(AnamnesisField.allCases) { field in
+                        fieldCard(field, draft: draft)
+                    }
+                }
+            }
+            .accessibilityIdentifier("rating.fields.scroll")
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .padding(24)
+        .navigationTitle(Text("rating.title"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("rating.finish") {
+                    session.finish(in: modelContext)
+                }
+                .disabled(!RatingLogic.canFinish(draft))
+                .accessibilityIdentifier("rating.finish")
+            }
+        }
+    }
+
+    private func fieldCard(_ field: AnamnesisField, draft: TrialDraft) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(LocalizedStringKey(field.titleKey))
+                .font(.headline)
+            if let value = draft.fields.text(for: field), !value.isEmpty {
+                Text(value)
+            } else {
+                Text("field.empty")
+                    .foregroundStyle(.secondary)
+            }
+            HStack {
+                ForEach(FieldMark.allCases) { mark in
+                    Button(LocalizedStringKey(mark.titleKey)) {
+                        session.setMark(field, mark)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(draft.marks[field] == mark ? Color.accentColor : Color.secondary)
+                    .accessibilityIdentifier("rating.\(field.rawValue).\(mark.rawValue)")
+                }
+            }
+            if draft.marks[field] == .wrong || draft.marks[field] == .missing {
+                TextField("rating.correction", text: correction(for: field))
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("rating.\(field.rawValue).correction")
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func correction(for field: AnamnesisField) -> Binding<String> {
+        Binding(
+            get: { session.correctionBinding(for: field) },
+            set: { session.setCorrection(field, $0) }
+        )
+    }
+
+    @ViewBuilder
+    private var exportLink: some View {
+        if let exportURL {
+            ShareLink(item: exportURL) {
+                Label("trial.export", systemImage: "square.and.arrow.up")
+            }
+            .accessibilityIdentifier("trial.export")
+        }
+    }
+
+    private func countLabel(_ key: String, _ count: Int) -> some View {
+        HStack(spacing: 4) {
+            Text(LocalizedStringKey(key))
+            Text(verbatim: String(count))
+        }
+    }
+
+    private func writeExport() {
+        let csv = TrialCSV.render(trials.map(TrialExportRow.init))
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("dictation-trials.csv")
+        do {
+            try Data(csv.utf8).write(to: url, options: .completeFileProtection)
+            exportURL = url
+        } catch {
+            exportURL = nil
+        }
+    }
+}
