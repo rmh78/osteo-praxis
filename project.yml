@@ -2,7 +2,7 @@ name: OsteoPraxis
 options:
   bundleIdPrefix: com.rmh78.osteopraxis
   deploymentTarget:
-    iOS: "26.0"
+    iOS: "27.0"
   developmentLanguage: de
   createIntermediateGroups: true
 settings:
@@ -10,7 +10,7 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
     TARGETED_DEVICE_FAMILY: "2"
-    IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "27.0"
     SUPPORTS_MACCATALYST: NO
     SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -33,6 +33,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_CFBundleDisplayName: Osteo Praxis
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Osteo Praxis nimmt die Testdiktate auf diesem iPad auf. Die Aufnahme bleibt auf dem Gerät und wird nach der Erkennung gelöscht."
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
         TARGETED_DEVICE_FAMILY: "2"
   OsteoPraxisTests:

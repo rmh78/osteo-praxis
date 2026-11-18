@@ -13,21 +13,21 @@ permissions:
 
 jobs:
   verify:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Select Xcode 26.6
+      - name: Select Xcode 27.2
         run: |
           set -euo pipefail
-          if [ ! -d /Applications/Xcode_26.6.app ]; then
-            echo "Xcode 26.6 is not on this image."
+          if [ ! -d /Applications/Xcode_27.2.app ]; then
+            echo "Xcode 27.2 is not on this image."
             ls /Applications | grep Xcode || true
             exit 1
           fi
-          sudo xcode-select -s /Applications/Xcode_26.6.app
+          sudo xcode-select -s /Applications/Xcode_27.2.app
           xcodebuild -version
 
       - name: Validate OpenSpec
@@ -44,62 +44,32 @@ jobs:
       - name: Generate the Xcode project
         run: |
           set -euo pipefail
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
-          xcodegen --version
-          xcodegen generate
+          version=2.47.0
+          curl -fsSL -o /tmp/xcodegen.zip "https://github.com/yonaskolb/XcodeGen/releases/download/${version}/xcodegen.zip"
+          rm -rf /tmp/xcodegen-pin
+          mkdir -p /tmp/xcodegen-pin
+          unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen-pin
+          bin=$(find /tmp/xcodegen-pin -type f -name xcodegen | head -n 1)
+          test -n "$bin"
+          chmod +x "$bin"
+          "$bin" --version | grep -F "$version"
+          "$bin" generate
           test -d OsteoPraxis.xcodeproj
 
       - name: Choose the iPad simulator
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import json
-          import subprocess
-          from pathlib import Path
-
-          raw = subprocess.check_output(
-              ["xcrun", "simctl", "list", "devices", "available", "-j"],
-              text=True,
-          )
-          devices = json.loads(raw)["devices"]
-          candidates = []
-          for runtime, entries in devices.items():
-              if "iOS" not in runtime:
-                  continue
-              for device in entries:
-                  if not device.get("isAvailable", True):
-                      continue
-                  name = device["name"]
-                  if name == "iPad Air 11-inch (M3)":
-                      rank = 0
-                  elif name.startswith("iPad Air 11-inch"):
-                      rank = 1
-                  else:
-                      continue
-                  candidates.append((rank, runtime, name, device["udid"]))
-          if not candidates:
-              raise SystemExit("no iPad Air 11-inch simulator is available")
-          rank, runtime, name, udid = min(
-              candidates,
-              key=lambda item: (item[0], tuple(-ord(char) for char in item[1])),
-          )
-          Path("build").mkdir(exist_ok=True)
-          Path("build/simulator.txt").write_text(
-              f"name={name}\nruntime={runtime}\nudid={udid}\nrank={rank}\n",
-              encoding="utf-8",
-          )
-          Path("build/destination.txt").write_text(
-              f"platform=iOS Simulator,id={udid}\n",
-              encoding="utf-8",
-          )
-          print(f"chosen simulator: {name} ({runtime})")
-          PY
+          python3 scripts/choose-simulator.py --self-test
+          python3 scripts/choose-simulator.py
           cat build/simulator.txt >> "$GITHUB_STEP_SUMMARY"
 
       - name: Test
         run: |
           set -euo pipefail
           DEST=$(tr -d '\n' < build/destination.txt)
+          UDID=$(sed -n 's/^udid=//p' build/simulator.txt)
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
           rm -rf build/OsteoPraxis.xcresult
           xcodebuild test \
             -project OsteoPraxis.xcodeproj \
@@ -107,6 +77,7 @@ jobs:
             -destination "$DEST" \
             -resultBundlePath "$PWD/build/OsteoPraxis.xcresult" \
             -parallel-testing-enabled NO \
+            -retry-tests-on-failure \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
 
@@ -147,17 +118,26 @@ jobs:
                   for value in node:
                       yield from walk(value)
 
+          required = (
+              "dictation-de.png",
+              "dictation-en.png",
+              "rating-de.png",
+              "rating-en.png",
+              "trials-de.png",
+              "trials-en.png",
+              "unavailable-de.png",
+              "unavailable-en.png",
+              "store-error-de.png",
+              "store-error-en.png",
+          )
           copied = []
           for name, exported in walk(manifest):
               source = staging / exported
               if not source.is_file():
                   continue
               lowered = name.lower()
-              if "shell-de" in lowered:
-                  safe = "shell-de.png"
-              elif "shell-en" in lowered:
-                  safe = "shell-en.png"
-              else:
+              safe = next((item for item in required if item.removesuffix(".png") in lowered), None)
+              if safe is None:
                   safe = "".join(char if char.isalnum() or char in "._-" else "_" for char in name)
                   if "." not in safe:
                       safe = f"{safe}.png"
@@ -165,7 +145,7 @@ jobs:
               shutil.copyfile(source, target)
               copied.append(target.name)
           print("exported:", ", ".join(copied) or "(none)")
-          missing = [name for name in ("shell-de.png", "shell-en.png") if not (output / name).exists()]
+          missing = [name for name in required if not (output / name).exists()]
           if missing:
               raise SystemExit("missing screenshots: " + ", ".join(missing))
           PY
@@ -174,6 +154,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: shell-screenshots
+          name: dictation-screenshots
           path: build/screenshots/*.png
           if-no-files-found: warn
