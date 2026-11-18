@@ -1,0 +1,23 @@
+{
+  "sourceLanguage": "de",
+  "strings": {
+    "NSMicrophoneUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Osteo Praxis nimmt die Testdiktate auf diesem iPad auf. Die Aufnahme bleibt auf dem Gerät und wird nach der Erkennung gelöscht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Osteo Praxis records test dictations on this iPad. The recording stays on the device and is deleted after recognition."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
