@@ -455,7 +455,6 @@ struct FixtureSpikeModel: AnamnesisModelClient {
         )
     }
 }
-
 #endif
 
 @MainActor
