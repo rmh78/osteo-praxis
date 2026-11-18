@@ -1,4 +1,6 @@
+import CoreTransferable
 import Foundation
+import UniformTypeIdentifiers
 
 struct TrialExportRow: Equatable, Sendable {
     var id: UUID
@@ -14,13 +16,29 @@ struct TrialExportRow: Equatable, Sendable {
     var missingCount: Int
     var droppedCount: Int
     var audioKept: Bool
+    var extractionStatus: String = ExtractionStatus.ok.rawValue
+    var extractionDetail: String = ""
     var fields: [AnamnesisField: StoredField]
 }
 
 struct StoredField: Codable, Equatable, Sendable {
     var extracted: String
+    var proposedValue: String = ""
+    var proposedQuote: String = ""
+    var dropped: Bool = false
     var mark: String
     var correction: String
+}
+
+struct TrialCSVDocument: Transferable {
+    var csv: String
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(exportedContentType: .commaSeparatedText) { document in
+            Data(document.csv.utf8)
+        }
+        .suggestedFileName("dictation-trials.csv")
+    }
 }
 
 enum TrialCSV {
@@ -28,10 +46,14 @@ enum TrialCSV {
         var names = [
             "id", "createdAt", "locale", "transcript",
             "recordingSeconds", "transcriptionSeconds", "extractionSeconds", "ratingSeconds",
-            "rightCount", "wrongCount", "missingCount", "droppedCount", "audioKept"
+            "rightCount", "wrongCount", "missingCount", "droppedCount", "audioKept",
+            "extractionStatus", "extractionDetail"
         ]
         for field in AnamnesisField.allCases {
             names.append("\(field.rawValue)Extracted")
+            names.append("\(field.rawValue)ProposedValue")
+            names.append("\(field.rawValue)ProposedQuote")
+            names.append("\(field.rawValue)Dropped")
             names.append("\(field.rawValue)Mark")
             names.append("\(field.rawValue)Correction")
         }
@@ -56,17 +78,22 @@ enum TrialCSV {
                 String(row.wrongCount),
                 String(row.missingCount),
                 String(row.droppedCount),
-                row.audioKept ? "true" : "false"
+                row.audioKept ? "true" : "false",
+                row.extractionStatus,
+                row.extractionDetail
             ]
             for field in AnamnesisField.allCases {
                 let stored = row.fields[field] ?? StoredField(extracted: "", mark: "", correction: "")
                 cells.append(stored.extracted)
+                cells.append(stored.proposedValue)
+                cells.append(stored.proposedQuote)
+                cells.append(stored.dropped ? "true" : "false")
                 cells.append(stored.mark)
                 cells.append(stored.correction)
             }
             lines.append(cells.map(escape).joined(separator: ","))
         }
-        return lines.joined(separator: "\n") + "\n"
+        return "\u{FEFF}" + lines.joined(separator: "\r\n") + "\r\n"
     }
 
     static func seconds(_ value: Double) -> String {
@@ -75,13 +102,16 @@ enum TrialCSV {
 
     static func escape(_ raw: String) -> String {
         var value = raw
-        if let first = value.first, "=+-@".contains(first) {
+        if let first = value.unicodeScalars.first, formula.contains(first) {
             value = "'" + value
         }
-        let needsQuotes = value.contains(",") || value.contains("\"") || value.contains("\n") || value.contains("\r")
+        let needsQuotes = value.contains(",") || value.contains("\"") || value.contains("\n")
+            || value.contains("\r") || value.contains("\t")
         if needsQuotes {
             return "\"" + value.replacingOccurrences(of: "\"", with: "\"\"") + "\""
         }
         return value
     }
+
+    private static let formula = CharacterSet(charactersIn: "=+-@\t\r")
 }

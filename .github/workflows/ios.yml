@@ -12,23 +12,16 @@ permissions:
   contents: read
 
 jobs:
-  verify:
-    runs-on: xcode-27
-    timeout-minutes: 30
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Select Xcode 27.2
-        run: |
-          set -euo pipefail
-          if [ ! -d /Applications/Xcode_27.2.app ]; then
-            echo "Xcode 27.2 is not on this image."
-            ls /Applications | grep Xcode || true
-            exit 1
-          fi
-          sudo xcode-select -s /Applications/Xcode_27.2.app
-          xcodebuild -version
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
 
       - name: Validate OpenSpec
         env:
@@ -41,11 +34,51 @@ jobs:
       - name: Network guard
         run: sh scripts/check-network.sh
 
+      - name: Detect code changes
+        id: filter
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git fetch origin "${{ github.base_ref }}"
+          files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          printf '%s\n' "$files"
+          code=$(printf '%s\n' "$files" | grep -Ev '^(docs/|.*\.md$)' || true)
+          if [ -n "$code" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  verify:
+    needs: checks
+    if: needs.checks.outputs.code == 'true'
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Select Xcode 27.2
+        run: |
+          set -euo pipefail
+          if [ ! -d /Applications/Xcode_27.2.app ]; then
+            echo "Xcode 27.2 is not on this image."
+            ls /Applications | grep Xcode || true
+            exit 1
+          fi
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
+
       - name: Generate the Xcode project
         run: |
           set -euo pipefail
           version=2.47.0
+          expected=6ef12a3ef5327c2c713397f46d9160550f8b1cdc5c925cd884d65c77c9f696cd
           curl -fsSL -o /tmp/xcodegen.zip "https://github.com/yonaskolb/XcodeGen/releases/download/${version}/xcodegen.zip"
+          echo "${expected}  /tmp/xcodegen.zip" | shasum -a 256 -c -
           rm -rf /tmp/xcodegen-pin
           mkdir -p /tmp/xcodegen-pin
           unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen-pin
@@ -63,21 +96,69 @@ jobs:
           python3 scripts/choose-simulator.py
           cat build/simulator.txt >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Test
+      - name: Boot the simulator
         run: |
           set -euo pipefail
-          DEST=$(tr -d '\n' < build/destination.txt)
           UDID=$(sed -n 's/^udid=//p' build/simulator.txt)
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
-          rm -rf build/OsteoPraxis.xcresult
-          xcodebuild test \
+
+      - name: Build for testing
+        run: |
+          set -euo pipefail
+          DEST=$(tr -d '\n' < build/destination.txt)
+          xcodebuild build-for-testing \
             -project OsteoPraxis.xcodeproj \
             -scheme OsteoPraxis \
             -destination "$DEST" \
+            -derivedDataPath "$PWD/build/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: Unit tests
+        run: |
+          set -euo pipefail
+          DEST=$(tr -d '\n' < build/destination.txt)
+          rm -rf build/OsteoPraxis.xcresult
+          xcodebuild test-without-building \
+            -project OsteoPraxis.xcodeproj \
+            -scheme OsteoPraxis \
+            -destination "$DEST" \
+            -derivedDataPath "$PWD/build/DerivedData" \
             -resultBundlePath "$PWD/build/OsteoPraxis.xcresult" \
+            -only-testing:OsteoPraxisTests \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: UI tests
+        run: |
+          set -euo pipefail
+          DEST=$(tr -d '\n' < build/destination.txt)
+          rm -rf build/OsteoPraxisUI.xcresult
+          xcodebuild test-without-building \
+            -project OsteoPraxis.xcodeproj \
+            -scheme OsteoPraxis \
+            -destination "$DEST" \
+            -derivedDataPath "$PWD/build/DerivedData" \
+            -resultBundlePath "$PWD/build/OsteoPraxisUI.xcresult" \
+            -only-testing:OsteoPraxisUITests \
             -parallel-testing-enabled NO \
             -retry-tests-on-failure \
+            -test-iterations 2 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: Release build
+        run: |
+          set -euo pipefail
+          DEST=$(tr -d '\n' < build/destination.txt)
+          xcodebuild build \
+            -project OsteoPraxis.xcodeproj \
+            -scheme OsteoPraxis \
+            -configuration Release \
+            -destination "$DEST" \
+            -derivedDataPath "$PWD/build/DerivedDataRelease" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
 
@@ -85,14 +166,14 @@ jobs:
         if: always()
         run: |
           set -euo pipefail
-          if [ ! -d build/OsteoPraxis.xcresult ]; then
-            echo "no xcresult bundle"
+          if [ ! -d build/OsteoPraxisUI.xcresult ]; then
+            echo "no ui xcresult bundle"
             exit 1
           fi
           rm -rf build/attachments build/screenshots
           mkdir -p build/screenshots
           xcrun xcresulttool export attachments \
-            --path build/OsteoPraxis.xcresult \
+            --path build/OsteoPraxisUI.xcresult \
             --output-path build/attachments
           python3 - <<'PY'
           import json
@@ -119,6 +200,8 @@ jobs:
                       yield from walk(value)
 
           required = (
+              "lock-de.png",
+              "lock-en.png",
               "dictation-de.png",
               "dictation-en.png",
               "rating-de.png",
@@ -152,7 +235,7 @@ jobs:
 
       - name: Upload screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: dictation-screenshots
           path: build/screenshots/*.png

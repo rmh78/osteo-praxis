@@ -8,22 +8,39 @@ struct OnDeviceSpeech: SpeechTranscribing {
         guard let matched = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else {
             return .unsupported
         }
-        let installed = await SpeechTranscriber.installedLocales
-        let ready = installed.contains { candidate in
-            candidate.language.languageCode == matched.language.languageCode && candidate.region == matched.region
+        let module = SpeechTranscriber(locale: matched, preset: .transcription)
+        switch await AssetInventory.status(forModules: [module]) {
+        case .installed:
+            return .ready
+        case .downloading, .supported:
+            return .assetNotDownloaded
+        case .unsupported:
+            return .unsupported
+        @unknown default:
+            return .unsupported
         }
-        return ready ? .ready : .assetNotDownloaded
     }
 
-    func downloadAsset(for locale: Locale) async throws {
+    func downloadAsset(for locale: Locale, fraction: FractionBox) async throws {
         guard let matched = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else {
             throw SpeechPipelineError.localeNotSupported
         }
+        try await reserve(matched)
         let module = SpeechTranscriber(locale: matched, preset: .transcription)
         let modules: [any SpeechModule] = [module]
-        if let request = try await AssetInventory.assetInstallationRequest(supporting: modules) {
-            try await request.downloadAndInstall()
+        guard let request = try await AssetInventory.assetInstallationRequest(supporting: modules) else {
+            return
         }
+        let progress = request.progress
+        let watch = Task {
+            while !Task.isCancelled {
+                fraction.set(progress.fractionCompleted)
+                try? await Task.sleep(for: .milliseconds(150))
+            }
+        }
+        defer { watch.cancel() }
+        try await request.downloadAndInstall()
+        fraction.set(1)
     }
 
     func transcribe(url: URL?, locale: Locale) async throws -> String {
@@ -62,5 +79,23 @@ struct OnDeviceSpeech: SpeechTranscribing {
             }
             return transcript
         }
+    }
+
+    private func reserve(_ locale: Locale) async throws {
+        let reserved = await AssetInventory.reservedLocales
+        if reserved.contains(where: { sameLanguage($0, locale) }) {
+            return
+        }
+        if reserved.count >= AssetInventory.maximumReservedLocales {
+            for existing in reserved where !sameLanguage(existing, locale) {
+                _ = await AssetInventory.release(reservedLocale: existing)
+                break
+            }
+        }
+        _ = try await AssetInventory.reserve(locale: locale)
+    }
+
+    private func sameLanguage(_ lhs: Locale, _ rhs: Locale) -> Bool {
+        lhs.language.languageCode == rhs.language.languageCode && lhs.region == rhs.region
     }
 }

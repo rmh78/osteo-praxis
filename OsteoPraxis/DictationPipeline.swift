@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 
 enum DictationLocale: String, CaseIterable, Identifiable, Sendable {
@@ -29,6 +30,7 @@ enum ModelReadiness: Equatable, Sendable {
     case deviceNotEligible
     case appleIntelligenceOff
     case modelNotReady
+    case unsupportedLocale
     case unknown
 }
 
@@ -61,6 +63,8 @@ enum PipelineMessages {
             keys.append("availability.appleIntelligence")
         case .modelNotReady:
             keys.append("availability.modelNotReady")
+        case .unsupportedLocale:
+            keys.append("availability.modelLocale")
         case .deviceNotEligible, .unknown:
             keys.append("availability.foundation")
         }
@@ -68,16 +72,33 @@ enum PipelineMessages {
     }
 }
 
+final class FractionBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: Double = 0
+
+    func set(_ value: Double) {
+        lock.lock()
+        self.value = value
+        lock.unlock()
+    }
+
+    var current: Double {
+        lock.lock()
+        defer { lock.unlock() }
+        return value
+    }
+}
+
 protocol SpeechTranscribing: Sendable {
     func readiness(for locale: Locale) async -> SpeechReadiness
-    func downloadAsset(for locale: Locale) async throws
+    func downloadAsset(for locale: Locale, fraction: FractionBox) async throws
     func transcribe(url: URL?, locale: Locale) async throws -> String
 }
 
 @MainActor
 protocol AnamnesisExtracting: Sendable {
-    func readiness() -> ModelReadiness
-    func extract(transcript: String) async throws -> ExtractionOutcome
+    func readiness(for locale: Locale) -> ModelReadiness
+    func extract(transcript: String, locale: Locale) async throws -> ExtractionOutcome
 }
 
 enum SpeechPipelineError: Error {
@@ -85,48 +106,92 @@ enum SpeechPipelineError: Error {
     case localeNotSupported
 }
 
+protocol MicrophoneAccess: Sendable {
+    func requestPermission() async -> Bool
+}
+
+struct SystemMicrophoneAccess: MicrophoneAccess {
+    func requestPermission() async -> Bool {
+        await AVAudioApplication.requestRecordPermission()
+    }
+}
+
+@MainActor
+protocol AudioCapturing: AnyObject {
+    func prepare(url: URL) throws
+    func start() -> Bool
+    func stop() -> TimeInterval
+    func discard()
+}
+
+#if DEBUG
 struct FixtureSpeech: SpeechTranscribing {
     var readinessValue: SpeechReadiness
+    var transcript: String = FixtureText.transcript
 
     func readiness(for locale: Locale) async -> SpeechReadiness {
         readinessValue
     }
 
-    func downloadAsset(for locale: Locale) async throws {}
+    func downloadAsset(for locale: Locale, fraction: FractionBox) async throws {}
 
     func transcribe(url: URL?, locale: Locale) async throws -> String {
-        FixtureText.transcript
+        transcript
     }
 }
 
 struct FixtureExtractor: AnamnesisExtracting {
     var readinessValue: ModelReadiness
 
-    func readiness() -> ModelReadiness {
+    func readiness(for locale: Locale) -> ModelReadiness {
         readinessValue
     }
 
-    func extract(transcript: String) async throws -> ExtractionOutcome {
+    func extract(transcript: String, locale: Locale) async throws -> ExtractionOutcome {
         FixtureText.outcome
     }
 }
 
+struct AllowedMicrophone: MicrophoneAccess {
+    func requestPermission() async -> Bool { true }
+}
+
+@MainActor
+final class IdleCapture: AudioCapturing {
+    func prepare(url: URL) throws {}
+    func start() -> Bool { false }
+    func stop() -> TimeInterval { 0 }
+    func discard() {}
+}
+#endif
+
 enum DictationComposition {
     @MainActor
     static func makeSession() -> DictationSession {
+        let protector = SystemFileProtection()
+        let recordings = (try? RecordingFolder.live(protector: protector))
+            ?? RecordingFolder(root: FileManager.default.temporaryDirectory, protector: protector)
+        #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains(AppModelContainer.uiTestFixturesArgument) {
             let blocked = arguments.contains("-uiTestUnavailable")
             return DictationSession(
                 speech: FixtureSpeech(readinessValue: blocked ? .assetNotDownloaded : .ready),
                 extractor: FixtureExtractor(readinessValue: blocked ? .appleIntelligenceOff : .available),
-                usesMicrophone: false
+                microphone: AllowedMicrophone(),
+                capture: IdleCapture(),
+                recordings: recordings,
+                recordsAudio: false
             )
         }
+        #endif
         return DictationSession(
             speech: OnDeviceSpeech(),
             extractor: OnDeviceExtractor(),
-            usesMicrophone: true
+            microphone: SystemMicrophoneAccess(),
+            capture: AVAudioCapture(),
+            recordings: recordings,
+            recordsAudio: true
         )
     }
 }

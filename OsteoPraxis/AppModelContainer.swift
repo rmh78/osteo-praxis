@@ -1,12 +1,14 @@
 import Foundation
+import os
 import SwiftData
 
 @MainActor
 enum AppModelContainer {
     static let uiTestFixturesArgument = "-uiTestFixtures"
     static let schema = Schema([PersistenceProbe.self, DictationTrial.self])
+    private static let log = Logger(subsystem: "com.rmh78.osteopraxis", category: "store")
 
-    static func make(inMemory: Bool) throws -> ModelContainer {
+    static func make(inMemory: Bool, protector: any FileProtecting = SystemFileProtection()) throws -> ModelContainer {
         if inMemory {
             let configuration = ModelConfiguration(
                 schema: schema,
@@ -15,30 +17,35 @@ enum AppModelContainer {
             )
             return try ModelContainer(for: schema, configurations: [configuration])
         }
-        return try makeOnDisk(at: try defaultStoreURL())
+        return try makeOnDisk(at: try defaultStoreURL(), protector: protector)
     }
 
-    static func makeOnDisk(at storeURL: URL) throws -> ModelContainer {
+    static func makeOnDisk(at storeURL: URL, protector: any FileProtecting = SystemFileProtection()) throws -> ModelContainer {
         let folder = storeURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try protector.setProtection(.complete, at: folder.path)
+        try protector.excludeFromBackup(folder)
         let configuration = ModelConfiguration(
             schema: schema,
             url: storeURL,
             cloudKitDatabase: .none
         )
         let container = try ModelContainer(for: schema, configurations: [configuration])
-        try protect(directory: folder)
+        seal(directory: folder, protector: protector)
         return container
     }
 
-    static func makeForAppLaunch() throws -> ModelContainer {
+    static func makeForAppLaunch(protector: any FileProtecting = SystemFileProtection()) throws -> ModelContainer {
+        #if DEBUG
         let inMemory = ProcessInfo.processInfo.arguments.contains(uiTestFixturesArgument)
-        return try make(inMemory: inMemory)
+        #else
+        let inMemory = false
+        #endif
+        return try make(inMemory: inMemory, protector: protector)
     }
 
-    static func protect(directory: URL) throws {
+    static func seal(directory: URL, protector: any FileProtecting) {
         let manager = FileManager.default
-        try LocalFileProtection.apply(atPath: directory.path, fileManager: manager)
         guard let enumerator = manager.enumerator(
             at: directory,
             includingPropertiesForKeys: [.isRegularFileKey]
@@ -46,9 +53,15 @@ enum AppModelContainer {
             return
         }
         for case let file as URL in enumerator {
-            let values = try file.resourceValues(forKeys: [.isRegularFileKey])
-            guard values.isRegularFile == true else { continue }
-            try LocalFileProtection.apply(atPath: file.path, fileManager: manager)
+            let values = try? file.resourceValues(forKeys: [.isRegularFileKey])
+            guard values?.isRegularFile == true else { continue }
+            do {
+                try protector.setProtection(.complete, at: file.path)
+            } catch {
+                log.error(
+                    "File protection failed for \(file.lastPathComponent, privacy: .public): \(String(describing: error), privacy: .private)"
+                )
+            }
         }
     }
 
@@ -62,5 +75,28 @@ enum AppModelContainer {
         let folder = base.appendingPathComponent("OsteoPraxis", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return folder.appendingPathComponent("OsteoPraxis.store")
+    }
+}
+
+enum StoreFailureCode {
+    static func describe(_ error: Error) -> String {
+        let nsError = error as NSError
+        return "\(nsError.domain) \(nsError.code)"
+    }
+}
+
+enum AppLaunch {
+    case ready(ModelContainer)
+    case storeFailed(String)
+
+    @MainActor
+    static func resolve(openStore: () throws -> ModelContainer) -> AppLaunch {
+        do {
+            return .ready(try openStore())
+        } catch {
+            let log = Logger(subsystem: "com.rmh78.osteopraxis", category: "store")
+            log.error("Store open failed: \(String(describing: error), privacy: .private)")
+            return .storeFailed(StoreFailureCode.describe(error))
+        }
     }
 }
