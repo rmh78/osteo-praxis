@@ -1275,6 +1275,97 @@
           }
         }
       }
+    },
+    "testset.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Testsätze" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Test sentences" } }
+      }
+    },
+    "testset.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Testsätze" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Test sentences" } }
+      }
+    },
+    "testset.back": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Zurück" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Back" } }
+      }
+    },
+    "testset.readAloud": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Lies den Satz laut vor." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Read the sentence aloud." } }
+      }
+    },
+    "testset.soll": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Soll" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Expected" } }
+      }
+    },
+    "testset.ist": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Ist" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Extracted" } }
+      }
+    },
+    "testset.extractionStatus": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Extraktion" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Extraction" } }
+      }
+    },
+    "testset.extractionDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Detail" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Detail" } }
+      }
+    },
+    "match.match": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Treffer" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Match" } }
+      }
+    },
+    "match.mismatch": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Abweichung" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Mismatch" } }
+      }
+    },
+    "match.expectedEmptyOK": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Leer wie erwartet" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Empty as expected" } }
+      }
+    },
+    "match.missing": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Fehlt" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Missing" } }
+      }
+    },
+    "match.unexpectedValue": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Unerwarteter Wert" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Unexpected value" } }
+      }
     }
   },
   "version": "1.0"

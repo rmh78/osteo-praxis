@@ -316,6 +316,8 @@ struct TrialDraft: Equatable, Sendable {
     var extractionStatus: ExtractionStatus
     var extractionDetail: String
     var audioCleanupFailed: Bool
+    var testSentenceID: String = ""
+    var matchStates: [AnamnesisField: FieldMatchState] = [:]
 
     static func empty(now: ContinuousClock.Instant = ContinuousClock.now) -> TrialDraft {
         TrialDraft(
@@ -332,7 +334,9 @@ struct TrialDraft: Equatable, Sendable {
             corrections: [:],
             extractionStatus: .ok,
             extractionDetail: "",
-            audioCleanupFailed: false
+            audioCleanupFailed: false,
+            testSentenceID: "",
+            matchStates: [:]
         )
     }
 }

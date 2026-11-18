@@ -103,7 +103,14 @@ struct DictationTestView: View {
             if session.phase == .rating, let draft = session.ratingDraft {
                 rating(draft)
             } else {
-                dictation
+                switch session.testSetScreen {
+                case .free:
+                    dictation
+                case .list:
+                    testSetList
+                case .sentence:
+                    sentenceDictation
+                }
             }
         }
     }
@@ -116,15 +123,14 @@ struct DictationTestView: View {
                     .foregroundStyle(.secondary)
                 Text("dictation.boundary")
                     .font(.callout)
-                availability
-                Picker("dictation.locale", selection: $session.locale) {
-                    ForEach(DictationLocale.allCases) { item in
-                        Text(LocalizedStringKey(item.titleKey)).tag(item)
-                    }
+                Button("testset.open") {
+                    session.showTestSetList()
                 }
-                .pickerStyle(.segmented)
-                .disabled(!session.phase.allowsLocaleChange)
-                .accessibilityIdentifier("dictation.locale")
+                .buttonStyle(.bordered)
+                .disabled(!session.allowsTestSetNavigation)
+                .accessibilityIdentifier("testset.open")
+                availability
+                localePicker
                 Picker("lock.timeout", selection: $lock.timeout) {
                     ForEach(LockTimeout.allCases) { item in
                         Text(LocalizedStringKey(item.titleKey)).tag(item)
@@ -139,6 +145,77 @@ struct DictationTestView: View {
         }
         .navigationTitle(Text("dictation.title"))
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var testSetList: some View {
+        List {
+            ForEach(DictationTestSet.sentences) { sentence in
+                Button {
+                    session.selectTestSentence(sentence.id)
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: sentence.id)
+                            .font(.headline)
+                        Text(verbatim: sentence.text)
+                            .font(.body)
+                            .multilineTextAlignment(.leading)
+                            .lineLimit(4)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("testset.sentence.\(sentence.id)")
+            }
+        }
+        .accessibilityIdentifier("testset.list")
+        .navigationTitle(Text("testset.title"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { testSetBack { session.backFromList() } }
+    }
+
+    private var sentenceDictation: some View {
+        let sentence = session.selectedTestSentenceID.flatMap(DictationTestSet.sentence(id:))
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text("testset.readAloud")
+                    .font(.headline)
+                Text(verbatim: sentence?.text ?? "")
+                    .font(.title3)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("testset.prompt")
+                availability
+                localePicker
+                controls
+            }
+            .frame(maxWidth: 720, alignment: .leading)
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+        .navigationTitle(Text("testset.title"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { testSetBack { session.backFromSentence() } }
+    }
+
+    private var localePicker: some View {
+        Picker("dictation.locale", selection: $session.locale) {
+            ForEach(DictationLocale.allCases) { item in
+                Text(LocalizedStringKey(item.titleKey)).tag(item)
+            }
+        }
+        .pickerStyle(.segmented)
+        .disabled(!session.phase.allowsLocaleChange)
+        .accessibilityIdentifier("dictation.locale")
+    }
+
+    @ToolbarContentBuilder
+    private func testSetBack(_ action: @escaping () -> Void) -> some ToolbarContent {
+        if session.allowsTestSetNavigation {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("testset.back", action: action)
+                    .accessibilityIdentifier("testset.back")
+            }
+        }
     }
 
     @ViewBuilder
@@ -289,6 +366,9 @@ struct DictationTestView: View {
                 Text("rating.hint")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                if !draft.testSentenceID.isEmpty {
+                    extractionStatus(draft)
+                }
                 if draft.audioCleanupFailed {
                     Text("failure.audioCleanup")
                         .accessibilityIdentifier("failure.audioCleanup")
@@ -317,11 +397,32 @@ struct DictationTestView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
+    private func extractionStatus(_ draft: TrialDraft) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("testset.extractionStatus")
+                .font(.headline)
+            Text(verbatim: draft.extractionStatus.rawValue)
+                .font(.body)
+            Text("testset.extractionDetail")
+                .font(.headline)
+            Text(verbatim: draft.extractionDetail)
+                .font(.body)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("testset.extractionStatus")
+    }
+
     private func fieldCard(_ field: AnamnesisField, draft: TrialDraft) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(LocalizedStringKey(field.titleKey))
                 .font(.headline)
-            if let value = draft.fields.text(for: field), !value.isEmpty {
+            if !draft.testSentenceID.isEmpty,
+               let sentence = DictationTestSet.sentence(id: draft.testSentenceID) {
+                comparison(field, expected: sentence.expected, actual: draft.fields.text(for: field), state: draft.matchStates[field])
+            } else if let value = draft.fields.text(for: field), !value.isEmpty {
                 Text(value)
             } else {
                 Text("field.empty")
@@ -343,6 +444,42 @@ struct DictationTestView: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func comparison(
+        _ field: AnamnesisField,
+        expected: ExpectedAnamnesis,
+        actual: String?,
+        state: FieldMatchState?
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 16) {
+                slot("testset.soll", expected.text(for: field), identifier: "testset.soll.\(field.rawValue)")
+                slot("testset.ist", actual, identifier: "testset.ist.\(field.rawValue)")
+            }
+            if let state {
+                Text(LocalizedStringKey(state.titleKey))
+                    .font(.subheadline.weight(.semibold))
+                    .accessibilityIdentifier("testset.match.\(field.rawValue)")
+            }
+        }
+    }
+
+    private func slot(_ titleKey: String, _ value: String?, identifier: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(LocalizedStringKey(titleKey))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if let value, !value.isEmpty {
+                Text(verbatim: value)
+                    .accessibilityIdentifier(identifier)
+            } else {
+                Text("field.empty")
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier(identifier)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func correction(for field: AnamnesisField) -> Binding<String> {

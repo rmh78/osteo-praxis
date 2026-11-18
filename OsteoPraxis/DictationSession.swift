@@ -3,6 +3,12 @@ import Foundation
 import Observation
 import SwiftData
 
+enum TestSetScreen: Equatable, Sendable {
+    case free
+    case list
+    case sentence
+}
+
 enum DictationPhase: Equatable {
     case idle
     case preparing
@@ -112,6 +118,18 @@ final class DictationSession {
     var status: PipelineStatus = .checking
     var locale: DictationLocale = .german
     var downloadFraction: Double?
+    var testSetScreen: TestSetScreen = .free
+    var selectedTestSentenceID: String?
+    private var armedSentenceID: String?
+
+    var allowsTestSetNavigation: Bool {
+        switch phase {
+        case .idle, .failed:
+            true
+        case .preparing, .recording, .transcribing, .extracting, .downloadingSpeech, .rating:
+            false
+        }
+    }
 
     init(
         speech: any SpeechTranscribing,
@@ -147,11 +165,13 @@ final class DictationSession {
         guard phase == .idle, status.canRecord else { return }
         let generation = UUID()
         self.generation = generation
+        armedSentenceID = selectedTestSentenceID
         phase = .preparing
         if recordsAudio {
             let allowed = await microphone.requestPermission()
             guard self.generation == generation, phase == .preparing else { return }
             guard allowed else {
+                armedSentenceID = nil
                 phase = .failed(.microphoneDenied)
                 return
             }
@@ -160,11 +180,13 @@ final class DictationSession {
                 try capture.prepare(url: url)
                 guard capture.start() else {
                     try? recordings.delete(url)
+                    armedSentenceID = nil
                     phase = .failed(.recorderFailed)
                     return
                 }
                 audioURL = url
             } catch {
+                armedSentenceID = nil
                 phase = .failed(.recorderFailed)
                 return
             }
@@ -198,6 +220,7 @@ final class DictationSession {
             audioURL = nil
         }
         downloadFraction = nil
+        armedSentenceID = nil
         phase = .idle
     }
 
@@ -284,6 +307,28 @@ final class DictationSession {
         phase = ratingDraft == nil ? .idle : .rating
     }
 
+    func showTestSetList() {
+        guard allowsTestSetNavigation else { return }
+        testSetScreen = .list
+    }
+
+    func selectTestSentence(_ id: String) {
+        guard allowsTestSetNavigation, DictationTestSet.sentence(id: id) != nil else { return }
+        selectedTestSentenceID = id
+        testSetScreen = .sentence
+    }
+
+    func backFromSentence() {
+        guard allowsTestSetNavigation else { return }
+        selectedTestSentenceID = nil
+        testSetScreen = .list
+    }
+
+    func backFromList() {
+        guard allowsTestSetNavigation else { return }
+        testSetScreen = .free
+    }
+
     func correctionBinding(for field: AnamnesisField) -> String {
         ratingDraft?.corrections[field] ?? ""
     }
@@ -293,6 +338,7 @@ final class DictationSession {
     }
 
     private func consume(url: URL?, recordingDuration: Double, generation: UUID) async {
+        let sentenceID = armedSentenceID
         let transcribeStart = ContinuousClock.now
         let transcript: String
         do {
@@ -300,6 +346,7 @@ final class DictationSession {
         } catch {
             _ = deleteAudio(at: url)
             guard self.generation == generation else { return }
+            releaseArmedSentence(sentenceID)
             phase = .failed(.transcriptionFailed)
             return
         }
@@ -308,6 +355,9 @@ final class DictationSession {
         let trimmed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
             _ = deleteAudio(at: url)
+            if self.generation == generation {
+                releaseArmedSentence(sentenceID)
+            }
             phase = .failed(.nothingRecognized)
             return
         }
@@ -352,8 +402,23 @@ final class DictationSession {
         draft.extractionStatus = extractionStatus
         draft.extractionDetail = extractionDetail
         draft.audioCleanupFailed = cleanupFailed
+        if let sentenceID, let sentence = DictationTestSet.sentence(id: sentenceID) {
+            draft.testSentenceID = sentenceID
+            draft.matchStates = FieldMatcher.compare(
+                expected: sentence.expected,
+                extracted: fields,
+                locale: Locale(identifier: draft.localeIdentifier)
+            )
+        }
+        releaseArmedSentence(sentenceID)
         ratingDraft = draft
         phase = .rating
+    }
+
+    private func releaseArmedSentence(_ sentenceID: String?) {
+        if armedSentenceID == sentenceID {
+            armedSentenceID = nil
+        }
     }
 
     private func deleteAudio(at url: URL?) -> Bool {
