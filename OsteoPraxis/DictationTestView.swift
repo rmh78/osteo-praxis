@@ -1,6 +1,25 @@
 import SwiftData
 import SwiftUI
 
+private struct MarkButton: View {
+    var field: AnamnesisField
+    var mark: FieldMark
+    var selected: Bool
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(LocalizedStringKey(mark.titleKey))
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .tint(selected ? Color.accentColor : Color.secondary)
+        .accessibilityIdentifier("rating.\(field.rawValue).\(mark.rawValue)")
+    }
+}
+
 struct DictationTestView: View {
     @Bindable var session: DictationSession
     @Environment(\.modelContext) private var modelContext
@@ -172,19 +191,46 @@ struct DictationTestView: View {
     }
 
     private func rating(_ draft: TrialDraft) -> some View {
-        HStack(alignment: .top, spacing: 24) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("rating.transcript")
-                    .font(.headline)
-                ScrollView {
-                    Text(draft.transcript)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .textSelection(.enabled)
-                }
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 24) {
+                transcriptColumn(draft)
+                fieldsColumn(draft)
             }
-            .frame(maxWidth: 420, maxHeight: .infinity, alignment: .topLeading)
+            VStack(alignment: .leading, spacing: 24) {
+                transcriptColumn(draft)
+                    .frame(maxHeight: 240)
+                fieldsColumn(draft)
+            }
+        }
+        .padding(24)
+        .navigationTitle(Text("rating.title"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("rating.finish") {
+                    session.finish(in: modelContext)
+                }
+                .disabled(!RatingLogic.canFinish(draft))
+                .accessibilityIdentifier("rating.finish")
+            }
+        }
+    }
 
+    private func transcriptColumn(_ draft: TrialDraft) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("rating.transcript")
+                .font(.headline)
             ScrollView {
+                Text(draft.transcript)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func fieldsColumn(_ draft: TrialDraft) -> some View {
+        ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("rating.fields")
                         .font(.headline)
@@ -207,19 +253,6 @@ struct DictationTestView: View {
             }
             .accessibilityIdentifier("rating.fields.scroll")
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        }
-        .padding(24)
-        .navigationTitle(Text("rating.title"))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("rating.finish") {
-                    session.finish(in: modelContext)
-                }
-                .disabled(!RatingLogic.canFinish(draft))
-                .accessibilityIdentifier("rating.finish")
-            }
-        }
     }
 
     private func fieldCard(_ field: AnamnesisField, draft: TrialDraft) -> some View {
@@ -232,19 +265,20 @@ struct DictationTestView: View {
                 Text("field.empty")
                     .foregroundStyle(.secondary)
             }
-            HStack(spacing: 8) {
-                ForEach(FieldMark.allCases) { mark in
-                    Button {
-                        session.setMark(field, mark)
-                    } label: {
-                        Text(LocalizedStringKey(mark.titleKey))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                            .frame(maxWidth: .infinity)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(FieldMark.allCases) { mark in
+                        MarkButton(field: field, mark: mark, selected: draft.marks[field] == mark) {
+                            session.setMark(field, mark)
+                        }
                     }
-                    .buttonStyle(.bordered)
-                    .tint(draft.marks[field] == mark ? Color.accentColor : Color.secondary)
-                    .accessibilityIdentifier("rating.\(field.rawValue).\(mark.rawValue)")
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(FieldMark.allCases) { mark in
+                        MarkButton(field: field, mark: mark, selected: draft.marks[field] == mark) {
+                            session.setMark(field, mark)
+                        }
+                    }
                 }
             }
             if draft.marks[field] == .wrong || draft.marks[field] == .missing {

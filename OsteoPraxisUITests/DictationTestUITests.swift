@@ -149,6 +149,7 @@ final class DictationTestUITests: XCTestCase {
         arguments.append(contentsOf: extra)
         app.launchArguments = arguments
         app.launch()
+        XCUIDevice.shared.orientation = .landscapeLeft
         return app
     }
 
