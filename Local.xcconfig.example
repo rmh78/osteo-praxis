@@ -1,0 +1,4 @@
+// Copy this file to Local.xcconfig. That file is gitignored.
+// Set DEVELOPMENT_TEAM to the Apple Development Team ID already configured on this Mac.
+// This file does not create a certificate, a profile, or an Apple Developer account.
+DEVELOPMENT_TEAM = YOUR_TEAM_ID

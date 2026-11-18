@@ -16,6 +16,8 @@ final class DictationTrial {
     var missingCount: Int = 0
     var droppedCount: Int = 0
     var audioKept: Bool = false
+    var extractionStatus: String = ExtractionStatus.ok.rawValue
+    var extractionDetail: String = ""
     var fieldsJSON: String = "{}"
 
     init(draft: TrialDraft, counts: RatingCounts, ratingDuration: Double, createdAt: Date = Date()) {
@@ -31,7 +33,9 @@ final class DictationTrial {
         self.wrongCount = counts.wrong
         self.missingCount = counts.missing
         self.droppedCount = draft.droppedCount
-        self.audioKept = draft.audioKept
+        self.audioKept = false
+        self.extractionStatus = draft.extractionStatus.rawValue
+        self.extractionDetail = draft.extractionDetail
         self.fieldsJSON = TrialFieldStore.encode(draft)
     }
 }
@@ -40,8 +44,12 @@ enum TrialFieldStore {
     static func encode(_ draft: TrialDraft) -> String {
         var payload: [String: StoredField] = [:]
         for field in AnamnesisField.allCases {
+            let proposal = draft.proposals[field]
             payload[field.rawValue] = StoredField(
                 extracted: draft.fields.text(for: field) ?? "",
+                proposedValue: proposal?.proposedValue ?? "",
+                proposedQuote: proposal?.proposedQuote ?? "",
+                dropped: proposal?.dropped ?? false,
                 mark: draft.marks[field]?.rawValue ?? "",
                 correction: draft.corrections[field] ?? ""
             )
@@ -81,6 +89,8 @@ extension TrialExportRow {
             missingCount: trial.missingCount,
             droppedCount: trial.droppedCount,
             audioKept: trial.audioKept,
+            extractionStatus: trial.extractionStatus,
+            extractionDetail: trial.extractionDetail,
             fields: TrialFieldStore.decode(trial.fieldsJSON)
         )
     }

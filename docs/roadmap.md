@@ -4,25 +4,28 @@ Global DoD for every implementation PR: build green, all tests green, new behavi
 screenshots (iPad Air 11-inch (M4) on iOS 27.2, DE + EN) of every changed screen in the PR, test data only,
 CI network guard green, spec deltas in `openspec/changes/<id>/`.
 
+The target device is an iPad Air 11-inch (M3). The M4 simulator is the CI stand-in when that runtime exists.
+
 ## Stage 0 – Feasibility
 **C00 `feasibility-test-app`** – dictation test inside the iPad app
 - Flow: the therapist dictates a synthetic case → sees the transcript and the extracted fields side by side →
   marks each field **right / wrong / missing** → the app measures time (dictation, recognition, extraction,
   review) → **CSV export** of all marks and timings (share sheet, manual).
-- Audio is **deleted after recognition by default**; a debug toggle may keep it for test recordings only.
+- Audio is **deleted after recognition**. C02 removes the keep-audio toggle.
 - Pipeline: SpeechAnalyzer/SpeechTranscriber (de-DE, on-device, `AssetInputSequenceProvider` on iPadOS 27) → Foundation Models on-device guided
   generation → span guard. Airplane-mode run proves no network.
-- Test set: 20 synthetic German dictations (10 first visit, 10 follow-up; 60–180 s) with gold field
-  annotations; vocabulary from the configurable domain catalogs. Test data only.
+- Test set: 20 synthetic German dictations in `docs/c00-dictation-set.md` (10 first visit, 10 follow-up)
+  with gold field annotations. The texts are fictional and written for this repo. Speaking time is estimated
+  from word count, not measured on a device. Test data only.
 - Go if: domain-term accuracy ≥ 90 %, precision ≥ 0.90, recall ≥ 0.75, unsupported after guard = 0,
   extraction p90 ≤ 8 s, median correction < 30 s. Otherwise: decision memo (dictation-only, no AI, or rescope).
 
 ## Stage 1 – Documentation core (v1)
 | # | Change | Acceptance criteria (beyond global DoD) |
 |---|---|---|
-| C01 | `project-scaffold` | Xcode project, iPadOS 27, Swift 6 strict, SwiftLint, String Catalog DE/EN with CI missing-key check, network guard, XCUITest screenshot job on iPad Air 11-inch, DEBUG demo seed, privacy manifest. Empty 3-column shell screenshot. |
-| C02 | `app-lock-encrypted-store` | SwiftData store with `.complete` protection test, Face ID/passcode lock with timeout, app-switcher cover. |
-| C03 | `patients-crud-consent` | S1–S4; diacritic search test; consent gate test; 2 000-patient scroll perf test. |
+| C01 | `project-scaffold` | Xcode project, iPadOS 27, Swift 6 strict, String Catalog DE/EN with CI missing-key check, network guard, XCUITest screenshot job on iPad Air 11-inch. SwiftLint and the DEBUG demo seed move to C17. The privacy manifest is delivered in C02. |
+| C02 | `hardening-app-lock` | Dictation-test review fixes plus the app lock. Face ID or device passcode, timeout 0 s / 60 s / 5 min, app-switcher cover, store excluded from backup, `.complete` requested before open. No patient model. |
+| C03 | `patient-model` | Patient model and list. S1–S4; diacritic search test; consent gate test; 2 000-patient scroll perf test. |
 | C04 | `calendar-local` | S5 day/week, create/move/cancel, overlap warning, kind default; no EventKit. |
 | C05 | `case-flow-shell` | S6 + S7 4-step stepper with school-point mapping as data, origin markers, exam-mode timer (default off), "Create appointment now" ≤ 2 taps (UI test), episodes, autosave ≤ 1 s, audit trail after done. |
 | C06 | `catalogs-and-templates` | Default school catalogs (tests, techniques incl. "custom", patterns, regions, safety items) as data, user templates/checklists CRUD, apply template test. |
