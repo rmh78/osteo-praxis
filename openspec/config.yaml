@@ -3,7 +3,7 @@ schema: spec-driven
 # Project context for OpenSpec artifacts (OpenSpec 2.1 / spec-driven schema).
 # Product overview, data model, screens and roadmap live in docs/.
 context: |
-  Product: native iPad app (SwiftUI, iPadOS 26+, iPad only) for an osteopath to document
+  Product: native iPad app (SwiftUI, iPadOS 27+, iPad only) for an osteopath to document
   patient, anamnesis, inspection, examination, working hypothesis, treatment and session close.
   Repository: github.com/rmh78/osteo-praxis. First user: one osteopath opening her own practice.
   UI is 4 steps (1 Anamnesis, 2 Inspection, 3 General exam incl. working hypothesis,
@@ -31,7 +31,7 @@ rules:
   design:
     - Prefer Apple frameworks; no third-party runtime dependencies without an explicit decision.
   tasks:
-    - Each task names its verification (unit test, UI test, or Simulator screenshot iPad Air 11-inch M3, DE and EN).
+    - Each task names its verification (unit test, UI test, or Simulator screenshot iPad Air 11-inch M4 on iOS 27.2, DE and EN).
     - Definition of done per PR - build and all tests green, screenshots of changed screens attached, no new string without DE+EN, CI network guard green.
 
 operations:

@@ -13,4 +13,4 @@
 ## 3. CI
 
 - [x] 3.1 Add `.github/workflows/ios.yml` on `macos-26` with Xcode 26.6, OpenSpec validation, the network guard, and screenshot upload. Verify by a green pull request run.
-- [ ] 3.2 Put the simulator screenshots and the run's macOS minutes in the pull request body. Verify by reading the updated body.
+- [x] 3.2 Put the simulator screenshots and the run's macOS minutes in the pull request body. Verify by reading the updated body.

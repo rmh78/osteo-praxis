@@ -1,6 +1,6 @@
 # osteo-praxis
 
-Native iPad app (SwiftUI, iPadOS 26) for an osteopath to document patients, sessions, findings, a working hypothesis, and treatment.
+Native iPad app (SwiftUI, iPadOS 27) for an osteopath to document patients, sessions, findings, a working hypothesis, and treatment.
 
 ## OpenSpec 2.1
 
@@ -23,13 +23,13 @@ These rules apply to every change.
 
 `project.yml` is the Xcode project source. The generated `.xcodeproj` is not committed.
 
-On a Mac with Xcode 26.6, from the repo root, run these commands.
+On a Mac with Xcode 27.2, from the repo root, run these commands.
 
-1. `brew install xcodegen`
+1. Install XcodeGen 2.47.0.
 2. `xcodegen generate`
-3. `xcodebuild -project OsteoPraxis.xcodeproj -scheme OsteoPraxis -destination 'platform=iOS Simulator,name=iPad Air 11-inch (M3)' -resultBundlePath build/OsteoPraxis.xcresult CODE_SIGNING_ALLOWED=NO test`
+3. `xcodebuild -project OsteoPraxis.xcodeproj -scheme OsteoPraxis -destination 'platform=iOS Simulator,name=iPad Air 11-inch (M4),OS=27.2' -resultBundlePath build/OsteoPraxis.xcresult CODE_SIGNING_ALLOWED=NO test`
 
-CI uses the `macos-26` runner and selects `/Applications/Xcode_26.6.app`. The destination is `iPad Air 11-inch (M3)` when that simulator exists. The workflow does not cache DerivedData. There are no Swift packages to cache.
+CI uses the `xcode-27` runner and selects `/Applications/Xcode_27.2.app`. The destination is `iPad Air 11-inch (M4)` on the iOS 27.2 runtime when that simulator exists. The workflow does not cache DerivedData. There are no Swift packages to cache. The test iPad needs iPadOS 27.
 
 Validate specs with `OPENSPEC_TELEMETRY=0 npx -y @fission-ai/openspec@2.1.0 validate --all --strict`.
 
