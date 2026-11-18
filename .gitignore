@@ -5,3 +5,4 @@ xcuserdata/
 *.xcresult
 build/
 *.xcodeproj/
+.audit/
