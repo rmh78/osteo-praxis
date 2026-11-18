@@ -33,6 +33,9 @@ struct DictationTestView: View {
     @Bindable var lock: AppLock
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \DictationTrial.createdAt, order: .reverse) private var trials: [DictationTrial]
+    #if DEBUG
+    @State private var showSpike = false
+    #endif
 
     var body: some View {
         NavigationSplitView {
@@ -103,15 +106,35 @@ struct DictationTestView: View {
             if session.phase == .rating, let draft = session.ratingDraft {
                 rating(draft)
             } else {
-                switch session.testSetScreen {
-                case .free:
-                    dictation
-                case .list:
-                    testSetList
-                case .sentence:
-                    sentenceDictation
-                }
+                idleDetail
             }
+        }
+    }
+
+    @ViewBuilder
+    private var idleDetail: some View {
+        #if DEBUG
+        if showSpike {
+            ExtractionSpikeView(client: SpikeComposition.makeClient()) {
+                showSpike = false
+            }
+        } else {
+            testSetDetail
+        }
+        #else
+        testSetDetail
+        #endif
+    }
+
+    @ViewBuilder
+    private var testSetDetail: some View {
+        switch session.testSetScreen {
+        case .free:
+            dictation
+        case .list:
+            testSetList
+        case .sentence:
+            sentenceDictation
         }
     }
 
@@ -129,6 +152,13 @@ struct DictationTestView: View {
                 .buttonStyle(.bordered)
                 .disabled(!session.allowsTestSetNavigation)
                 .accessibilityIdentifier("testset.open")
+                #if DEBUG
+                Button("spike.open") {
+                    showSpike = true
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("spike.open")
+                #endif
                 availability
                 localePicker
                 Picker("lock.timeout", selection: $lock.timeout) {
