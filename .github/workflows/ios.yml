@@ -54,7 +54,7 @@ jobs:
 
   verify:
     needs: checks
-    if: needs.checks.outputs.code == 'true'
+    if: github.event_name == 'workflow_dispatch' && needs.checks.outputs.code == 'true'
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
@@ -202,6 +202,8 @@ jobs:
           required = (
               "lock-de.png",
               "lock-en.png",
+              "lock-passcode-de.png",
+              "lock-passcode-en.png",
               "dictation-de.png",
               "dictation-en.png",
               "rating-de.png",

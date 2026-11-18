@@ -48,7 +48,7 @@ encrypted iCloud sync and explicit exports.
   `AssetInventory`, file audio via `AssetInputSequenceProvider` on iPadOS 27.
 - AI: Foundation Models framework, `SystemLanguageModel.default` (on-device model only),
   guided generation (`@Generable`) into extraction structs.
-- Security: Data Protection `.complete` on store and files, LocalAuthentication (Face ID / passcode),
+- Security: Data Protection `.complete` on store and files, LocalAuthentication (the device biometry or the passcode),
   CryptoKit only if field-level encryption is needed beyond file protection.
 - Charts: Swift Charts. PDF: `ImageRenderer` / PDFKit.
 - Localization: String Catalog (`Localizable.xcstrings`), keys as in `screens.md`.

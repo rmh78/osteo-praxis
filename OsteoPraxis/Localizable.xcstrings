@@ -1004,7 +1004,24 @@
         }
       }
     },
-    "lock.body": {
+    "lock.body.touchID": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entsperre mit Touch ID oder dem Gerätecode."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock with Touch ID or the device passcode."
+          }
+        }
+      }
+    },
+    "lock.body.faceID": {
       "extractionState": "manual",
       "localizations": {
         "de": {
@@ -1017,6 +1034,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unlock with Face ID or the device passcode."
+          }
+        }
+      }
+    },
+    "lock.body.opticID": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entsperre mit Optic ID oder dem Gerätecode."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock with Optic ID or the device passcode."
+          }
+        }
+      }
+    },
+    "lock.body.passcode": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entsperre mit dem Gerätecode."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock with the device passcode."
+          }
+        }
+      }
+    },
+    "lock.passcodeMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Gerätecode bleibt Osteo Praxis gesperrt. Lege in den Einstellungen einen Code fest."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Osteo Praxis stays locked until this iPad has a passcode. Set a passcode in Settings."
+          }
+        }
+      }
+    },
+    "lock.settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
           }
         }
       }
