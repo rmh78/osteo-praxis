@@ -23,17 +23,11 @@ struct ExtractionSpikeTests {
         #expect(improved.temperature == 0)
     }
 
-    @Test @MainActor func defaultDictationVariantIsCurrent() {
-        #if DEBUG
-        let previous = ExtractionChoice.useImprovedPrompt
-        ExtractionChoice.useImprovedPrompt = false
-        #expect(ExtractionSelection.dictationVariant() == .current)
-        ExtractionChoice.useImprovedPrompt = true
-        #expect(ExtractionSelection.dictationVariant() == .improved)
-        ExtractionChoice.useImprovedPrompt = previous
-        #else
-        #expect(ExtractionSelection.dictationVariant() == .current)
-        #endif
+    @Test func defaultDictationVariantIsCurrent() {
+        #expect(ExtractionSelection.dictationVariant(channel: .hidden, useImprovedPrompt: true) == .current)
+        #expect(ExtractionSelection.dictationVariant(channel: .`internal`, useImprovedPrompt: true) == .improved)
+        #expect(ExtractionSelection.dictationVariant(channel: .`internal`, useImprovedPrompt: false) == .current)
+        #expect(ExtractionSelection.dictationVariant(channel: .hidden, useImprovedPrompt: false) == .current)
     }
 
     @Test func requiredSchemaKeepsEmptyAsBlankAndDropsSentinelPain() {
