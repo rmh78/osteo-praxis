@@ -39,6 +39,7 @@ See `proposal.md` for why this change exists. The app is an iPad shell with an i
 - The quote check rejects a paraphrase. The osteopath can mark the field missing and type the correction. That is slower than a loose match, and it keeps values that were not said out of the trial.
 - Adding `DictationTrial` changes the SwiftData schema. The store has no patient rows, so the additive model is the migration.
 - The first compile of the iPadOS 27 speech and model calls happens on CI.
+- The iOS 27.2 Simulator reports `CompleteUntilFirstUserAuthentication` after the app sets complete protection. The app still requests `FileProtectionType.complete`. A device read is the check that can show `.complete`.
 
 ## Migration Plan
 

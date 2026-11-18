@@ -38,10 +38,7 @@ enum AppModelContainer {
 
     static func protect(directory: URL) throws {
         let manager = FileManager.default
-        try manager.setAttributes(
-            [.protectionKey: FileProtectionType.complete],
-            ofItemAtPath: directory.path
-        )
+        try LocalFileProtection.apply(atPath: directory.path, fileManager: manager)
         guard let enumerator = manager.enumerator(
             at: directory,
             includingPropertiesForKeys: [.isRegularFileKey]
@@ -51,10 +48,7 @@ enum AppModelContainer {
         for case let file as URL in enumerator {
             let values = try file.resourceValues(forKeys: [.isRegularFileKey])
             guard values.isRegularFile == true else { continue }
-            try manager.setAttributes(
-                [.protectionKey: FileProtectionType.complete],
-                ofItemAtPath: file.path
-            )
+            try LocalFileProtection.apply(atPath: file.path, fileManager: manager)
         }
     }
 
