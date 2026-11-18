@@ -5,18 +5,29 @@ import SwiftData
 
 enum DictationPhase: Equatable {
     case idle
+    case preparing
     case recording(ContinuousClock.Instant)
     case transcribing
     case extracting
     case downloadingSpeech
     case rating
     case failed(DictationFailure)
+
+    var allowsLocaleChange: Bool {
+        switch self {
+        case .idle, .failed:
+            return true
+        case .preparing, .recording, .transcribing, .extracting, .downloadingSpeech, .rating:
+            return false
+        }
+    }
 }
 
 enum DictationFailure: Equatable {
     case microphoneDenied
     case recorderFailed
     case transcriptionFailed
+    case nothingRecognized
     case saveFailed
     case speechDownloadFailed
 
@@ -25,6 +36,7 @@ enum DictationFailure: Equatable {
         case .microphoneDenied: "failure.microphoneDenied"
         case .recorderFailed: "failure.recorder"
         case .transcriptionFailed: "failure.transcription"
+        case .nothingRecognized: "failure.nothingRecognized"
         case .saveFailed: "failure.save"
         case .speechDownloadFailed: "failure.download"
         }
@@ -40,118 +52,189 @@ enum Elapsed {
 }
 
 @MainActor
+final class AVAudioCapture: AudioCapturing {
+    private var recorder: AVAudioRecorder?
+
+    func prepare(url: URL) throws {
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(.playAndRecord, mode: .spokenAudio, options: [.defaultToSpeaker])
+        try session.setActive(true)
+        let settings: [String: Any] = [
+            AVFormatIDKey: kAudioFormatLinearPCM,
+            AVSampleRateKey: 16_000,
+            AVNumberOfChannelsKey: 1,
+            AVLinearPCMBitDepthKey: 16,
+            AVLinearPCMIsFloatKey: false,
+            AVLinearPCMIsBigEndianKey: false
+        ]
+        recorder = try AVAudioRecorder(url: url, settings: settings)
+    }
+
+    func start() -> Bool {
+        recorder?.record() ?? false
+    }
+
+    func stop() -> TimeInterval {
+        let time = recorder?.currentTime ?? 0
+        recorder?.stop()
+        recorder = nil
+        deactivateSession()
+        return time
+    }
+
+    func discard() {
+        recorder?.stop()
+        recorder = nil
+        deactivateSession()
+    }
+
+    private func deactivateSession() {
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+}
+
+@MainActor
 @Observable
 final class DictationSession {
     private let speech: any SpeechTranscribing
     private let extractor: any AnamnesisExtracting
-    private let usesMicrophone: Bool
-    private var recorder: AVAudioRecorder?
+    private let microphone: any MicrophoneAccess
+    private let capture: any AudioCapturing
+    private let recordings: RecordingFolder
+    private let recordsAudio: Bool
     private var audioURL: URL?
+    private var work: Task<Void, Never>?
+    private var generation = UUID()
+    private var interruptionToken: NotificationCenter.ObservationToken?
 
     var phase: DictationPhase = .idle
     var ratingDraft: TrialDraft?
     var status: PipelineStatus = .checking
     var locale: DictationLocale = .german
-    var keepAudio: Bool {
-        didSet { UserDefaults.standard.set(keepAudio, forKey: Self.keepAudioKey) }
-    }
+    var downloadFraction: Double?
 
-    init(speech: any SpeechTranscribing, extractor: any AnamnesisExtracting, usesMicrophone: Bool) {
+    init(
+        speech: any SpeechTranscribing,
+        extractor: any AnamnesisExtracting,
+        microphone: any MicrophoneAccess,
+        capture: any AudioCapturing,
+        recordings: RecordingFolder,
+        recordsAudio: Bool
+    ) {
         self.speech = speech
         self.extractor = extractor
-        self.usesMicrophone = usesMicrophone
-        self.keepAudio = UserDefaults.standard.bool(forKey: Self.keepAudioKey)
+        self.microphone = microphone
+        self.capture = capture
+        self.recordings = recordings
+        self.recordsAudio = recordsAudio
+        if recordsAudio {
+            interruptionToken = NotificationCenter.default.addObserver(
+                of: AVAudioSession.sharedInstance(),
+                for: .didBecomeInactive
+            ) { [weak self] message in
+                guard case .systemInterruption = message.deactivationResult else { return }
+                self?.handleInterruptionBegan()
+            }
+        }
     }
 
     func refresh() async {
         let speechReadiness = await speech.readiness(for: locale.locale)
-        status = PipelineStatus(speech: speechReadiness, model: extractor.readiness())
+        status = PipelineStatus(speech: speechReadiness, model: extractor.readiness(for: locale.locale))
     }
 
     func startRecording() async {
-        guard case .idle = phase, status.canRecord else { return }
-        if usesMicrophone {
-            let allowed = await AVAudioApplication.requestRecordPermission()
+        guard phase == .idle, status.canRecord else { return }
+        let generation = UUID()
+        self.generation = generation
+        phase = .preparing
+        if recordsAudio {
+            let allowed = await microphone.requestPermission()
+            guard self.generation == generation, phase == .preparing else { return }
             guard allowed else {
                 phase = .failed(.microphoneDenied)
                 return
             }
             do {
-                audioURL = try prepareRecorder()
-                recorder?.record()
+                let url = try recordings.newFile()
+                try capture.prepare(url: url)
+                guard capture.start() else {
+                    try? recordings.delete(url)
+                    phase = .failed(.recorderFailed)
+                    return
+                }
+                audioURL = url
             } catch {
                 phase = .failed(.recorderFailed)
                 return
             }
         }
+        guard self.generation == generation else { return }
         phase = .recording(ContinuousClock.now)
     }
 
-    func stopRecording() async {
+    func stopRecording() {
         guard case .recording(let started) = phase else { return }
-        let recordingDuration = Elapsed.seconds(since: started)
+        let duration = recordsAudio ? capture.stop() : Elapsed.seconds(since: started)
         let url = audioURL
-        recorder?.stop()
-        recorder = nil
         phase = .transcribing
+        let generation = self.generation
+        work = Task { await self.consume(url: url, recordingDuration: duration, generation: generation) }
+    }
 
-        let transcribeStart = ContinuousClock.now
-        let transcript: String
-        do {
-            transcript = try await speech.transcribe(url: url, locale: locale.locale)
-        } catch {
-            try? releaseAudio(at: url)
-            phase = .failed(.transcriptionFailed)
+    func cancel() {
+        switch phase {
+        case .preparing, .recording, .transcribing, .extracting, .downloadingSpeech:
+            break
+        case .idle, .rating, .failed:
             return
         }
-        let transcriptionTime = Elapsed.seconds(since: transcribeStart)
-        let audioKept: Bool
-        do {
-            audioKept = try releaseAudio(at: url)
-        } catch {
-            phase = .failed(.transcriptionFailed)
-            return
+        generation = UUID()
+        work?.cancel()
+        work = nil
+        capture.discard()
+        if let url = audioURL {
+            try? recordings.delete(url)
+            audioURL = nil
         }
+        downloadFraction = nil
+        phase = .idle
+    }
 
-        var fields = ExtractedAnamnesis()
-        var dropped = 0
-        var extractionTime = 0.0
-        var extractionFailed = false
-        if status.canExtract {
-            phase = .extracting
-            let extractStart = ContinuousClock.now
-            do {
-                let outcome = try await extractor.extract(transcript: transcript)
-                fields = outcome.fields
-                dropped = outcome.droppedCount
-            } catch {
-                extractionFailed = true
-            }
-            extractionTime = Elapsed.seconds(since: extractStart)
+    func handleInterruptionBegan() {
+        switch phase {
+        case .preparing, .recording:
+            cancel()
+        case .idle, .transcribing, .extracting, .downloadingSpeech, .rating, .failed:
+            break
         }
-
-        var draft = TrialDraft.empty(now: ContinuousClock.now)
-        draft.localeIdentifier = locale.rawValue
-        draft.transcript = transcript
-        draft.fields = fields
-        draft.droppedCount = dropped
-        draft.recordingDuration = recordingDuration
-        draft.transcriptionTime = transcriptionTime
-        draft.extractionTime = extractionTime
-        draft.audioKept = audioKept
-        draft.extractionFailed = extractionFailed
-        ratingDraft = draft
-        phase = .rating
     }
 
     func downloadSpeech() async {
-        guard case .idle = phase else { return }
+        guard phase == .idle else { return }
+        let generation = UUID()
+        self.generation = generation
         phase = .downloadingSpeech
+        downloadFraction = 0
+        let box = FractionBox()
+        let ticker = Task { @MainActor in
+            while !Task.isCancelled {
+                self.downloadFraction = box.current
+                try? await Task.sleep(for: .milliseconds(150))
+            }
+        }
+        defer {
+            ticker.cancel()
+            downloadFraction = nil
+        }
         do {
-            try await speech.downloadAsset(for: locale.locale)
+            try await speech.downloadAsset(for: locale.locale, fraction: box)
+            guard self.generation == generation else { return }
             await refresh()
+            guard self.generation == generation else { return }
             phase = .idle
         } catch {
+            guard self.generation == generation else { return }
             phase = .failed(.speechDownloadFailed)
         }
     }
@@ -159,6 +242,9 @@ final class DictationSession {
     func setMark(_ field: AnamnesisField, _ mark: FieldMark) {
         guard var draft = ratingDraft else { return }
         draft.marks[field] = mark
+        if mark == .right {
+            draft.corrections[field] = ""
+        }
         ratingDraft = draft
     }
 
@@ -168,7 +254,7 @@ final class DictationSession {
         ratingDraft = draft
     }
 
-    func finish(in context: ModelContext) {
+    func finish(in context: ModelContext, save: ((ModelContext) throws -> Void)? = nil) {
         guard phase == .rating, let draft = ratingDraft, RatingLogic.canFinish(draft) else { return }
         let trial = DictationTrial(
             draft: draft,
@@ -177,12 +263,20 @@ final class DictationSession {
         )
         context.insert(trial)
         do {
-            try context.save()
+            let persist = save ?? { try $0.save() }
+            try persist(context)
             ratingDraft = nil
             phase = .idle
         } catch {
+            context.delete(trial)
             phase = .failed(.saveFailed)
         }
+    }
+
+    func discard() {
+        guard phase == .rating else { return }
+        ratingDraft = nil
+        phase = .idle
     }
 
     func dismissFailure() {
@@ -194,32 +288,94 @@ final class DictationSession {
         ratingDraft?.corrections[field] ?? ""
     }
 
-    private func releaseAudio(at url: URL?) throws -> Bool {
+    func waitForWork() async {
+        await work?.value
+    }
+
+    private func consume(url: URL?, recordingDuration: Double, generation: UUID) async {
+        let transcribeStart = ContinuousClock.now
+        let transcript: String
+        do {
+            transcript = try await speech.transcribe(url: url, locale: locale.locale)
+        } catch {
+            _ = deleteAudio(at: url)
+            guard self.generation == generation else { return }
+            phase = .failed(.transcriptionFailed)
+            return
+        }
+        guard self.generation == generation else { return }
+        let transcriptionTime = Elapsed.seconds(since: transcribeStart)
+        let trimmed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            _ = deleteAudio(at: url)
+            phase = .failed(.nothingRecognized)
+            return
+        }
+        let cleanupFailed = deleteAudio(at: url)
+
+        var fields = ExtractedAnamnesis()
+        var proposals: [AnamnesisField: FieldProposal] = [:]
+        var dropped = 0
+        var extractionTime = 0.0
+        var extractionStatus = ExtractionStatus.ok
+        var extractionDetail = ""
+        if status.canExtract {
+            phase = .extracting
+            let extractStart = ContinuousClock.now
+            do {
+                let outcome = try await extractor.extract(transcript: trimmed, locale: locale.locale)
+                guard self.generation == generation else { return }
+                fields = outcome.fields
+                proposals = outcome.proposals
+                dropped = outcome.droppedCount
+            } catch {
+                guard self.generation == generation else { return }
+                extractionStatus = .failed
+                extractionDetail = ExtractionErrorKind.classify(error).rawValue
+            }
+            extractionTime = Elapsed.seconds(since: extractStart)
+        } else {
+            extractionStatus = .skipped
+            extractionDetail = statusDetail(status.model)
+        }
+        guard self.generation == generation else { return }
+
+        var draft = TrialDraft.empty(now: ContinuousClock.now)
+        draft.localeIdentifier = locale.rawValue
+        draft.transcript = trimmed
+        draft.fields = fields
+        draft.proposals = proposals
+        draft.droppedCount = dropped
+        draft.recordingDuration = recordingDuration
+        draft.transcriptionTime = transcriptionTime
+        draft.extractionTime = extractionTime
+        draft.extractionStatus = extractionStatus
+        draft.extractionDetail = extractionDetail
+        draft.audioCleanupFailed = cleanupFailed
+        ratingDraft = draft
+        phase = .rating
+    }
+
+    private func deleteAudio(at url: URL?) -> Bool {
         audioURL = nil
         guard let url else { return false }
-        let existed = FileManager.default.fileExists(atPath: url.path)
-        try AudioRetention.apply(at: url, keep: keepAudio)
-        return keepAudio && existed
+        do {
+            try recordings.delete(url)
+            return false
+        } catch {
+            return true
+        }
     }
 
-    private func prepareRecorder() throws -> URL {
-        let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playAndRecord, mode: .spokenAudio, options: [.defaultToSpeaker])
-        try session.setActive(true)
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("dictation-\(UUID().uuidString).caf")
-        let settings: [String: Any] = [
-            AVFormatIDKey: kAudioFormatLinearPCM,
-            AVSampleRateKey: 16_000,
-            AVNumberOfChannelsKey: 1,
-            AVLinearPCMBitDepthKey: 16,
-            AVLinearPCMIsFloatKey: false,
-            AVLinearPCMIsBigEndianKey: false
-        ]
-        let recorder = try AVAudioRecorder(url: url, settings: settings)
-        self.recorder = recorder
-        return url
+    private func statusDetail(_ readiness: ModelReadiness) -> String {
+        switch readiness {
+        case .checking: "checking"
+        case .available: "available"
+        case .deviceNotEligible: "deviceNotEligible"
+        case .appleIntelligenceOff: "appleIntelligenceOff"
+        case .modelNotReady: "modelNotReady"
+        case .unsupportedLocale: "unsupportedLocale"
+        case .unknown: "unknown"
+        }
     }
-
-    private static let keepAudioKey = "dictationKeepAudio"
 }

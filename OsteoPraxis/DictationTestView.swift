@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import UIKit
 
 private struct MarkButton: View {
     var field: AnamnesisField
@@ -9,22 +10,29 @@ private struct MarkButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(LocalizedStringKey(mark.titleKey))
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
+            HStack(spacing: 4) {
+                if selected {
+                    Image(systemName: "checkmark")
+                        .accessibilityHidden(true)
+                }
+                Text(LocalizedStringKey(mark.titleKey))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
         }
         .buttonStyle(.bordered)
         .controlSize(.small)
         .tint(selected ? Color.accentColor : Color.secondary)
         .accessibilityIdentifier("rating.\(field.rawValue).\(mark.rawValue)")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
 struct DictationTestView: View {
     @Bindable var session: DictationSession
+    @Bindable var lock: AppLock
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \DictationTrial.createdAt, order: .reverse) private var trials: [DictationTrial]
-    @State private var exportURL: URL?
 
     var body: some View {
         NavigationSplitView {
@@ -34,7 +42,6 @@ struct DictationTestView: View {
         }
         .navigationSplitViewStyle(.balanced)
         .task { await session.refresh() }
-        .task(id: trials.count) { writeExport() }
         .onChange(of: session.locale) { _, _ in
             Task { await session.refresh() }
         }
@@ -44,6 +51,9 @@ struct DictationTestView: View {
         List {
             Section {
                 Text("trial.fictional")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Text("trial.exportNote")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -67,8 +77,15 @@ struct DictationTestView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     }
-                    .accessibilityIdentifier("trial.row")
                     .padding(.vertical, 4)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("trial.row")
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button("trial.delete", role: .destructive) {
+                            delete(trial)
+                        }
+                        .accessibilityIdentifier("trial.delete")
+                    }
                 }
             }
         }
@@ -106,9 +123,14 @@ struct DictationTestView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .disabled(!session.phase.allowsLocaleChange)
                 .accessibilityIdentifier("dictation.locale")
-                Toggle("dictation.keepAudio", isOn: $session.keepAudio)
-                    .accessibilityIdentifier("dictation.keepAudio")
+                Picker("lock.timeout", selection: $lock.timeout) {
+                    ForEach(LockTimeout.allCases) { item in
+                        Text(LocalizedStringKey(item.titleKey)).tag(item)
+                    }
+                }
+                .accessibilityIdentifier("lock.timeout")
                 controls
             }
             .frame(maxWidth: 720, alignment: .leading)
@@ -139,9 +161,9 @@ struct DictationTestView: View {
     @ViewBuilder
     private var controls: some View {
         switch session.phase {
-        case .recording:
+        case .preparing, .recording:
             Button {
-                Task { await session.stopRecording() }
+                session.stopRecording()
             } label: {
                 Label("dictation.stop", systemImage: "stop.fill")
                     .frame(maxWidth: .infinity)
@@ -149,19 +171,36 @@ struct DictationTestView: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(.orange)
+            .disabled(session.phase == .preparing)
             .accessibilityIdentifier("dictation.stop")
+            cancelButton
         case .transcribing:
             ProgressView("dictation.working")
                 .accessibilityIdentifier("dictation.working")
+            cancelButton
         case .extracting:
             ProgressView("dictation.extracting")
                 .accessibilityIdentifier("dictation.extracting")
+            cancelButton
         case .downloadingSpeech:
-            ProgressView("availability.download")
+            if let fraction = session.downloadFraction {
+                ProgressView("availability.download", value: fraction)
+                    .accessibilityIdentifier("availability.download.progress")
+            } else {
+                ProgressView("availability.download")
+            }
+            cancelButton
         case .failed(let failure):
             VStack(alignment: .leading, spacing: 12) {
                 Text(LocalizedStringKey(failure.messageKey))
                     .accessibilityIdentifier(failure.messageKey)
+                if failure == .microphoneDenied {
+                    Button("failure.openSettings") {
+                        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+                        UIApplication.shared.open(url)
+                    }
+                    .accessibilityIdentifier("failure.openSettings")
+                }
                 Button("failure.dismiss") {
                     session.dismissFailure()
                 }
@@ -190,6 +229,13 @@ struct DictationTestView: View {
         }
     }
 
+    private var cancelButton: some View {
+        Button("dictation.cancel") {
+            session.cancel()
+        }
+        .accessibilityIdentifier("dictation.cancel")
+    }
+
     private func rating(_ draft: TrialDraft) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .top, spacing: 24) {
@@ -206,6 +252,12 @@ struct DictationTestView: View {
         .navigationTitle(Text("rating.title"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("rating.discard") {
+                    session.discard()
+                }
+                .accessibilityIdentifier("rating.discard")
+            }
             ToolbarItem(placement: .confirmationAction) {
                 Button("rating.finish") {
                     session.finish(in: modelContext)
@@ -231,28 +283,38 @@ struct DictationTestView: View {
 
     private func fieldsColumn(_ draft: TrialDraft) -> some View {
         ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("rating.fields")
-                        .font(.headline)
-                    Text("rating.hint")
+            VStack(alignment: .leading, spacing: 12) {
+                Text("rating.fields")
+                    .font(.headline)
+                Text("rating.hint")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                if draft.audioCleanupFailed {
+                    Text("failure.audioCleanup")
+                        .accessibilityIdentifier("failure.audioCleanup")
+                }
+                if draft.extractionStatus == .failed {
+                    let key = ExtractionErrorKind(rawValue: draft.extractionDetail)?.messageKey
+                        ?? ExtractionErrorKind.other.messageKey
+                    Text(LocalizedStringKey(key))
+                        .accessibilityIdentifier(key)
+                }
+                if draft.extractionStatus == .skipped {
+                    Text("failure.extraction.skipped")
+                        .accessibilityIdentifier("failure.extraction.skipped")
+                }
+                ForEach(PipelineMessages.keys(for: session.status), id: \.self) { key in
+                    Text(LocalizedStringKey(key))
                         .font(.callout)
-                        .foregroundStyle(.secondary)
-                    if draft.extractionFailed {
-                        Text("failure.extraction")
-                            .accessibilityIdentifier("failure.extraction")
-                    }
-                    ForEach(PipelineMessages.keys(for: session.status), id: \.self) { key in
-                        Text(LocalizedStringKey(key))
-                            .font(.callout)
-                            .accessibilityIdentifier(key)
-                    }
-                    ForEach(AnamnesisField.allCases) { field in
-                        fieldCard(field, draft: draft)
-                    }
+                        .accessibilityIdentifier(key)
+                }
+                ForEach(AnamnesisField.allCases) { field in
+                    fieldCard(field, draft: draft)
                 }
             }
-            .accessibilityIdentifier("rating.fields.scroll")
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .accessibilityIdentifier("rating.fields.scroll")
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private func fieldCard(_ field: AnamnesisField, draft: TrialDraft) -> some View {
@@ -265,19 +327,10 @@ struct DictationTestView: View {
                 Text("field.empty")
                     .foregroundStyle(.secondary)
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(FieldMark.allCases) { mark in
-                        MarkButton(field: field, mark: mark, selected: draft.marks[field] == mark) {
-                            session.setMark(field, mark)
-                        }
-                    }
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(FieldMark.allCases) { mark in
-                        MarkButton(field: field, mark: mark, selected: draft.marks[field] == mark) {
-                            session.setMark(field, mark)
-                        }
+            HStack(spacing: 8) {
+                ForEach(FieldMark.allCases) { mark in
+                    MarkButton(field: field, mark: mark, selected: draft.marks[field] == mark) {
+                        session.setMark(field, mark)
                     }
                 }
             }
@@ -299,14 +352,14 @@ struct DictationTestView: View {
         )
     }
 
-    @ViewBuilder
     private var exportLink: some View {
-        if let exportURL {
-            ShareLink(item: exportURL) {
-                Label("trial.export", systemImage: "square.and.arrow.up")
-            }
-            .accessibilityIdentifier("trial.export")
+        ShareLink(
+            item: TrialCSVDocument(csv: TrialCSV.render(trials.map(TrialExportRow.init))),
+            preview: SharePreview(Text("trial.export"))
+        ) {
+            Label("trial.export", systemImage: "square.and.arrow.up")
         }
+        .accessibilityIdentifier("trial.export")
     }
 
     private func countLabel(_ key: String, _ count: Int) -> some View {
@@ -316,14 +369,8 @@ struct DictationTestView: View {
         }
     }
 
-    private func writeExport() {
-        let csv = TrialCSV.render(trials.map(TrialExportRow.init))
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("dictation-trials.csv")
-        do {
-            try Data(csv.utf8).write(to: url, options: .completeFileProtection)
-            exportURL = url
-        } catch {
-            exportURL = nil
-        }
+    private func delete(_ trial: DictationTrial) {
+        modelContext.delete(trial)
+        try? modelContext.save()
     }
 }

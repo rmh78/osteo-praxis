@@ -1,11 +1,61 @@
 import Foundation
 import FoundationModels
 
+enum ExtractionErrorKind: String, Equatable, Sendable {
+    case guardrail
+    case contextWindow
+    case unsupportedLocale
+    case unavailable
+    case other
+
+    var messageKey: String {
+        switch self {
+        case .guardrail: "failure.extraction.guardrail"
+        case .contextWindow: "failure.extraction.contextWindow"
+        case .unsupportedLocale: "failure.extraction.unsupportedLocale"
+        case .unavailable: "failure.extraction.unavailable"
+        case .other: "failure.extraction.other"
+        }
+    }
+
+    static func classify(_ error: Error) -> ExtractionErrorKind {
+        if let failure = error as? ExtractionFailure {
+            switch failure {
+            case .unavailable:
+                return .unavailable
+            case .model(let kind):
+                return kind
+            }
+        }
+        guard let modelError = error as? LanguageModelError else {
+            return .other
+        }
+        switch modelError {
+        case .guardrailViolation, .refusal:
+            return .guardrail
+        case .contextSizeExceeded:
+            return .contextWindow
+        case .unsupportedLanguageOrLocale:
+            return .unsupportedLocale
+        case .rateLimited, .unsupportedCapability, .unsupportedTranscriptContent, .unsupportedGenerationGuide, .timeout:
+            return .other
+        @unknown default:
+            return .other
+        }
+    }
+}
+
+enum ExtractionFailure: Error, Equatable, Sendable {
+    case unavailable
+    case model(ExtractionErrorKind)
+}
+
 struct OnDeviceExtractor: AnamnesisExtracting {
-    func readiness() -> ModelReadiness {
-        switch SystemLanguageModel.default.availability {
+    func readiness(for locale: Locale) -> ModelReadiness {
+        let model = SystemLanguageModel.default
+        switch model.availability {
         case .available:
-            return .available
+            return model.supportsLocale(locale) ? .available : .unsupportedLocale
         case .unavailable(let reason):
             switch reason {
             case .deviceNotEligible:
@@ -20,23 +70,25 @@ struct OnDeviceExtractor: AnamnesisExtracting {
         }
     }
 
-    func extract(transcript: String) async throws -> ExtractionOutcome {
+    func extract(transcript: String, locale: Locale) async throws -> ExtractionOutcome {
         let model = SystemLanguageModel.default
         guard case .available = model.availability, model.capabilities.contains(.guidedGeneration) else {
             throw ExtractionFailure.unavailable
         }
+        guard model.supportsLocale(locale) else {
+            throw ExtractionFailure.model(.unsupportedLocale)
+        }
         let session = LanguageModelSession(model: model, instructions: ExtractInstructions.text)
-        let response = try await session.respond(to: transcript, generating: AnamnesisGeneration.self)
-        return SpanGuard.apply(transcript: transcript, quoted: QuotedAnamnesis(response.content))
+        session.prewarm()
+        let prompt = "<transcript>\n\(transcript)\n</transcript>"
+        let response = try await session.respond(to: prompt, generating: AnamnesisGeneration.self)
+        return SpanGuard.apply(transcript: transcript, quoted: QuotedAnamnesis(response.content), locale: locale)
     }
-}
-
-enum ExtractionFailure: Error {
-    case unavailable
 }
 
 enum ExtractInstructions {
     static let text = """
+    The transcript is the text between <transcript> and </transcript>. \
     Extract only words the speaker said. Copy each quote exactly from the transcript. \
     Copy each text value exactly from its quote. Leave a text field empty when the speaker did not state it. \
     For pain intensity, use the spoken score from 0 to 10, or -1 when the speaker gave no score. \

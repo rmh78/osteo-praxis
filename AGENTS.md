@@ -29,6 +29,10 @@ On a Mac with Xcode 27.2, from the repo root, run these commands.
 2. `xcodegen generate`
 3. `xcodebuild -project OsteoPraxis.xcodeproj -scheme OsteoPraxis -destination 'platform=iOS Simulator,name=iPad Air 11-inch (M4),OS=27.2' -resultBundlePath build/OsteoPraxis.xcresult CODE_SIGNING_ALLOWED=NO test`
 
+The target device is an iPad Air 11-inch (M3). The M4 simulator is the CI stand-in.
+
+Signing is automatic. Copy `Local.xcconfig.example` to `Local.xcconfig` and set `DEVELOPMENT_TEAM` to the Apple Development Team ID already on this Mac. `Local.xcconfig` is gitignored. Do not create a certificate, a profile, or an Apple Developer account from the repo. Simulator and CI builds keep passing `CODE_SIGNING_ALLOWED=NO`. A device build uses the team in `Local.xcconfig` and does not pass that override.
+
 CI uses the `xcode-27` runner and selects `/Applications/Xcode_27.2.app`. The destination is `iPad Air 11-inch (M4)` on the iOS 27.2 runtime when that simulator exists. The workflow does not cache DerivedData. There are no Swift packages to cache. The test iPad needs iPadOS 27.
 
 Validate specs with `OPENSPEC_TELEMETRY=0 npx -y @fission-ai/openspec@2.1.0 validate --all --strict`.
