@@ -1,0 +1,470 @@
+import Foundation
+import FoundationModels
+
+enum ExtractionVariant: String, CaseIterable, Identifiable, Sendable {
+    case current
+    case improved
+
+    var id: String { rawValue }
+
+    var titleKey: String {
+        switch self {
+        case .current: "spike.variant.current"
+        case .improved: "spike.variant.improved"
+        }
+    }
+}
+
+enum ExtractionPrompt {
+    static let localeLine = "The person's locale is de_DE."
+
+    static let current = """
+    The transcript is the text between <transcript> and </transcript>. \
+    Extract only words the speaker said. Copy each quote exactly from the transcript. \
+    Copy each text value exactly from its quote. Leave a text field empty when the speaker did not state it. \
+    For pain intensity, use the spoken score from 0 to 10, or -1 when the speaker gave no score. \
+    Do not diagnose. Do not add a red flag. Do not suggest a test or a treatment. \
+    Do not infer a fact the speaker did not say.
+    """
+
+    static let fewShot = """
+    Example:
+    <transcript>
+    Testpatientin kommt mit stechenden Nackenschmerzen links seit fünf Tagen, Schmerz sieben von zehn.
+    </transcript>
+    chiefComplaint: stechenden Nackenschmerzen
+    sinceWhen: seit fünf Tagen
+    localisation: links (Nacken)
+    painIntensity: 7
+    character: stechenden
+    """
+
+    static func instructions(for variant: ExtractionVariant) -> String {
+        switch variant {
+        case .current:
+            current
+        case .improved:
+            current + "\n" + localeLine + "\n" + fewShot
+        }
+    }
+}
+
+enum ExtractionRequest {
+    static func options(for variant: ExtractionVariant) -> GenerationOptions {
+        switch variant {
+        case .current:
+            GenerationOptions()
+        case .improved:
+            GenerationOptions(samplingMode: .greedy, temperature: 0)
+        }
+    }
+}
+
+enum ExtractionSelection {
+    @MainActor
+    static func dictationVariant() -> ExtractionVariant {
+        #if DEBUG
+        if ExtractionChoice.useImprovedPrompt {
+            return .improved
+        }
+        #endif
+        return .current
+    }
+}
+
+#if DEBUG
+@MainActor
+enum ExtractionChoice {
+    static var useImprovedPrompt = false
+}
+#endif
+
+struct RawSlot: Equatable, Sendable {
+    var value: String
+    var quote: String
+
+    static let empty = RawSlot(value: "", quote: "")
+}
+
+struct RawAnamnesis: Equatable, Sendable {
+    var chiefComplaint: RawSlot = .empty
+    var sinceWhen: RawSlot = .empty
+    var trigger: RawSlot = .empty
+    var localisation: RawSlot = .empty
+    var painIntensity: RawSlot = .empty
+    var character: RawSlot = .empty
+    var aggravatingFactors: RawSlot = .empty
+    var relievingFactors: RawSlot = .empty
+
+    func slot(for field: AnamnesisField) -> RawSlot {
+        switch field {
+        case .chiefComplaint: chiefComplaint
+        case .sinceWhen: sinceWhen
+        case .trigger: trigger
+        case .localisation: localisation
+        case .painIntensity: painIntensity
+        case .character: character
+        case .aggravatingFactors: aggravatingFactors
+        case .relievingFactors: relievingFactors
+        }
+    }
+}
+
+enum SchemaMapping {
+    static func raw(from generated: AnamnesisGeneration) -> RawAnamnesis {
+        RawAnamnesis(
+            chiefComplaint: RawSlot(value: generated.chiefComplaint, quote: generated.chiefComplaintQuote),
+            sinceWhen: RawSlot(value: generated.sinceWhen, quote: generated.sinceWhenQuote),
+            trigger: RawSlot(value: generated.trigger, quote: generated.triggerQuote),
+            localisation: RawSlot(value: generated.localisation, quote: generated.localisationQuote),
+            painIntensity: RawSlot(value: String(generated.painIntensity), quote: generated.painIntensityQuote),
+            character: RawSlot(value: generated.character, quote: generated.characterQuote),
+            aggravatingFactors: RawSlot(value: generated.aggravatingFactors, quote: generated.aggravatingFactorsQuote),
+            relievingFactors: RawSlot(value: generated.relievingFactors, quote: generated.relievingFactorsQuote)
+        )
+    }
+
+    static func raw(from generated: OptionalAnamnesisGeneration) -> RawAnamnesis {
+        RawAnamnesis(
+            chiefComplaint: slot(generated.chiefComplaint, generated.chiefComplaintQuote),
+            sinceWhen: slot(generated.sinceWhen, generated.sinceWhenQuote),
+            trigger: slot(generated.trigger, generated.triggerQuote),
+            localisation: slot(generated.localisation, generated.localisationQuote),
+            painIntensity: RawSlot(
+                value: generated.painIntensity.map(String.init) ?? "",
+                quote: generated.painIntensityQuote ?? ""
+            ),
+            character: slot(generated.character, generated.characterQuote),
+            aggravatingFactors: slot(generated.aggravatingFactors, generated.aggravatingFactorsQuote),
+            relievingFactors: slot(generated.relievingFactors, generated.relievingFactorsQuote)
+        )
+    }
+
+    static func quoted(from raw: RawAnamnesis) -> QuotedAnamnesis {
+        QuotedAnamnesis(
+            chiefComplaint: text(raw.chiefComplaint),
+            sinceWhen: text(raw.sinceWhen),
+            trigger: text(raw.trigger),
+            localisation: text(raw.localisation),
+            painIntensity: pain(raw.painIntensity),
+            character: text(raw.character),
+            aggravatingFactors: text(raw.aggravatingFactors),
+            relievingFactors: text(raw.relievingFactors)
+        )
+    }
+
+    private static func slot(_ value: String?, _ quote: String?) -> RawSlot {
+        RawSlot(value: value ?? "", quote: quote ?? "")
+    }
+
+    private static func text(_ slot: RawSlot) -> QuotedValue? {
+        let value = slot.value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return nil }
+        return QuotedValue(value: value, quote: slot.quote.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    private static func pain(_ slot: RawSlot) -> QuotedPain? {
+        let trimmed = slot.value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let score = Int(trimmed), (0...10).contains(score) else { return nil }
+        return QuotedPain(score: score, quote: slot.quote.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+}
+
+@Generable
+struct OptionalAnamnesisGeneration {
+    @Guide(description: "Exact quote from the transcript for the chief complaint.")
+    var chiefComplaintQuote: String?
+
+    @Guide(description: "Chief complaint copied from the quote.")
+    var chiefComplaint: String?
+
+    @Guide(description: "Exact quote for when the complaint started.")
+    var sinceWhenQuote: String?
+
+    @Guide(description: "When it started, copied from the quote.")
+    var sinceWhen: String?
+
+    @Guide(description: "Exact quote for the trigger.")
+    var triggerQuote: String?
+
+    @Guide(description: "Trigger copied from the quote.")
+    var trigger: String?
+
+    @Guide(description: "Exact quote for where the complaint is.")
+    var localisationQuote: String?
+
+    @Guide(description: "Place copied from the quote.")
+    var localisation: String?
+
+    @Guide(description: "Exact quote that states the pain score.")
+    var painIntensityQuote: String?
+
+    @Guide(description: "Pain intensity from 0 to 10.")
+    var painIntensity: Int?
+
+    @Guide(description: "Exact quote for how the complaint feels.")
+    var characterQuote: String?
+
+    @Guide(description: "Character copied from the quote.")
+    var character: String?
+
+    @Guide(description: "Exact quote for what makes it worse.")
+    var aggravatingFactorsQuote: String?
+
+    @Guide(description: "Aggravating factors copied from the quote.")
+    var aggravatingFactors: String?
+
+    @Guide(description: "Exact quote for what makes it better.")
+    var relievingFactorsQuote: String?
+
+    @Guide(description: "Relieving factors copied from the quote.")
+    var relievingFactors: String?
+}
+
+extension ModelReadiness {
+    var spikeLabel: String {
+        switch self {
+        case .checking: "checking"
+        case .available: "available"
+        case .deviceNotEligible: "deviceNotEligible"
+        case .appleIntelligenceOff: "appleIntelligenceOff"
+        case .modelNotReady: "modelNotReady"
+        case .unsupportedLocale: "unsupportedLocale"
+        case .unknown: "unknown"
+        }
+    }
+}
+
+protocol AnamnesisModelClient: Sendable {
+    func readiness(for locale: Locale) -> ModelReadiness
+    func complete(transcript: String, locale: Locale, variant: ExtractionVariant) async throws -> RawAnamnesis
+}
+
+struct SystemAnamnesisModel: AnamnesisModelClient {
+    func readiness(for locale: Locale) -> ModelReadiness {
+        let model = SystemLanguageModel.default
+        switch model.availability {
+        case .available:
+            return model.supportsLocale(locale) ? .available : .unsupportedLocale
+        case .unavailable(let reason):
+            switch reason {
+            case .deviceNotEligible:
+                return .deviceNotEligible
+            case .appleIntelligenceNotEnabled:
+                return .appleIntelligenceOff
+            case .modelNotReady:
+                return .modelNotReady
+            @unknown default:
+                return .unknown
+            }
+        }
+    }
+
+    func complete(transcript: String, locale: Locale, variant: ExtractionVariant) async throws -> RawAnamnesis {
+        let model = SystemLanguageModel.default
+        guard case .available = model.availability, model.capabilities.contains(.guidedGeneration) else {
+            throw ExtractionFailure.unavailable
+        }
+        guard model.supportsLocale(locale) else {
+            throw ExtractionFailure.model(.unsupportedLocale)
+        }
+        let session = LanguageModelSession(
+            model: model,
+            instructions: ExtractionPrompt.instructions(for: variant)
+        )
+        session.prewarm()
+        let prompt = "<transcript>\n\(transcript)\n</transcript>"
+        let options = ExtractionRequest.options(for: variant)
+        switch variant {
+        case .current:
+            let response = try await session.respond(
+                to: prompt,
+                generating: AnamnesisGeneration.self,
+                options: options
+            )
+            return SchemaMapping.raw(from: response.content)
+        case .improved:
+            let response = try await session.respond(
+                to: prompt,
+                generating: OptionalAnamnesisGeneration.self,
+                options: options
+            )
+            return SchemaMapping.raw(from: response.content)
+        }
+    }
+}
+
+struct SpikeRow: Equatable, Sendable, Identifiable {
+    var sentenceID: String
+    var variant: ExtractionVariant
+    var raw: RawAnamnesis
+    var outcome: ExtractionOutcome
+    var matchStates: [AnamnesisField: FieldMatchState]
+    var readiness: String
+    var latency: Double
+
+    var id: String { "\(sentenceID).\(variant.rawValue)" }
+}
+
+struct SpikeSummary: Equatable, Sendable, Identifiable {
+    var variant: ExtractionVariant
+    var matches: Int
+    var expectedNonEmpty: Int
+    var dropped: Int
+
+    var id: String { variant.rawValue }
+}
+
+struct SpikeReport: Equatable, Sendable {
+    var rows: [SpikeRow]
+    var summaries: [SpikeSummary]
+}
+
+enum SpikeScore {
+    static func summarize(_ rows: [SpikeRow]) -> [SpikeSummary] {
+        ExtractionVariant.allCases.map { variant in
+            let selected = rows.filter { $0.variant == variant }
+            var matches = 0
+            var expectedNonEmpty = 0
+            var dropped = 0
+            for row in selected {
+                dropped += row.outcome.droppedCount
+                guard let sentence = DictationTestSet.sentence(id: row.sentenceID) else { continue }
+                for field in AnamnesisField.allCases {
+                    let expected = sentence.expected.text(for: field)?
+                        .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    guard !expected.isEmpty else { continue }
+                    expectedNonEmpty += 1
+                    if row.matchStates[field] == .match {
+                        matches += 1
+                    }
+                }
+            }
+            return SpikeSummary(
+                variant: variant,
+                matches: matches,
+                expectedNonEmpty: expectedNonEmpty,
+                dropped: dropped
+            )
+        }
+    }
+}
+
+enum SpikeRunner {
+    static func run(
+        client: any AnamnesisModelClient,
+        locale: Locale = Locale(identifier: "de-DE")
+    ) async -> SpikeReport {
+        let readiness = client.readiness(for: locale)
+        var rows: [SpikeRow] = []
+        for sentence in DictationTestSet.sentences {
+            for variant in ExtractionVariant.allCases {
+                rows.append(await makeRow(sentence, variant, client: client, readiness: readiness, locale: locale))
+            }
+        }
+        return SpikeReport(rows: rows, summaries: SpikeScore.summarize(rows))
+    }
+
+    private static func makeRow(
+        _ sentence: DictationTestSentence,
+        _ variant: ExtractionVariant,
+        client: any AnamnesisModelClient,
+        readiness: ModelReadiness,
+        locale: Locale
+    ) async -> SpikeRow {
+        var raw = RawAnamnesis()
+        var latency = 0.0
+        if readiness == .available {
+            let started = ContinuousClock.now
+            if let produced = try? await client.complete(
+                transcript: sentence.text,
+                locale: locale,
+                variant: variant
+            ) {
+                raw = produced
+            }
+            latency = Elapsed.seconds(since: started)
+        }
+        let outcome = SpanGuard.apply(
+            transcript: sentence.text,
+            quoted: SchemaMapping.quoted(from: raw),
+            locale: locale
+        )
+        return SpikeRow(
+            sentenceID: sentence.id,
+            variant: variant,
+            raw: raw,
+            outcome: outcome,
+            matchStates: FieldMatcher.compare(
+                expected: sentence.expected,
+                extracted: outcome.fields,
+                locale: locale
+            ),
+            readiness: readiness.spikeLabel,
+            latency: latency
+        )
+    }
+}
+
+enum SpikeCSV {
+    static func render(_ report: SpikeReport) -> String {
+        var names = ["sentenceID", "variant", "readiness", "latencySeconds", "droppedCount"]
+        for field in AnamnesisField.allCases {
+            names.append("\(field.rawValue)Raw")
+            names.append("\(field.rawValue)Guarded")
+            names.append("\(field.rawValue)Match")
+        }
+        var lines = [names.joined(separator: ",")]
+        for row in report.rows {
+            var cells = [
+                row.sentenceID,
+                row.variant.rawValue,
+                row.readiness,
+                TrialCSV.seconds(row.latency),
+                String(row.outcome.droppedCount)
+            ]
+            for field in AnamnesisField.allCases {
+                cells.append(row.raw.slot(for: field).value)
+                cells.append(row.outcome.fields.text(for: field) ?? "")
+                cells.append(row.matchStates[field]?.rawValue ?? "")
+            }
+            lines.append(cells.map(TrialCSV.escape).joined(separator: ","))
+        }
+        for summary in report.summaries {
+            lines.append([
+                "summary",
+                summary.variant.rawValue,
+                String(summary.matches),
+                String(summary.expectedNonEmpty),
+                String(summary.dropped)
+            ].joined(separator: ","))
+        }
+        return "\u{FEFF}" + lines.joined(separator: "\r\n") + "\r\n"
+    }
+}
+
+#if DEBUG
+struct FixtureSpikeModel: AnamnesisModelClient {
+    func readiness(for locale: Locale) -> ModelReadiness { .available }
+
+    func complete(transcript: String, locale: Locale, variant: ExtractionVariant) async throws -> RawAnamnesis {
+        RawAnamnesis(
+            chiefComplaint: RawSlot(
+                value: "stechenden Nackenschmerzen",
+                quote: "stechenden Nackenschmerzen"
+            ),
+            painIntensity: RawSlot(value: "7", quote: "sieben von zehn")
+        )
+    }
+}
+
+@MainActor
+enum SpikeComposition {
+    static func makeClient() -> any AnamnesisModelClient {
+        if ProcessInfo.processInfo.arguments.contains(AppModelContainer.uiTestFixturesArgument) {
+            return FixtureSpikeModel()
+        }
+        return SystemAnamnesisModel()
+    }
+}
+#endif
