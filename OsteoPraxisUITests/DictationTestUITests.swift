@@ -156,6 +156,14 @@ final class DictationTestUITests: XCTestCase {
         attach(app, name: "testset-result-en")
     }
 
+    func testExtractionSpikeInGerman() {
+        openSpike(language: "de", locale: "de_DE", shot: "spike-runner-de")
+    }
+
+    func testExtractionSpikeInEnglish() {
+        openSpike(language: "en", locale: "en_US", shot: "spike-runner-en")
+    }
+
     func testUnavailableModelInGerman() {
         let app = launch(language: "de", locale: "de_DE", extra: ["-uiTestUnavailable"])
         let intelligence = app.staticTexts["availability.appleIntelligence"]
@@ -191,6 +199,22 @@ final class DictationTestUITests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 30))
         XCTAssertEqual(title.label, "The local database could not be opened.")
         attach(app, name: "store-error-en")
+    }
+
+    private func openSpike(language: String, locale: String, shot: String) {
+        let app = launch(language: language, locale: locale)
+        let open = app.buttons["spike.open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 30))
+        open.tap()
+        let availability = app.staticTexts["spike.availability"]
+        XCTAssertTrue(availability.waitForExistence(timeout: 5))
+        XCTAssertTrue(availability.label.contains("available"))
+        app.buttons["spike.run"].tap()
+        let summary = app.descendants(matching: .any)["spike.summary"].firstMatch
+        XCTAssertTrue(summary.waitForExistence(timeout: 10))
+        XCTAssertTrue(summary.label.contains("current"))
+        XCTAssertTrue(app.descendants(matching: .any)["spike.export"].firstMatch.exists)
+        attach(app, name: shot)
     }
 
     private func openSentenceOne(in app: XCUIApplication, listShot: String, recordShot: String) {

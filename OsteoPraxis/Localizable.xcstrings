@@ -1366,6 +1366,83 @@
         "de": { "stringUnit": { "state": "translated", "value": "Unerwarteter Wert" } },
         "en": { "stringUnit": { "state": "translated", "value": "Unexpected value" } }
       }
+    },
+    "spike.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Extraktionstest" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Extraction spike" } }
+      }
+    },
+    "spike.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Extraktionstest" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Extraction spike" } }
+      }
+    },
+    "spike.run": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Beide Varianten starten" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Run both variants" } }
+      }
+    },
+    "spike.running": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Extraktion läuft" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Extracting" } }
+      }
+    },
+    "spike.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Zusammenfassung" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Summary" } }
+      }
+    },
+    "spike.raw": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Roh" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Raw" } }
+      }
+    },
+    "spike.guarded": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Nach Filter" } },
+        "en": { "stringUnit": { "state": "translated", "value": "After guard" } }
+      }
+    },
+    "spike.export": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Exportieren" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Export" } }
+      }
+    },
+    "spike.useImproved": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Verbesserte Anweisung für Diktate" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Use the improved prompt for dictation" } }
+      }
+    },
+    "spike.variant.current": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "A aktuell" } },
+        "en": { "stringUnit": { "state": "translated", "value": "A current" } }
+      }
+    },
+    "spike.variant.improved": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "B verbessert" } },
+        "en": { "stringUnit": { "state": "translated", "value": "B improved" } }
+      }
     }
   },
   "version": "1.0"
