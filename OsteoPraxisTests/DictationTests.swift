@@ -15,6 +15,8 @@ struct DictationTests {
         #expect(outcome.fields.character == "ziehende")
         #expect(outcome.fields.aggravatingFactors == "Bücken")
         #expect(outcome.fields.relievingFactors == "Liegen")
+        #expect(outcome.proposals[.chiefComplaint]?.dropped == false)
+        #expect(outcome.proposals[.chiefComplaint]?.proposedQuote.contains("Lendenregion") == true)
     }
 
     @Test func spanGuardDropsAValueThatWasNotSaid() {
@@ -24,6 +26,8 @@ struct DictationTests {
         let outcome = SpanGuard.apply(transcript: FixtureText.transcript, quoted: quoted)
         #expect(outcome.fields.chiefComplaint == nil)
         #expect(outcome.droppedCount == 1)
+        #expect(outcome.proposals[.chiefComplaint]?.dropped == true)
+        #expect(outcome.proposals[.chiefComplaint]?.proposedValue == "Bandscheibenvorfall")
     }
 
     @Test func spanGuardDropsAPainScoreTheQuoteDoesNotState() {
@@ -33,15 +37,64 @@ struct DictationTests {
         let outcome = SpanGuard.apply(transcript: FixtureText.transcript, quoted: quoted)
         #expect(outcome.fields.painIntensity == nil)
         #expect(outcome.droppedCount == 1)
+        #expect(outcome.proposals[.painIntensity]?.proposedValue == "9")
+        #expect(outcome.proposals[.painIntensity]?.dropped == true)
     }
 
     @Test func spanGuardKeepsAnEnglishPainScore() {
         let quoted = QuotedAnamnesis(
             painIntensity: QuotedPain(score: 6, quote: "six out of ten")
         )
-        let outcome = SpanGuard.apply(transcript: "The test person said six out of ten.", quoted: quoted)
+        let outcome = SpanGuard.apply(
+            transcript: "The test person said six out of ten.",
+            quoted: quoted,
+            locale: Locale(identifier: "en-US")
+        )
         #expect(outcome.fields.painIntensity == 6)
         #expect(outcome.droppedCount == 0)
+    }
+
+    @Test func spanGuardKeepsAQuoteThatOnlyDiffersByPunctuation() {
+        let transcript = "Verschlimmerung beim Bücken, Linderung im Liegen."
+        let quoted = QuotedAnamnesis(
+            aggravatingFactors: QuotedValue(value: "Bücken", quote: "Bücken Linderung im Liegen")
+        )
+        let outcome = SpanGuard.apply(transcript: transcript, quoted: quoted)
+        #expect(outcome.fields.aggravatingFactors == "Bücken")
+        #expect(outcome.droppedCount == 0)
+    }
+
+    @Test func spanGuardJoinsHyphenationAndNumberWords() {
+        let transcript = "Schmerzen in der Lendenregion seit drei Wochen."
+        let quoted = QuotedAnamnesis(
+            sinceWhen: QuotedValue(value: "3 Wochen", quote: "3 Wochen"),
+            localisation: QuotedValue(value: "Lenden-Region", quote: "Lenden-Region")
+        )
+        let outcome = SpanGuard.apply(transcript: transcript, quoted: quoted)
+        #expect(outcome.fields.localisation == "Lenden-Region")
+        #expect(outcome.fields.sinceWhen == "3 Wochen")
+        #expect(outcome.droppedCount == 0)
+    }
+
+    @Test func spanGuardDropsEinInsideKeineOrSteinen() {
+        let transcript = "keine Schmerzen beim Bücken und keine Steine."
+        let quoted = QuotedAnamnesis(
+            character: QuotedValue(value: "ein", quote: "Steinen"),
+            aggravatingFactors: QuotedValue(value: "ein", quote: "keine Schmerzen beim Bücken")
+        )
+        let outcome = SpanGuard.apply(transcript: transcript, quoted: quoted)
+        #expect(outcome.fields.aggravatingFactors == nil)
+        #expect(outcome.fields.character == nil)
+        #expect(outcome.droppedCount == 2)
+    }
+
+    @Test func spokenIntensityReadsScalePhrases() {
+        #expect(SpokenIntensity.score(in: "6/10") == 6)
+        #expect(SpokenIntensity.score(in: "eine sechs") == 6)
+        #expect(SpokenIntensity.score(in: "auf einer Skala von eins bis zehn bei sieben") == 7)
+        #expect(SpokenIntensity.score(in: "sieben bis acht") == nil)
+        #expect(SpokenIntensity.score(in: "ein von zehn") == 1)
+        #expect(SpokenIntensity.score(in: "sechs von zehn") == 6)
     }
 
     @Test func fieldSetHasNoDiagnosisOrTreatment() {
@@ -82,25 +135,15 @@ struct DictationTests {
         #expect(!RatingLogic.canFinish(draft))
     }
 
-    @Test func audioIsDeletedWhenKeepIsOff() throws {
-        let url = try temporaryAudioFile()
-        try AudioRetention.apply(at: url, keep: false)
-        #expect(!FileManager.default.fileExists(atPath: url.path))
-    }
-
-    @Test func audioIsKeptAndProtectedWhenKeepIsOn() throws {
-        let url = try temporaryAudioFile()
-        try AudioRetention.apply(at: url, keep: true)
-        #expect(FileManager.default.fileExists(atPath: url.path))
-        #expect(LocalFileProtection.level == .complete)
-        try expectSimulatorCanStore(url)
-        try FileManager.default.removeItem(at: url)
-    }
-
-    @Test func missingAudioDoesNotThrowWhenKeepIsOff() throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).caf")
-        try AudioRetention.apply(at: url, keep: false)
-        #expect(!FileManager.default.fileExists(atPath: url.path))
+    @Test func recordingSweepDeletesOnlyDictationFiles() throws {
+        let folder = try makeFolder()
+        let recording = folder.root.appendingPathComponent("dictation-old.caf")
+        let note = folder.root.appendingPathComponent("notes.txt")
+        try Data("audio".utf8).write(to: recording)
+        try Data("note".utf8).write(to: note)
+        try folder.sweep()
+        #expect(!FileManager.default.fileExists(atPath: recording.path))
+        #expect(FileManager.default.fileExists(atPath: note.path))
     }
 
     @Test func csvIncludesTimingsCountsAndEscapedTranscript() {
@@ -118,24 +161,40 @@ struct DictationTests {
             missingCount: 1,
             droppedCount: 0,
             audioKept: false,
+            extractionStatus: "failed",
+            extractionDetail: "guardrail",
             fields: [
-                .painIntensity: StoredField(extracted: "6", mark: "wrong", correction: "5")
+                .painIntensity: StoredField(
+                    extracted: "6",
+                    proposedValue: "9",
+                    proposedQuote: "sechs von zehn",
+                    dropped: true,
+                    mark: "wrong",
+                    correction: "5"
+                )
             ]
         )
         let csv = TrialCSV.render([row])
-        #expect(csv.hasPrefix(TrialCSV.header + "\n"))
+        #expect(csv.hasPrefix("\u{FEFF}" + TrialCSV.header + "\r\n"))
+        #expect(csv.contains("\r\n"))
         #expect(csv.contains("12.500"))
         #expect(csv.contains("1.250"))
         #expect(csv.contains("3.000"))
         #expect(csv.contains("8.500"))
-        #expect(csv.contains(",6,1,1,0,false,"))
+        #expect(csv.contains(",6,1,1,0,false,failed,guardrail,"))
         #expect(csv.contains("\"Schmerz, rechts \"\"sechs\"\"\""))
-        #expect(csv.contains(",6,wrong,5,"))
+        #expect(csv.contains(",6,9,sechs von zehn,true,wrong,5,"))
     }
 
-    @Test func csvPrefixesFormulaText() {
-        let escaped = TrialCSV.escape("=1+1")
-        #expect(escaped == "'=1+1")
+    @Test func csvNeutralisesFormulaPrefixesAndKeepsInteriorNewlines() {
+        #expect(TrialCSV.escape("=1+1") == "'=1+1")
+        #expect(TrialCSV.escape("+1") == "'+1")
+        #expect(TrialCSV.escape("-1") == "'-1")
+        #expect(TrialCSV.escape("@cmd") == "'@cmd")
+        #expect(TrialCSV.escape("\t=1") == "\"'\t=1\"")
+        #expect(TrialCSV.escape("\r=1") == "\"'\r=1\"")
+        #expect(TrialCSV.escape("hello\nworld") == "\"hello\nworld\"")
+        #expect(TrialCSV.escape(" =1") == " =1")
     }
 
     @Test func availabilityMessagesMatchTheBlockedReason() {
@@ -150,13 +209,17 @@ struct DictationTests {
             "availability.speechUnsupported",
             "availability.modelNotReady"
         ])
+        #expect(PipelineMessages.keys(for: PipelineStatus(speech: .ready, model: .unsupportedLocale)) == [
+            "availability.modelLocale"
+        ])
         #expect(PipelineMessages.keys(for: PipelineStatus(speech: .ready, model: .available)).isEmpty)
     }
 
-    private func temporaryAudioFile() throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).caf")
-        try Data("test".utf8).write(to: url)
-        return url
+    private func makeFolder() throws -> RecordingFolder {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("recordings-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        return RecordingFolder(root: root, protector: SystemFileProtection())
     }
 }
 
@@ -170,6 +233,9 @@ struct DictationStoreTests {
         draft.recordingDuration = 4
         draft.transcriptionTime = 0.5
         draft.extractionTime = 0.25
+        draft.extractionStatus = .skipped
+        draft.extractionDetail = "appleIntelligenceOff"
+        draft.proposals[.painIntensity] = FieldProposal(proposedValue: "6", proposedQuote: "sechs", dropped: false)
         for field in AnamnesisField.allCases {
             draft.marks[field] = .right
         }
@@ -187,24 +253,45 @@ struct DictationStoreTests {
 
         let stored = try context.fetch(FetchDescriptor<DictationTrial>())
         #expect(stored.count == 1)
+        #expect(stored.first?.extractionStatus == "skipped")
         let csv = TrialCSV.render(stored.map(TrialExportRow.init))
         #expect(csv.contains("Die Testperson"))
         #expect(csv.contains("1.500"))
         #expect(csv.contains(",7,1,0,"))
+        #expect(csv.contains("skipped,appleIntelligenceOff"))
         #expect(csv.contains("5"))
+        #expect(csv.contains("sechs"))
     }
 
-    @Test func onDiskStoreFilesUseCompleteProtection() throws {
+    @Test func onDiskStoreRequestsCompleteProtectionAndSkipsBackup() throws {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("store-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let spy = ProtectionSpy()
         let url = folder.appendingPathComponent("OsteoPraxis.store")
-        let container = try AppModelContainer.makeOnDisk(at: url)
+        let container = try AppModelContainer.makeOnDisk(at: url, protector: spy)
         let context = ModelContext(container)
         context.insert(PersistenceProbe(createdAt: Date(timeIntervalSince1970: 1)))
         try context.save()
-        try AppModelContainer.protect(directory: folder)
 
+        #expect(spy.protections.contains { $0.protection == .complete && $0.path == folder.path })
+        #expect(spy.protections.contains { $0.protection == .complete && $0.path.hasSuffix(".store") })
+        #expect(spy.protections.allSatisfy { $0.protection == .complete })
+        #expect(spy.excluded.contains(folder.path))
+
+        let wal = folder.appendingPathComponent("OsteoPraxis.store-wal")
+        try Data("wal".utf8).write(to: wal)
+        let before = spy.protections.count
+        AppModelContainer.seal(directory: folder, protector: spy)
+        #expect(spy.protections.count > before)
+        #expect(spy.protections.contains { $0.protection == .complete && $0.path == wal.path })
+    }
+
+    #if !targetEnvironment(simulator)
+    @Test func deviceStoreFilesReportCompleteProtection() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("device-store-\(UUID().uuidString)", isDirectory: true)
+        let url = folder.appendingPathComponent("OsteoPraxis.store")
+        _ = try AppModelContainer.makeOnDisk(at: url)
         let files = try FileManager.default.contentsOfDirectory(
             at: folder,
             includingPropertiesForKeys: [.isRegularFileKey, .fileProtectionKey]
@@ -213,14 +300,74 @@ struct DictationStoreTests {
             try $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
         }
         #expect(!regular.isEmpty)
-        #expect(LocalFileProtection.level == .complete)
         for file in regular {
-            try expectSimulatorCanStore(file)
+            let protection = try file.resourceValues(forKeys: [.fileProtectionKey]).fileProtection
+            #expect(protection == .complete)
         }
+        let excluded = try folder.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+        #expect(excluded == true)
+    }
+    #endif
+}
+
+@MainActor
+struct StoreFailureTests {
+    @Test func unwritableParentThrowsWhenOpeningTheStore() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("blocked-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let blocker = folder.appendingPathComponent("not-a-directory")
+        try Data("x".utf8).write(to: blocker)
+        let store = blocker.appendingPathComponent("OsteoPraxis.store")
+        #expect(throws: (any Error).self) {
+            try AppModelContainer.makeOnDisk(at: store)
+        }
+    }
+
+    @Test func launchMapsAStoreErrorToTheFailureScreen() {
+        let launch = AppLaunch.resolve {
+            throw CocoaError(.fileWriteNoPermission)
+        }
+        guard case .storeFailed(let code) = launch else {
+            Issue.record("expected the store failure state")
+            return
+        }
+        #expect(code.contains("NSCocoaErrorDomain"))
+        #expect(!code.isEmpty)
     }
 }
 
-private func expectSimulatorCanStore(_ url: URL) throws {
-    let protection = try url.resourceValues(forKeys: [.fileProtectionKey]).fileProtection
-    #expect(protection == .complete || protection == .completeUntilFirstUserAuthentication)
+final class ProtectionSpy: FileProtecting, @unchecked Sendable {
+    private let lock = NSLock()
+    private var recorded: [(protection: FileProtectionType, path: String)] = []
+    private var excludedPaths: [String] = []
+
+    var protections: [(protection: FileProtectionType, path: String)] {
+        lock.lock()
+        defer { lock.unlock() }
+        return recorded
+    }
+
+    var excluded: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return excludedPaths
+    }
+
+    func setProtection(_ protection: FileProtectionType, at path: String) throws {
+        lock.lock()
+        recorded.append((protection, path))
+        lock.unlock()
+        try FileManager.default.setAttributes([.protectionKey: protection], ofItemAtPath: path)
+    }
+
+    func excludeFromBackup(_ url: URL) throws {
+        lock.lock()
+        excludedPaths.append(url.path)
+        lock.unlock()
+        var target = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try target.setResourceValues(values)
+    }
 }

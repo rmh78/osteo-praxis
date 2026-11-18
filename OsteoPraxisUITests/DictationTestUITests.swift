@@ -1,5 +1,6 @@
 import XCTest
 
+@MainActor
 final class DictationTestUITests: XCTestCase {
     private let fields = [
         "chiefComplaint",
@@ -16,6 +17,25 @@ final class DictationTestUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    func testLockScreenInGerman() {
+        let app = launch(language: "de", locale: "de_DE", unlocked: false)
+        let title = app.staticTexts["lock.title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 30))
+        XCTAssertEqual(title.label, "Osteo Praxis ist gesperrt.")
+        XCTAssertTrue(app.buttons["lock.unlock"].exists)
+        XCTAssertFalse(app.buttons["dictation.record"].exists)
+        attach(app, name: "lock-de")
+    }
+
+    func testLockScreenInEnglish() {
+        let app = launch(language: "en", locale: "en_US", unlocked: false)
+        let title = app.staticTexts["lock.title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 30))
+        XCTAssertEqual(title.label, "Osteo Praxis is locked.")
+        XCTAssertTrue(app.buttons["lock.unlock"].exists)
+        attach(app, name: "lock-en")
+    }
+
     func testDictationFlowInGerman() {
         let app = launch(language: "de", locale: "de_DE")
         let record = app.buttons["dictation.record"]
@@ -30,7 +50,8 @@ final class DictationTestUITests: XCTestCase {
 
         let transcript = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Testperson")).firstMatch
         XCTAssertTrue(transcript.waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["rating.acceptAll"].exists)
+        XCTAssertTrue(app.buttons["rating.discard"].exists)
+        assertMarksShareOneRow(in: app)
         attach(app, name: "rating-de")
         markFields(in: app)
 
@@ -39,10 +60,13 @@ final class DictationTestUITests: XCTestCase {
         waitUntilEnabled(finish)
         finish.tap()
 
-        let row = app.descendants(matching: .any)["trial.row"]
+        let row = trialRow(in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.descendants(matching: .any)["trial.export"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["trial.export"].firstMatch.waitForExistence(timeout: 5))
+        let delete = revealDelete(on: row, in: app)
         attach(app, name: "trials-de")
+        delete.tap()
+        XCTAssertFalse(row.waitForExistence(timeout: 2))
     }
 
     func testDictationFlowInEnglish() {
@@ -59,6 +83,7 @@ final class DictationTestUITests: XCTestCase {
 
         let transcript = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Testperson")).firstMatch
         XCTAssertTrue(transcript.waitForExistence(timeout: 10))
+        assertMarksShareOneRow(in: app)
         attach(app, name: "rating-en")
         markFields(in: app)
 
@@ -67,9 +92,13 @@ final class DictationTestUITests: XCTestCase {
         waitUntilEnabled(finish)
         finish.tap()
 
-        let row = app.descendants(matching: .any)["trial.row"]
+        let row = trialRow(in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["trial.export"].firstMatch.waitForExistence(timeout: 5))
+        let delete = revealDelete(on: row, in: app)
         attach(app, name: "trials-en")
+        delete.tap()
+        XCTAssertFalse(row.waitForExistence(timeout: 2))
     }
 
     func testUnavailableModelInGerman() {
@@ -93,19 +122,49 @@ final class DictationTestUITests: XCTestCase {
     }
 
     func testStoreOpenFailureInGerman() {
-        let app = launch(language: "de", locale: "de_DE", fixtures: false, extra: ["-uiTestStoreFailure"])
+        let app = launch(language: "de", locale: "de_DE", fixtures: false, unlocked: false, extra: ["-uiTestStoreFailure"])
         let title = app.staticTexts["store.error.title"]
         XCTAssertTrue(title.waitForExistence(timeout: 30))
         XCTAssertEqual(title.label, "Die lokale Datenbank konnte nicht geöffnet werden.")
+        XCTAssertTrue(app.staticTexts["store.error.code"].exists)
         attach(app, name: "store-error-de")
     }
 
     func testStoreOpenFailureInEnglish() {
-        let app = launch(language: "en", locale: "en_US", fixtures: false, extra: ["-uiTestStoreFailure"])
+        let app = launch(language: "en", locale: "en_US", fixtures: false, unlocked: false, extra: ["-uiTestStoreFailure"])
         let title = app.staticTexts["store.error.title"]
         XCTAssertTrue(title.waitForExistence(timeout: 30))
         XCTAssertEqual(title.label, "The local database could not be opened.")
         attach(app, name: "store-error-en")
+    }
+
+    private func trialRow(in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "trial.row").firstMatch
+    }
+
+    private func revealDelete(on row: XCUIElement, in app: XCUIApplication) -> XCUIElement {
+        let button = app.buttons.matching(identifier: "trial.delete").firstMatch
+        let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
+        let end = row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5))
+        for _ in 0..<3 {
+            start.press(forDuration: 0.05, thenDragTo: end)
+            if button.waitForExistence(timeout: 2) {
+                return button
+            }
+        }
+        XCTAssertTrue(button.waitForExistence(timeout: 2))
+        return button
+    }
+
+    private func assertMarksShareOneRow(in app: XCUIApplication) {
+        let right = app.buttons["rating.chiefComplaint.right"]
+        let wrong = app.buttons["rating.chiefComplaint.wrong"]
+        let missing = app.buttons["rating.chiefComplaint.missing"]
+        XCTAssertTrue(right.waitForExistence(timeout: 5))
+        XCTAssertTrue(wrong.exists)
+        XCTAssertTrue(missing.exists)
+        XCTAssertEqual(right.frame.minY, wrong.frame.minY, accuracy: 2)
+        XCTAssertEqual(wrong.frame.minY, missing.frame.minY, accuracy: 2)
     }
 
     private func markFields(in app: XCUIApplication) {
@@ -134,6 +193,7 @@ final class DictationTestUITests: XCTestCase {
         language: String,
         locale: String,
         fixtures: Bool = true,
+        unlocked: Bool = true,
         extra: [String] = []
     ) -> XCUIApplication {
         let app = XCUIApplication()
@@ -146,10 +206,13 @@ final class DictationTestUITests: XCTestCase {
         if fixtures {
             arguments.append("-uiTestFixtures")
         }
+        if unlocked {
+            arguments.append("-uiTestUnlocked")
+        }
         arguments.append(contentsOf: extra)
         app.launchArguments = arguments
+        XCUIDevice.shared.orientation = .portrait
         app.launch()
-        XCUIDevice.shared.orientation = .landscapeLeft
         return app
     }
 
