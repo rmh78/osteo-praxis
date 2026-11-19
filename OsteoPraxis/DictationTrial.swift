@@ -15,7 +15,6 @@ final class DictationTrial {
     var wrongCount: Int = 0
     var missingCount: Int = 0
     var droppedCount: Int = 0
-    var audioKept: Bool = false
     var extractionStatus: String = ExtractionStatus.ok.rawValue
     var extractionDetail: String = ""
     var testSentenceID: String = ""
@@ -35,7 +34,6 @@ final class DictationTrial {
         self.wrongCount = counts.wrong
         self.missingCount = counts.missing
         self.droppedCount = draft.droppedCount
-        self.audioKept = false
         self.extractionStatus = draft.extractionStatus.rawValue
         self.extractionDetail = draft.extractionDetail
         self.testSentenceID = draft.testSentenceID
@@ -114,7 +112,6 @@ extension TrialExportRow {
             wrongCount: trial.wrongCount,
             missingCount: trial.missingCount,
             droppedCount: trial.droppedCount,
-            audioKept: trial.audioKept,
             extractionStatus: trial.extractionStatus,
             extractionDetail: trial.extractionDetail,
             testSentenceID: trial.testSentenceID,

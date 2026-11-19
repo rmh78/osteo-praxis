@@ -194,7 +194,9 @@ enum SpanGuard {
 
         func consider(_ field: AnamnesisField, _ quoted: QuotedValue?, assign: (String) -> Void) {
             guard let quoted else { return }
-            let kept = supported(value: quoted.value, quote: quoted.quote, transcript: transcript, locale: locale)
+            let negated = field == .aggravatingFactors
+                && NegatedPhrase.directlyNegates(value: quoted.value, in: transcript, locale: locale)
+            let kept = !negated && supported(value: quoted.value, quote: quoted.quote, transcript: transcript, locale: locale)
             if kept {
                 assign(quoted.value)
             } else {

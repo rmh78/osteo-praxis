@@ -448,14 +448,22 @@ struct DictationTestView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(LocalizedStringKey(field.titleKey))
                 .font(.headline)
+            let shown = VisibleExtraction.text(field: field, fields: draft.fields, proposals: draft.proposals)
             if !draft.testSentenceID.isEmpty,
                let sentence = DictationTestSet.sentence(id: draft.testSentenceID) {
-                comparison(field, expected: sentence.expected, actual: draft.fields.text(for: field), state: draft.matchStates[field])
-            } else if let value = draft.fields.text(for: field), !value.isEmpty {
-                Text(value)
+                comparison(field, expected: sentence.expected, actual: shown, state: draft.matchStates[field])
+            } else if let shown, !shown.isEmpty {
+                Text(shown)
+                    .accessibilityIdentifier("rating.\(field.rawValue).value")
             } else {
                 Text("field.empty")
                     .foregroundStyle(.secondary)
+            }
+            if VisibleExtraction.needsCorrection(field: field, fields: draft.fields, proposals: draft.proposals) {
+                Text("appointment.painNeedsCorrection")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .accessibilityIdentifier("rating.painNeedsCorrection")
             }
             HStack(spacing: 8) {
                 ForEach(FieldMark.allCases) { mark in

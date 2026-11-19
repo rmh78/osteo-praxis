@@ -101,6 +101,26 @@ struct DictationTests {
         #expect(outcome.proposals[.painIntensity]?.dropped == true)
     }
 
+    @Test func keineSchmerzenBeimBueckenDropsTheAggravatingFactor() {
+        let transcript = "keine Schmerzen beim Bücken"
+        let negated = SpanGuard.apply(
+            transcript: transcript,
+            quoted: QuotedAnamnesis(
+                aggravatingFactors: QuotedValue(value: "beim Bücken", quote: "beim Bücken")
+            )
+        )
+        #expect(negated.fields.aggravatingFactors == nil)
+        #expect(negated.proposals[.aggravatingFactors]?.dropped == true)
+
+        let stated = SpanGuard.apply(
+            transcript: "Schmerzen beim Bücken",
+            quoted: QuotedAnamnesis(
+                aggravatingFactors: QuotedValue(value: "beim Bücken", quote: "beim Bücken")
+            )
+        )
+        #expect(stated.fields.aggravatingFactors == "beim Bücken")
+    }
+
     @Test func spanGuardKeepsAnEnglishPainScore() {
         let quoted = QuotedAnamnesis(
             painIntensity: QuotedPain(score: 6, quote: "six out of ten")
@@ -220,7 +240,6 @@ struct DictationTests {
             wrongCount: 1,
             missingCount: 1,
             droppedCount: 0,
-            audioKept: false,
             extractionStatus: "failed",
             extractionDetail: "guardrail",
             fields: [
@@ -241,7 +260,8 @@ struct DictationTests {
         #expect(csv.contains("1.250"))
         #expect(csv.contains("3.000"))
         #expect(csv.contains("8.500"))
-        #expect(csv.contains(",6,1,1,0,false,failed,guardrail,"))
+        #expect(csv.contains(",6,1,1,0,failed,guardrail,"))
+        #expect(!TrialCSV.header.contains("audioKept"))
         #expect(csv.contains("\"Schmerz, rechts \"\"sechs\"\"\""))
         #expect(csv.contains(",6,9,sechs von zehn,true,wrong,5,"))
     }
