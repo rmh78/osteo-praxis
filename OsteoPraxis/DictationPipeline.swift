@@ -168,6 +168,19 @@ final class IdleCapture: AudioCapturing {
 enum DictationComposition {
     @MainActor
     static func makeSession(gate: DistributionGate) -> DictationSession {
+        DictationSession(engine: makeEngine(gate: gate, interruptionPolicy: .cancel))
+    }
+
+    @MainActor
+    static func makeAppointmentDictation(gate: DistributionGate) -> AppointmentDictation {
+        AppointmentDictation(engine: makeEngine(gate: gate, interruptionPolicy: .keepTranscript))
+    }
+
+    @MainActor
+    static func makeEngine(
+        gate: DistributionGate,
+        interruptionPolicy: InterruptionPolicy
+    ) -> DictationEngine {
         let protector = SystemFileProtection()
         let recordings = (try? RecordingFolder.live(protector: protector))
             ?? RecordingFolder(root: FileManager.default.temporaryDirectory, protector: protector)
@@ -175,17 +188,19 @@ enum DictationComposition {
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains(AppModelContainer.uiTestFixturesArgument) {
             let blocked = arguments.contains("-uiTestUnavailable")
-            return DictationSession(
+            let modelOff = blocked || arguments.contains(PracticeLaunch.modelUnavailableArgument)
+            return DictationEngine(
                 speech: FixtureSpeech(readinessValue: blocked ? .assetNotDownloaded : .ready),
-                extractor: FixtureExtractor(readinessValue: blocked ? .appleIntelligenceOff : .available),
+                extractor: FixtureExtractor(readinessValue: modelOff ? .appleIntelligenceOff : .available),
                 microphone: AllowedMicrophone(),
                 capture: IdleCapture(),
                 recordings: recordings,
-                recordsAudio: false
+                recordsAudio: false,
+                interruptionPolicy: interruptionPolicy
             )
         }
         #endif
-        return DictationSession(
+        return DictationEngine(
             speech: OnDeviceSpeech(),
             extractor: OnDeviceExtractor(variant: {
                 ExtractionSelection.dictationVariant(
@@ -196,7 +211,8 @@ enum DictationComposition {
             microphone: SystemMicrophoneAccess(),
             capture: AVAudioCapture(),
             recordings: recordings,
-            recordsAudio: true
+            recordsAudio: true,
+            interruptionPolicy: interruptionPolicy
         )
     }
 }

@@ -455,6 +455,76 @@ private final class ManualClock: @unchecked Sendable {
     }
 }
 
+@MainActor
+struct AppointmentDictationTests {
+    @Test func appointmentDictationDeletesTheAudioFileAfterRecognition() async throws {
+        let harness = try AppointmentHarness()
+        harness.dictation.status = .ready
+        harness.dictation.target = harness.appointment
+        await harness.dictation.start()
+        #expect(try harness.audioFiles().count == 1)
+        harness.dictation.stop()
+        await harness.dictation.waitForWork()
+        #expect(try harness.audioFiles().isEmpty)
+        let note = AppointmentNote.load(from: harness.appointment)
+        #expect(note.transcripts == [FixtureText.transcript])
+        #expect(note.fields.chiefComplaint == FixtureText.outcome.fields.chiefComplaint)
+        #expect(note.dictated.contains(.chiefComplaint))
+    }
+
+    @Test func interruptionKeepsTheTranscriptAndDeletesTheAudio() async throws {
+        let harness = try AppointmentHarness()
+        harness.dictation.status = .ready
+        harness.dictation.target = harness.appointment
+        await harness.dictation.start()
+        harness.dictation.engine.handleInterruptionBegan()
+        await harness.dictation.waitForWork()
+        #expect(try harness.audioFiles().isEmpty)
+        #expect(AppointmentNote.load(from: harness.appointment).transcripts == [FixtureText.transcript])
+    }
+}
+
+@MainActor
+private final class AppointmentHarness {
+    let folder: RecordingFolder
+    let dictation: AppointmentDictation
+    let appointment: Appointment
+    let context: ModelContext
+
+    init() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("appointment-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        folder = RecordingFolder(root: root, protector: SystemFileProtection())
+        let engine = DictationEngine(
+            speech: FixtureSpeech(readinessValue: .ready),
+            extractor: FixtureExtractor(readinessValue: .available),
+            microphone: AllowedMicrophone(),
+            capture: MemoryCapture(),
+            recordings: folder,
+            recordsAudio: true,
+            interruptionPolicy: .keepTranscript
+        )
+        dictation = AppointmentDictation(engine: engine)
+        let container = try AppModelContainer.make(inMemory: true)
+        context = ModelContext(container)
+        let patient = Patient(name: "Ada Beispiel", dateOfBirth: Date(timeIntervalSince1970: 0))
+        context.insert(patient)
+        appointment = AppointmentFactory.make(
+            for: patient,
+            startsAt: Date(timeIntervalSince1970: 10),
+            status: .inProgress
+        )
+        context.insert(appointment)
+        try context.save()
+    }
+
+    func audioFiles() throws -> [URL] {
+        try FileManager.default.contentsOfDirectory(at: folder.root, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "caf" }
+    }
+}
+
 private extension PipelineStatus {
     static let ready = PipelineStatus(speech: .ready, model: .available)
 }
