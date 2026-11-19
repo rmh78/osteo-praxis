@@ -1367,6 +1367,13 @@
         "en": { "stringUnit": { "state": "translated", "value": "Unexpected value" } }
       }
     },
+    "match.overlong": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "zu lang" } },
+        "en": { "stringUnit": { "state": "translated", "value": "overlong" } }
+      }
+    },
     "spike.open": {
       "extractionState": "manual",
       "localizations": {
@@ -1423,11 +1430,11 @@
         "en": { "stringUnit": { "state": "translated", "value": "Export" } }
       }
     },
-    "spike.useImproved": {
+    "spike.usePrevious": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Verbesserte Anweisung für Diktate" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Use the improved prompt for dictation" } }
+        "de": { "stringUnit": { "state": "translated", "value": "Vorherige Anweisung (A) für Diktate" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Use the previous prompt (A) for dictation" } }
       }
     },
     "spike.variant.current": {
