@@ -29,11 +29,11 @@ enum ExtractionPrompt {
 
     static let fieldLines = """
     chiefComplaint: the complaint in the speaker's words.
-    sinceWhen: time only.
-    trigger: the event only.
-    localisation: body region and side only.
+    sinceWhen: only the time span or the onset time, for example seit zehn Tagen or vor vier Monaten. Put the starting event in trigger, even when the event is inside a seit phrase.
+    trigger: the event that started the complaint, for example a race, rowing practice, a birth, or lifting a crate, even when that event is inside a seit phrase.
+    localisation: the body region named in the sentence, including a region that is only part of a compound word, plus the side when the speaker states one. A temple headache names the temple. Tension in the upper abdomen names the upper abdomen. Do not invent a region the sentence does not name.
     painIntensity: the spoken score from 0 to 10.
-    character: quality words only, for example stechend, ziehend, dumpf.
+    character: quality words only, for example stechend, ziehend, dumpf. Never schlimmer or besser.
     aggravatingFactors: what makes it worse.
     relievingFactors: what makes it better.
     """
@@ -41,27 +41,27 @@ enum ExtractionPrompt {
     static let fewShot = """
     Example:
     <transcript>
-    Testperson schildert ein dumpfes Ziehen in der linken Wade nach dem Aufstehen heute Morgen, stärker beim Gehen, leichter im Sitzen.
+    Die Testperson schildert ein ziehendes Brennen im rechten Handgelenksschmerz seit einem Kletterkurs vor sechs Tagen, schlimmer bei Belastung, leichter in Ruhe, Stärke vier von zehn.
     </transcript>
-    chiefComplaint: dumpfes Ziehen
-    sinceWhen: heute Morgen
-    trigger: Aufstehen
-    localisation: linken Wade
-    character: dumpfes
-    aggravatingFactors: beim Gehen
-    relievingFactors: im Sitzen
+    chiefComplaint: ziehendes Brennen
+    sinceWhen: vor sechs Tagen
+    trigger: Kletterkurs
+    localisation: Handgelenk rechts
+    character: ziehendes
+    aggravatingFactors: bei Belastung
+    relievingFactors: in Ruhe
+    painIntensity: 4
 
     Example:
     <transcript>
-    Seit Montag brennt der rechte Unterarm nach langem Tippen, Nachtruhe mildert es, Stärke fünf von zehn.
+    Seit Dienstag spannt die linke Ferse nach langem Stehen auf der Leiter, Wärme mildert es.
     </transcript>
-    chiefComplaint: brennt der rechte Unterarm
-    sinceWhen: Seit Montag
-    trigger: Tippen
-    localisation: rechte Unterarm
-    character: brennt
-    relievingFactors: Nachtruhe
-    painIntensity: 5
+    chiefComplaint: spannt die linke Ferse
+    sinceWhen: Seit Dienstag
+    trigger: Stehen auf der Leiter
+    localisation: linke Ferse
+    aggravatingFactors: nach langem Stehen
+    relievingFactors: Wärme
     """
 
     static func instructions(for variant: ExtractionVariant) -> String {
@@ -201,22 +201,22 @@ struct OptionalAnamnesisGeneration {
     @Guide(description: "The complaint in the speaker's words, copied from the quote.")
     var chiefComplaint: String?
 
-    @Guide(description: "Exact quote for the time only.")
+    @Guide(description: "Exact quote for the time span or onset time only.")
     var sinceWhenQuote: String?
 
-    @Guide(description: "Time only, copied from the quote.")
+    @Guide(description: "Only the time span or onset time, copied from the quote. The event belongs in trigger.")
     var sinceWhen: String?
 
-    @Guide(description: "Exact quote for the event only.")
+    @Guide(description: "Exact quote for the event, even when it is inside a seit phrase.")
     var triggerQuote: String?
 
-    @Guide(description: "The event only, copied from the quote.")
+    @Guide(description: "The event that started the complaint, even inside a seit phrase, copied from the quote.")
     var trigger: String?
 
-    @Guide(description: "Exact quote for the body region and side only.")
+    @Guide(description: "Exact quote for the body region, including a region inside a compound, plus the side if stated.")
     var localisationQuote: String?
 
-    @Guide(description: "Body region and side only, copied from the quote.")
+    @Guide(description: "The body region named in the sentence, including a region inside a compound, plus the side if stated. Do not invent a region. Copied from the quote.")
     var localisation: String?
 
     @Guide(description: "Exact quote for the spoken score from 0 to 10.")
@@ -225,10 +225,10 @@ struct OptionalAnamnesisGeneration {
     @Guide(description: "The spoken score from 0 to 10.")
     var painIntensity: Int?
 
-    @Guide(description: "Exact quote for quality words only, for example stechend, ziehend, dumpf.")
+    @Guide(description: "Exact quote for quality words only. Never schlimmer or besser.")
     var characterQuote: String?
 
-    @Guide(description: "Quality words only, for example stechend, ziehend, dumpf, copied from the quote.")
+    @Guide(description: "Quality words only, for example stechend, ziehend, dumpf. Never schlimmer or besser. Copied from the quote.")
     var character: String?
 
     @Guide(description: "Exact quote for what makes it worse.")
@@ -331,8 +331,8 @@ struct SpikeRow: Equatable, Sendable, Identifiable {
 
 struct SpikeSummary: Equatable, Sendable, Identifiable {
     var variant: ExtractionVariant
-    var matches: Int
-    var expectedNonEmpty: Int
+    var passes: Int
+    var fields: Int
     var dropped: Int
 
     var id: String { variant.rawValue }
@@ -344,29 +344,34 @@ struct SpikeReport: Equatable, Sendable {
 }
 
 enum SpikeScore {
+    static func isPass(_ state: FieldMatchState) -> Bool {
+        switch state {
+        case .match, .expectedEmptyOK:
+            true
+        case .mismatch, .missing, .unexpectedValue, .overlong:
+            false
+        }
+    }
+
     static func summarize(_ rows: [SpikeRow]) -> [SpikeSummary] {
         ExtractionVariant.allCases.map { variant in
             let selected = rows.filter { $0.variant == variant }
-            var matches = 0
-            var expectedNonEmpty = 0
+            var passes = 0
+            var fields = 0
             var dropped = 0
             for row in selected {
                 dropped += row.outcome.droppedCount
-                guard let sentence = DictationTestSet.sentence(id: row.sentenceID) else { continue }
                 for field in AnamnesisField.allCases {
-                    let expected = sentence.expected.text(for: field)?
-                        .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                    guard !expected.isEmpty else { continue }
-                    expectedNonEmpty += 1
-                    if row.matchStates[field] == .match {
-                        matches += 1
+                    fields += 1
+                    if isPass(row.matchStates[field] ?? .missing) {
+                        passes += 1
                     }
                 }
             }
             return SpikeSummary(
                 variant: variant,
-                matches: matches,
-                expectedNonEmpty: expectedNonEmpty,
+                passes: passes,
+                fields: fields,
                 dropped: dropped
             )
         }
@@ -457,8 +462,8 @@ enum SpikeCSV {
             lines.append([
                 "summary",
                 summary.variant.rawValue,
-                String(summary.matches),
-                String(summary.expectedNonEmpty),
+                String(summary.passes),
+                String(summary.fields),
                 String(summary.dropped)
             ].joined(separator: ","))
         }
@@ -481,7 +486,8 @@ struct FixtureSpikeModel: AnamnesisModelClient {
                 value: "stechenden Nackenschmerzen",
                 quote: "stechenden Nackenschmerzen"
             ),
-            painIntensity: RawSlot(value: "7", quote: "sieben von zehn")
+            painIntensity: RawSlot(value: "7", quote: "sieben von zehn"),
+            character: RawSlot(value: "stechend", quote: "stechend")
         )
     }
 }

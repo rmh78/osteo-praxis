@@ -69,7 +69,7 @@ struct ExtractionSpikeView: View {
             Text("spike.summary")
                 .font(.headline)
             ForEach(report.summaries) { item in
-                Text(verbatim: "\(item.variant.rawValue) \(item.matches)/\(item.expectedNonEmpty) dropped \(item.dropped)")
+                Text(verbatim: "\(item.variant.rawValue) \(item.passes)/\(item.fields) dropped \(item.dropped)")
                     .font(.body)
             }
         }

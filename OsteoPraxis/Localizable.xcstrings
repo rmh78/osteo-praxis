@@ -1405,8 +1405,8 @@
     "spike.summary": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Zusammenfassung" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Summary" } }
+        "de": { "stringUnit": { "state": "translated", "value": "Bestanden: Treffer oder leeres Soll" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Passed: match or expected empty" } }
       }
     },
     "spike.raw": {

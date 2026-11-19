@@ -10,10 +10,15 @@ struct ExtractionSpikeTests {
         #expect(!current.contains(ExtractionPrompt.localeLine))
         #expect(!current.contains("stechenden Nackenschmerzen"))
         #expect(improved.contains(ExtractionPrompt.localeLine))
-        #expect(improved.contains("time only"))
-        #expect(improved.contains("the event only"))
-        #expect(improved.contains("body region and side only"))
+        #expect(improved.contains("only the time span or the onset time"))
+        #expect(improved.contains("even when that event is inside a seit phrase"))
+        #expect(improved.contains("only part of a compound word"))
+        #expect(improved.contains("A temple headache names the temple"))
+        #expect(improved.contains("Never schlimmer or besser"))
         #expect(improved.contains("stechend, ziehend, dumpf"))
+        #expect(improved.contains("Handgelenk rechts"))
+        #expect(improved.contains("vor sechs Tagen"))
+        #expect(improved.contains("Kletterkurs"))
         #expect(!improved.contains("stechenden Nackenschmerzen"))
         for sentence in DictationTestSet.sentences {
             #expect(!improved.contains(sentence.text))
@@ -108,21 +113,58 @@ struct ExtractionSpikeTests {
         let summaries = SpikeScore.summarize(rows)
         let current = summaries.first { $0.variant == .current }
         let improved = summaries.first { $0.variant == .improved }
-        #expect(current?.matches == 1)
+        #expect(current?.passes == 1)
         #expect(current?.dropped == 1)
-        #expect(current?.expectedNonEmpty == 10)
-        #expect(improved?.matches == 2)
+        #expect(current?.fields == 16)
+        #expect(improved?.passes == 2)
         #expect(improved?.dropped == 2)
+        #expect(improved?.fields == 16)
         let csv = SpikeCSV.render(SpikeReport(rows: rows, summaries: summaries))
-        #expect(csv.contains("summary,current,1,10,1"))
-        #expect(csv.contains("summary,improved,2,10,2"))
+        #expect(csv.contains("summary,current,1,16,1"))
+        #expect(csv.contains("summary,improved,2,16,2"))
     }
 
-    @Test func summaryIgnoresOverlong() {
+    @Test func passIsMatchOrExpectedEmptyOnly() {
+        #expect(SpikeScore.isPass(.match))
+        #expect(SpikeScore.isPass(.expectedEmptyOK))
+        #expect(!SpikeScore.isPass(.mismatch))
+        #expect(!SpikeScore.isPass(.missing))
+        #expect(!SpikeScore.isPass(.unexpectedValue))
+        #expect(!SpikeScore.isPass(.overlong))
+    }
+
+    @Test func summaryCountsExpectedEmptyAsPass() {
+        var states: [AnamnesisField: FieldMatchState] = [:]
+        for field in AnamnesisField.allCases {
+            states[field] = .mismatch
+        }
+        states[.chiefComplaint] = .match
+        states[.trigger] = .expectedEmptyOK
+        states[.sinceWhen] = .overlong
+        states[.character] = .unexpectedValue
+        states[.localisation] = .missing
+        let row = SpikeRow(
+            sentenceID: "06",
+            variant: .improved,
+            raw: RawAnamnesis(),
+            outcome: ExtractionOutcome(fields: ExtractedAnamnesis(), proposals: [:], droppedCount: 0),
+            matchStates: states,
+            readiness: "available",
+            latency: 0
+        )
+        let improved = SpikeScore.summarize([row]).first { $0.variant == .improved }
+        #expect(improved?.passes == 2)
+        #expect(improved?.fields == 8)
+        let csv = SpikeCSV.render(SpikeReport(rows: [row], summaries: SpikeScore.summarize([row])))
+        #expect(csv.contains("summary,improved,2,8,0"))
+        #expect(csv.contains("summary,current,0,0,0"))
+    }
+
+    @Test func summaryCountsOverlongAsFail() {
         let rows = [sampleRow("02", .current, chief: .overlong, dropped: 0)]
         let current = SpikeScore.summarize(rows).first { $0.variant == .current }
-        #expect(current?.matches == 0)
-        #expect(current?.expectedNonEmpty == 6)
+        #expect(current?.passes == 0)
+        #expect(current?.fields == 8)
     }
 
     @Test func unavailableModelSkipsTheCallAndStillReports() async {
@@ -131,7 +173,7 @@ struct ExtractionSpikeTests {
         #expect(report.rows.count == 24)
         #expect(fake.calls == 0)
         #expect(report.rows.allSatisfy { $0.readiness == "appleIntelligenceOff" })
-        #expect(report.summaries.allSatisfy { $0.matches == 0 && $0.dropped == 0 && $0.expectedNonEmpty > 0 })
+        #expect(report.summaries.allSatisfy { $0.passes == 26 && $0.dropped == 0 && $0.fields == 96 })
     }
 
     @Test func fakeModelFeedsTheMatcher() async {
