@@ -141,6 +141,47 @@ enum TranscriptText {
     ]
 }
 
+enum GermanInflection {
+    static let minimumStemLength = 5
+    static let minimumFragmentLength = 5
+
+    static func stem(_ token: String) -> String {
+        for ending in endings where token.hasSuffix(ending) {
+            let stem = token.dropLast(ending.count)
+            if stem.count >= minimumStemLength {
+                return String(stem)
+            }
+        }
+        return token
+    }
+
+    static func matches(valueToken: String, transcriptToken: String) -> Bool {
+        if stem(valueToken) == stem(transcriptToken) {
+            return true
+        }
+        return valueToken.count >= minimumFragmentLength
+            && transcriptToken.count > valueToken.count
+            && transcriptToken.hasPrefix(valueToken)
+    }
+
+    static func contains(_ needle: [String], in haystack: [String]) -> Bool {
+        guard !needle.isEmpty, needle.count <= haystack.count else { return false }
+        let last = haystack.count - needle.count
+        for start in 0...last {
+            let window = haystack[start..<(start + needle.count)]
+            let matchesWindow = zip(needle, window).allSatisfy { pair in
+                matches(valueToken: pair.0, transcriptToken: pair.1)
+            }
+            if matchesWindow {
+                return true
+            }
+        }
+        return false
+    }
+
+    private static let endings = ["en", "em", "er", "es", "e", "n", "s"]
+}
+
 enum SpanGuard {
     static func apply(
         transcript: String,
@@ -198,8 +239,8 @@ enum SpanGuard {
         let quoteTokens = TranscriptText.canonicalTokens(quote, locale: locale)
         let transcriptTokens = TranscriptText.canonicalTokens(transcript, locale: locale)
         guard !valueTokens.isEmpty, !quoteTokens.isEmpty else { return false }
-        return TranscriptText.containsSequence(quoteTokens, in: transcriptTokens)
-            && TranscriptText.containsSequence(valueTokens, in: quoteTokens)
+        return GermanInflection.contains(quoteTokens, in: transcriptTokens)
+            && GermanInflection.contains(valueTokens, in: quoteTokens)
     }
 }
 

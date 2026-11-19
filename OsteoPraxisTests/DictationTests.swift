@@ -19,6 +19,57 @@ struct DictationTests {
         #expect(outcome.proposals[.chiefComplaint]?.proposedQuote.contains("Lendenregion") == true)
     }
 
+    @Test func spanGuardKeepsGermanEndingsAndCompoundPrefixes() {
+        let pairs = [
+            ("stechenden", "stechende"),
+            ("stechende", "stechenden"),
+            ("intensivem", "intensives"),
+            ("intensives", "intensivem"),
+            ("langen", "lange"),
+            ("lange", "langen"),
+            ("stechenden Nackenschmerzen", "stechende Nackenschmerzen")
+        ]
+        for (transcript, value) in pairs {
+            let outcome = SpanGuard.apply(
+                transcript: transcript,
+                quoted: QuotedAnamnesis(character: QuotedValue(value: value, quote: value))
+            )
+            #expect(outcome.fields.character == value)
+            #expect(outcome.droppedCount == 0)
+        }
+
+        let fragment = SpanGuard.apply(
+            transcript: "pochende Schläfenkopfschmerzen",
+            quoted: QuotedAnamnesis(
+                localisation: QuotedValue(value: "Schläfenkopf", quote: "Schläfenkopf")
+            )
+        )
+        #expect(fragment.fields.localisation == "Schläfenkopf")
+        #expect(fragment.droppedCount == 0)
+
+        let reversed = SpanGuard.apply(
+            transcript: "Schläfenkopf",
+            quoted: QuotedAnamnesis(
+                localisation: QuotedValue(value: "Schläfenkopfschmerzen", quote: "Schläfenkopfschmerzen")
+            )
+        )
+        #expect(reversed.fields.localisation == nil)
+        #expect(reversed.droppedCount == 1)
+
+        let shortPrefix = SpanGuard.apply(
+            transcript: "kopfschmerzen",
+            quoted: QuotedAnamnesis(localisation: QuotedValue(value: "kopf", quote: "kopf"))
+        )
+        #expect(shortPrefix.fields.localisation == nil)
+
+        let unrelated = SpanGuard.apply(
+            transcript: "stechenden",
+            quoted: QuotedAnamnesis(character: QuotedValue(value: "Haus", quote: "Haus"))
+        )
+        #expect(unrelated.fields.character == nil)
+        #expect(unrelated.droppedCount == 1)
+    }
+
     @Test func spanGuardDropsAValueThatWasNotSaid() {
         let quoted = QuotedAnamnesis(
             chiefComplaint: QuotedValue(value: "Bandscheibenvorfall", quote: "Bandscheibenvorfall")
