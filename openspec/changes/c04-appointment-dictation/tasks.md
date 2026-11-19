@@ -11,7 +11,7 @@
 
 ## 3. Screens
 
-- [x] 3.1 Ship anamnesis dictation, dictated captions, offers, archive swipe, and confirmed delete in German and English. Verify with `python3 scripts/check-string-catalog.py` and the appointment UI tests on iPad Air 11-inch (M4), iOS 27.2.
+- [x] 3.1 Ship anamnesis dictation, dictated captions, offers, archive swipe, and confirmed delete in German and English. Verify with `python3 scripts/check-string-catalog.py` and the appointment UI tests on iPad Air 11-inch (M4). This Mac has the iOS 27.0 simulator runtime. Xcode Cloud PR Tests still uses iOS 27.2.
 - [x] 3.2 Capture Simulator screenshots: `c04-recording-de`, `c04-dictated-de`, `c04-offer-de`, `c04-unavailable-de`, `c04-archive-de`, `c04-delete-de`, `c04-dictated-en`.
 
 ## 4. Specs

@@ -59,9 +59,6 @@ struct AppointmentScreen: View {
             }
             .accessibilityIdentifier("appointment.delete.confirm.action")
             Button("patient.cancel", role: .cancel) {}
-        } message: {
-            Text("appointment.delete.confirm")
-                .accessibilityIdentifier("appointment.delete.confirm")
         }
         .task {
             dictation.target = appointment
