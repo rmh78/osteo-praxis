@@ -4,7 +4,7 @@ import SwiftUI
 @main
 struct OsteoPraxisApp: App {
     private enum Launch {
-        case ready(ModelContainer, DictationSession, AppLock, DistributionGate)
+        case ready(ModelContainer, DictationSession, AppointmentDictation, AppLock, DistributionGate)
         case storeFailed(String)
     }
 
@@ -31,7 +31,13 @@ struct OsteoPraxisApp: App {
         }
         switch opened {
         case .ready(let container):
-            launch = .ready(container, DictationComposition.makeSession(gate: gate), lock, gate)
+            launch = .ready(
+                container,
+                DictationComposition.makeSession(gate: gate),
+                DictationComposition.makeAppointmentDictation(gate: gate),
+                lock,
+                gate
+            )
         case .storeFailed(let code):
             launch = .storeFailed(code)
         }
@@ -40,8 +46,8 @@ struct OsteoPraxisApp: App {
     var body: some Scene {
         WindowGroup {
             switch launch {
-            case .ready(let container, let session, let lock, let gate):
-                RootView(session: session, lock: lock, gate: gate)
+            case .ready(let container, let session, let dictation, let lock, let gate):
+                RootView(session: session, dictation: dictation, lock: lock, gate: gate)
                     .modelContainer(container)
             case .storeFailed(let code):
                 StoreOpenFailureView(code: code)
@@ -52,6 +58,7 @@ struct OsteoPraxisApp: App {
 
 private struct RootView: View {
     @Bindable var session: DictationSession
+    @Bindable var dictation: AppointmentDictation
     @Bindable var lock: AppLock
     var gate: DistributionGate
     @Environment(\.scenePhase) private var scenePhase
@@ -63,7 +70,7 @@ private struct RootView: View {
             } else if PracticeLaunch.showsDictationTest {
                 DictationTestView(session: session, lock: lock, gate: gate)
             } else {
-                PracticeRoot(session: session, lock: lock, gate: gate)
+                PracticeRoot(session: session, dictation: dictation, lock: lock, gate: gate)
             }
             if lock.coverVisible {
                 PrivacyCover()

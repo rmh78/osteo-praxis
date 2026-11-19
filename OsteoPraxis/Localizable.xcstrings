@@ -1279,561 +1279,1616 @@
     "testset.open": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Testsätze" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Test sentences" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testsätze"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test sentences"
+          }
+        }
       }
     },
     "testset.title": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Testsätze" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Test sentences" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testsätze"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test sentences"
+          }
+        }
       }
     },
     "testset.back": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Zurück" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Back" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
       }
     },
     "testset.readAloud": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Lies den Satz laut vor." } },
-        "en": { "stringUnit": { "state": "translated", "value": "Read the sentence aloud." } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lies den Satz laut vor."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read the sentence aloud."
+          }
+        }
       }
     },
     "testset.soll": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Soll" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Expected" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soll"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expected"
+          }
+        }
       }
     },
     "testset.ist": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Ist" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Extracted" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ist"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extracted"
+          }
+        }
       }
     },
     "testset.extractionStatus": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Extraktion" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Extraction" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extraktion"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extraction"
+          }
+        }
       }
     },
     "testset.extractionDetail": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Detail" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Detail" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detail"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detail"
+          }
+        }
       }
     },
     "match.match": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Treffer" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Match" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treffer"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match"
+          }
+        }
       }
     },
     "match.mismatch": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Abweichung" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Mismatch" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abweichung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mismatch"
+          }
+        }
       }
     },
     "match.expectedEmptyOK": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Leer wie erwartet" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Empty as expected" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer wie erwartet"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty as expected"
+          }
+        }
       }
     },
     "match.missing": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Fehlt" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Missing" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehlt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing"
+          }
+        }
       }
     },
     "match.unexpectedValue": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Unerwarteter Wert" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Unexpected value" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unerwarteter Wert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unexpected value"
+          }
+        }
       }
     },
     "match.overlong": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "zu lang" } },
-        "en": { "stringUnit": { "state": "translated", "value": "overlong" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zu lang"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "overlong"
+          }
+        }
       }
     },
     "spike.open": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Extraktionstest" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Extraction spike" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extraktionstest"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extraction spike"
+          }
+        }
       }
     },
     "spike.title": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Extraktionstest" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Extraction spike" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extraktionstest"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extraction spike"
+          }
+        }
       }
     },
     "spike.run": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Beide Varianten starten" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Run both variants" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beide Varianten starten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run both variants"
+          }
+        }
       }
     },
     "spike.running": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Extraktion läuft" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Extracting" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extraktion läuft"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extracting"
+          }
+        }
       }
     },
     "spike.summary": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Bestanden: Treffer oder leeres Soll" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Passed: match or expected empty" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestanden: Treffer oder leeres Soll"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passed: match or expected empty"
+          }
+        }
       }
     },
     "spike.raw": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Roh" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Raw" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roh"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raw"
+          }
+        }
       }
     },
     "spike.guarded": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Nach Filter" } },
-        "en": { "stringUnit": { "state": "translated", "value": "After guard" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach Filter"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After guard"
+          }
+        }
       }
     },
     "spike.export": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Exportieren" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Export" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export"
+          }
+        }
       }
     },
     "spike.usePrevious": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Vorherige Anweisung (A) für Diktate" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Use the previous prompt (A) for dictation" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorherige Anweisung (A) für Diktate"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the previous prompt (A) for dictation"
+          }
+        }
       }
     },
     "spike.variant.current": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "A aktuell" } },
-        "en": { "stringUnit": { "state": "translated", "value": "A current" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A aktuell"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A current"
+          }
+        }
       }
     },
     "spike.variant.improved": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "B verbessert" } },
-        "en": { "stringUnit": { "state": "translated", "value": "B improved" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "B verbessert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "B improved"
+          }
+        }
       }
     },
     "patient.list.title": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Patienten" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Patients" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patienten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patients"
+          }
+        }
       }
     },
     "patient.empty": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Noch keine Patienten. Lege den ersten an." } },
-        "en": { "stringUnit": { "state": "translated", "value": "No patients yet. Add the first one." } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Patienten. Lege den ersten an."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No patients yet. Add the first one."
+          }
+        }
       }
     },
     "patient.search": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Suchen" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Search" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search"
+          }
+        }
       }
     },
     "patient.search.empty": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Kein Patient passt zur Suche." } },
-        "en": { "stringUnit": { "state": "translated", "value": "No patient matches the search." } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Patient passt zur Suche."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No patient matches the search."
+          }
+        }
       }
     },
     "patient.add": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Patient anlegen" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Add patient" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patient anlegen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add patient"
+          }
+        }
       }
     },
     "patient.edit": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Bearbeiten" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Edit" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        }
       }
     },
     "patient.cancel": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Abbrechen" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Cancel" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
       }
     },
     "patient.save": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Sichern" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Save" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        }
       }
     },
     "patient.delete": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Löschen" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Delete" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
       }
     },
     "patient.name": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Name" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Name" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
       }
     },
     "patient.birthDate": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Geburtsdatum" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Date of birth" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geburtsdatum"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date of birth"
+          }
+        }
       }
     },
     "patient.contact": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Kontaktnotiz" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Contact note" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontaktnotiz"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contact note"
+          }
+        }
       }
     },
     "patient.record": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Patient" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Patient" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patient"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patient"
+          }
+        }
       }
     },
     "patient.appointments": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Termine" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Appointments" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termine"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appointments"
+          }
+        }
       }
     },
     "patient.appointment.empty": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Noch kein Termin." } },
-        "en": { "stringUnit": { "state": "translated", "value": "No appointment yet." } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Termin."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No appointment yet."
+          }
+        }
       }
     },
     "patient.detail.placeholder": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Wähle einen Patienten." } },
-        "en": { "stringUnit": { "state": "translated", "value": "Select a patient." } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle einen Patienten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select a patient."
+          }
+        }
       }
     },
     "appointment.now": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Termin jetzt anlegen" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Create appointment now" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termin jetzt anlegen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create appointment now"
+          }
+        }
       }
     },
     "appointment.create": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Termin planen" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Plan appointment" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termin planen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan appointment"
+          }
+        }
       }
     },
     "appointment.delete": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Löschen" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Delete" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
       }
     },
     "appointment.date": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Datum und Uhrzeit" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Date and time" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum und Uhrzeit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date and time"
+          }
+        }
       }
     },
     "appointment.status": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Status" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Status" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        }
       }
     },
     "appointment.status.planned": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Geplant" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Planned" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geplant"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planned"
+          }
+        }
       }
     },
     "appointment.status.inProgress": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "In Bearbeitung" } },
-        "en": { "stringUnit": { "state": "translated", "value": "In progress" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Bearbeitung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In progress"
+          }
+        }
       }
     },
     "appointment.status.completed": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Abgeschlossen" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Completed" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgeschlossen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completed"
+          }
+        }
       }
     },
     "appointment.followUp": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Folgetermin" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Follow-up" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folgetermin"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow-up"
+          }
+        }
       }
     },
     "appointment.first": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Ersttermin" } },
-        "en": { "stringUnit": { "state": "translated", "value": "First appointment" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ersttermin"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First appointment"
+          }
+        }
       }
     },
     "appointment.step.anamnesis": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "1 Anamnese" } },
-        "en": { "stringUnit": { "state": "translated", "value": "1 Anamnesis" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Anamnese"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Anamnesis"
+          }
+        }
       }
     },
     "appointment.step.visual": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "2 Sichtbefund" } },
-        "en": { "stringUnit": { "state": "translated", "value": "2 Visual findings" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Sichtbefund"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Visual findings"
+          }
+        }
       }
     },
     "appointment.step.examination": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "3 Untersuchung" } },
-        "en": { "stringUnit": { "state": "translated", "value": "3 Examination" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 Untersuchung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 Examination"
+          }
+        }
       }
     },
     "appointment.step.therapy": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "4 Therapie" } },
-        "en": { "stringUnit": { "state": "translated", "value": "4 Therapy" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 Therapie"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 Therapy"
+          }
+        }
       }
     },
     "appointment.complete": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Termin abschließen" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Complete appointment" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termin abschließen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete appointment"
+          }
+        }
       }
     },
     "appointment.hypothesisMissing": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Arbeitshypothese fehlt" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Working hypothesis missing" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbeitshypothese fehlt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working hypothesis missing"
+          }
+        }
       }
     },
     "appointment.hypothesis": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Arbeitshypothese" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Working hypothesis" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbeitshypothese"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working hypothesis"
+          }
+        }
       }
     },
     "appointment.hypothesis.hint": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Eigene Formulierung. Die App schlägt keine Diagnose vor." } },
-        "en": { "stringUnit": { "state": "translated", "value": "Your own words. The app does not suggest a diagnosis." } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene Formulierung. Die App schlägt keine Diagnose vor."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your own words. The app does not suggest a diagnosis."
+          }
+        }
       }
     },
     "appointment.prior": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Bisherige Anamnese" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Previous anamnesis" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bisherige Anamnese"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous anamnesis"
+          }
+        }
       }
     },
     "appointment.prior.empty": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Keine frühere Anamnese gespeichert." } },
-        "en": { "stringUnit": { "state": "translated", "value": "No previous anamnesis is stored." } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine frühere Anamnese gespeichert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No previous anamnesis is stored."
+          }
+        }
       }
     },
     "appointment.updateSinceLast": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Veränderung seit dem letzten Mal" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Update since last time" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veränderung seit dem letzten Mal"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update since last time"
+          }
+        }
       }
     },
     "appointment.painNeedsCorrection": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Schmerzangabe prüfen" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Check the pain value" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schmerzangabe prüfen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the pain value"
+          }
+        }
       }
     },
     "appointment.phase.anamnesis": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Phase 1. Anamnese und Befunde" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Phase 1. Anamnesis and findings" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phase 1. Anamnese und Befunde"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phase 1. Anamnesis and findings"
+          }
+        }
       }
     },
     "appointment.phase.hypothesis": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Phase 2. Arbeitshypothese" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Phase 2. Working hypothesis" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phase 2. Arbeitshypothese"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phase 2. Working hypothesis"
+          }
+        }
       }
     },
     "appointment.phase.treatment": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Phase 3. Behandlung und Ergebnis" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Phase 3. Treatment and result" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phase 3. Behandlung und Ergebnis"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phase 3. Treatment and result"
+          }
+        }
       }
     },
     "appointment.visual": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Sichtbefund" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Visual findings" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichtbefund"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visual findings"
+          }
+        }
       }
     },
     "appointment.visual.placeholder": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Sichtbefund als Text. Eine Körperskizze kommt später." } },
-        "en": { "stringUnit": { "state": "translated", "value": "Visual findings as text. A body sketch comes later." } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichtbefund als Text. Eine Körperskizze kommt später."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visual findings as text. A body sketch comes later."
+          }
+        }
       }
     },
     "appointment.examination": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Allgemeine Untersuchung" } },
-        "en": { "stringUnit": { "state": "translated", "value": "General examination" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allgemeine Untersuchung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General examination"
+          }
+        }
       }
     },
     "appointment.mainSymptom": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Hauptbeschwerde in der Untersuchung" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Main symptom in the examination" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hauptbeschwerde in der Untersuchung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Main symptom in the examination"
+          }
+        }
       }
     },
     "appointment.anamnesisNote": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Freitext Anamnese" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Anamnesis note" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freitext Anamnese"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anamnesis note"
+          }
+        }
       }
     },
     "appointment.treatment": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Behandlung und Ergebnis" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Treatment and result" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behandlung und Ergebnis"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treatment and result"
+          }
+        }
       }
     },
     "appointment.change": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Veränderung in dieser Sitzung" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Change in this session" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veränderung in dieser Sitzung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change in this session"
+          }
+        }
       }
     },
     "appointment.change.better": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Besser" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Better" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besser"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Better"
+          }
+        }
       }
     },
     "appointment.change.same": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Gleich" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Same" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gleich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same"
+          }
+        }
       }
     },
     "appointment.change.worse": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Schlechter" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Worse" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlechter"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worse"
+          }
+        }
       }
     },
     "appointment.change.unset": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Keine Angabe" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Not set" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Angabe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not set"
+          }
+        }
       }
     },
     "appointment.changeNote": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Notiz zur Veränderung" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Note on the change" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiz zur Veränderung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note on the change"
+          }
+        }
       }
     },
     "practice.openDictation": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Testdiktat" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Test dictation" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testdiktat"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test dictation"
+          }
+        }
       }
     },
     "practice.closeDictation": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Zurück zu den Patienten" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Back to patients" } }
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück zu den Patienten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to patients"
+          }
+        }
+      }
+    },
+    "appointment.modelUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strukturierung ist nicht verfügbar. Das Transkript bleibt, die Felder füllst du selbst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Structuring is unavailable. The transcript is kept. Fill the fields yourself."
+          }
+        }
+      }
+    },
+    "appointment.recording": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme läuft."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording."
+          }
+        }
+      }
+    },
+    "appointment.transcripts": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transkripte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcripts"
+          }
+        }
+      }
+    },
+    "appointment.dictated": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktiert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictated"
+          }
+        }
+      }
+    },
+    "appointment.confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestätigen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm"
+          }
+        }
+      }
+    },
+    "appointment.offer.accept": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accept"
+          }
+        }
+      }
+    },
+    "appointment.offer.dismiss": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwerfen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss"
+          }
+        }
+      }
+    },
+    "appointment.delete.confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Termin unwiderruflich löschen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permanently delete this appointment?"
+          }
+        }
+      }
+    },
+    "appointment.delete.confirm.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termin löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete appointment"
+          }
+        }
+      }
+    },
+    "patient.archive": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive"
+          }
+        }
+      }
+    },
+    "patient.unarchive": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederherstellen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unarchive"
+          }
+        }
+      }
+    },
+    "patient.showArchived": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archiv"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive"
+          }
+        }
+      }
+    },
+    "patient.archived.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine archivierten Patienten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No archived patients."
+          }
+        }
+      }
+    },
+    "patient.delete.confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Patienten und %d Termine unwiderruflich löschen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permanently delete this patient and %d appointments?"
+          }
+        }
+      }
+    },
+    "patient.delete.confirm.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patient löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete patient"
+          }
+        }
       }
     }
   },
