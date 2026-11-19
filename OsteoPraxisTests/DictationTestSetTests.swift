@@ -142,6 +142,17 @@ struct DictationTestSetTests {
         )
     }
 
+    @Test func germanEndingFoldMatchesInflectedCharacters() {
+        #expect(text("stechenden", "stechend") == .match)
+        #expect(text("stechend", "stechende") == .match)
+        #expect(text("dumpfe", "dumpf") == .match)
+        #expect(text("dumpf", "dumpfe") == .match)
+        #expect(text("pochende", "pochend") == .match)
+        #expect(text("pochend", "pochende") == .match)
+        #expect(text("Ziehende", "ziehend") == .match)
+        #expect(text("ziehend.", "Ziehende") == .match)
+    }
+
     @Test func textMatchContainsEitherTokenSequence() {
         #expect(text("stechenden Nackenschmerzen", "stechenden Nackenschmerzen links") == .match)
         #expect(text("Umzug", "Sturz") == .mismatch)

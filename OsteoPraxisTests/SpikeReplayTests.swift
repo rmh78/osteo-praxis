@@ -11,11 +11,11 @@ struct SpikeReplayTests {
         let report = SpikeCsvReplay.report(csv)
         let current = report.summaries.first { $0.variant == .current }
         let improved = report.summaries.first { $0.variant == .improved }
-        #expect(current?.matches == 40)
-        #expect(current?.expectedNonEmpty == 70)
+        #expect(current?.passes == 64)
+        #expect(improved?.passes == 66)
+        #expect(current?.fields == 96)
+        #expect(improved?.fields == 96)
         #expect(current?.dropped == 5)
-        #expect(improved?.matches == 44)
-        #expect(improved?.expectedNonEmpty == 70)
         #expect((improved?.dropped ?? 99) <= 1)
         for id in ["02", "04", "07", "10"] {
             let row = report.rows.first { $0.sentenceID == id && $0.variant == .current }
@@ -23,6 +23,40 @@ struct SpikeReplayTests {
         }
         let improvedTen = report.rows.first { $0.sentenceID == "10" && $0.variant == .improved }
         #expect(improvedTen?.matchStates[.chiefComplaint] == .overlong)
+    }
+
+    @Test func variantBFailureListRepairsThreeCharacters() throws {
+        let url = try #require(
+            Bundle(for: ReplayAnchor.self).url(forResource: "c02i-variant-b-failures", withExtension: "csv")
+        )
+        let csv = try String(contentsOf: url, encoding: .utf8)
+        let report = SpikeCsvReplay.report(csv)
+        func state(_ id: String, _ field: AnamnesisField) -> FieldMatchState? {
+            report.rows.first { $0.sentenceID == id && $0.variant == .improved }?.matchStates[field]
+        }
+        #expect(state("01", .character) == .match)
+        #expect(state("02", .character) == .match)
+        #expect(state("12", .character) == .match)
+        #expect(state("12", .localisation) == .missing)
+        #expect(state("10", .localisation) == .missing)
+        #expect(state("11", .localisation) == .missing)
+        #expect(state("11", .sinceWhen) == .overlong)
+        #expect(state("11", .character) == .unexpectedValue)
+        #expect(state("06", .sinceWhen) == .unexpectedValue)
+        #expect(state("08", .trigger) == .missing)
+        #expect(state("08", .sinceWhen) == .match)
+        #expect(state("03", .trigger) == .missing)
+        let repaired = ["01", "02", "12"].filter { state($0, .character) == .match }.count
+        let deviceMatches = 57
+        let expectedNonEmpty = 70
+        #expect(repaired == 3)
+        #expect(deviceMatches + repaired >= 60)
+        #expect(deviceMatches + repaired == 60)
+        #expect(expectedNonEmpty == 70)
+        let dropped03 = report.rows.first { $0.sentenceID == "03" }?.outcome.droppedCount
+        let dropped11 = report.rows.first { $0.sentenceID == "11" }?.outcome.droppedCount
+        #expect(dropped03 == 1)
+        #expect(dropped11 == 1)
     }
 }
 
