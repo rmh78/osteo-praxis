@@ -15,7 +15,6 @@ struct TrialExportRow: Equatable, Sendable {
     var wrongCount: Int
     var missingCount: Int
     var droppedCount: Int
-    var audioKept: Bool
     var extractionStatus: String = ExtractionStatus.ok.rawValue
     var extractionDetail: String = ""
     var testSentenceID: String = ""
@@ -48,7 +47,7 @@ enum TrialCSV {
         var names = [
             "id", "createdAt", "locale", "transcript",
             "recordingSeconds", "transcriptionSeconds", "extractionSeconds", "ratingSeconds",
-            "rightCount", "wrongCount", "missingCount", "droppedCount", "audioKept",
+            "rightCount", "wrongCount", "missingCount", "droppedCount",
             "extractionStatus", "extractionDetail", "testSentenceID"
         ]
         for field in AnamnesisField.allCases {
@@ -81,7 +80,6 @@ enum TrialCSV {
                 String(row.wrongCount),
                 String(row.missingCount),
                 String(row.droppedCount),
-                row.audioKept ? "true" : "false",
                 row.extractionStatus,
                 row.extractionDetail,
                 row.testSentenceID

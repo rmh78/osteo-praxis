@@ -60,8 +60,10 @@ private struct RootView: View {
         ZStack {
             if lock.isLocked {
                 LockScreen(lock: lock)
-            } else {
+            } else if PracticeLaunch.showsDictationTest {
                 DictationTestView(session: session, lock: lock, gate: gate)
+            } else {
+                PracticeRoot(session: session, lock: lock, gate: gate)
             }
             if lock.coverVisible {
                 PrivacyCover()

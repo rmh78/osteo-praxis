@@ -1,0 +1,258 @@
+import SwiftData
+import SwiftUI
+
+struct PracticeRoot: View {
+    @Bindable var session: DictationSession
+    @Bindable var lock: AppLock
+    var gate: DistributionGate
+    @Environment(\.modelContext) private var modelContext
+    @Query private var patients: [Patient]
+    @State private var query = ""
+    @State private var editor: EditorRoute?
+    @State private var showDictation = false
+    @State private var selectedPatientID: UUID?
+
+    private var filtered: [Patient] {
+        patients
+            .filter { PatientSearch.matches(name: $0.name, query: query) }
+            .sorted { PatientSearch.fold($0.name) < PatientSearch.fold($1.name) }
+    }
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: $selectedPatientID) {
+                Section {
+                    TextField("patient.search", text: $query)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .accessibilityIdentifier("patient.search")
+                }
+                if filtered.isEmpty {
+                    Text(LocalizedStringKey(query.isEmpty ? "patient.empty" : "patient.search.empty"))
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier(query.isEmpty ? "patient.empty" : "patient.search.empty")
+                } else {
+                    ForEach(filtered) { patient in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(patient.name)
+                                .font(.headline)
+                            Text(patient.dateOfBirth, format: .dateTime.day().month().year())
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        .tag(patient.patientID)
+                        .accessibilityIdentifier("patient.row.\(patient.name)")
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            Button("patient.delete", role: .destructive) {
+                                modelContext.delete(patient)
+                                try? modelContext.save()
+                            }
+                            .accessibilityIdentifier("patient.delete")
+                        }
+                    }
+                }
+            }
+            .navigationTitle(Text("patient.list.title"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if gate.channel == .internal {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("practice.openDictation") { showDictation = true }
+                            .accessibilityIdentifier("practice.openDictation")
+                    }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("patient.add", systemImage: "plus") {
+                        editor = .create
+                    }
+                    .accessibilityIdentifier("patient.add")
+                }
+            }
+            .accessibilityIdentifier("patient.list")
+        } detail: {
+            if let selectedPatientID, let patient = patients.first(where: { $0.patientID == selectedPatientID }) {
+                NavigationStack {
+                    PatientDetail(patient: patient)
+                }
+            } else {
+                Text("patient.detail.placeholder")
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("patient.detail.placeholder")
+            }
+        }
+        .navigationSplitViewStyle(.balanced)
+        .sheet(item: $editor) { route in
+            PatientEditor(patient: route.patient)
+        }
+        .fullScreenCover(isPresented: $showDictation) {
+            DictationTestView(session: session, lock: lock, gate: gate)
+                .safeAreaInset(edge: .top) {
+                    Button("practice.closeDictation") { showDictation = false }
+                        .accessibilityIdentifier("practice.closeDictation")
+                        .padding(8)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .background(.bar)
+                }
+        }
+        .task {
+            try? PracticeSeed.installIfRequested(in: modelContext)
+        }
+    }
+}
+
+private enum EditorRoute: Identifiable {
+    case create
+    case edit(Patient)
+
+    var id: String {
+        switch self {
+        case .create: "create"
+        case .edit(let patient): patient.patientID.uuidString
+        }
+    }
+
+    var patient: Patient? {
+        switch self {
+        case .create: nil
+        case .edit(let patient): patient
+        }
+    }
+}
+
+struct PatientDetail: View {
+    @Bindable var patient: Patient
+    @Environment(\.modelContext) private var modelContext
+    @State private var editor: EditorRoute?
+    @State private var planning = false
+    @State private var opened: AppointmentRoute?
+
+    private var appointments: [Appointment] {
+        patient.appointments.sorted { $0.startsAt > $1.startsAt }
+    }
+
+    var body: some View {
+        List {
+            Section("patient.record") {
+                LabeledContent("patient.name", value: patient.name)
+                    .accessibilityIdentifier("patient.detail.name")
+                LabeledContent("patient.birthDate") {
+                    Text(patient.dateOfBirth, format: .dateTime.day().month().year())
+                }
+                if !patient.contactNote.isEmpty {
+                    LabeledContent("patient.contact", value: patient.contactNote)
+                        .accessibilityIdentifier("patient.detail.contact")
+                }
+            }
+            Section("patient.appointments") {
+                if appointments.isEmpty {
+                    Text("patient.appointment.empty")
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("patient.appointment.empty")
+                } else {
+                    ForEach(appointments) { appointment in
+                        NavigationLink(value: AppointmentRoute(id: appointment.appointmentID)) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(appointment.startsAt, format: .dateTime.day().month().year().hour().minute())
+                                Text(LocalizedStringKey(appointment.status.titleKey))
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .accessibilityIdentifier(appointment.isFollowUp ? "appointment.row.followUp" : "appointment.row.first")
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            Button("appointment.delete", role: .destructive) {
+                                modelContext.delete(appointment)
+                                try? modelContext.save()
+                            }
+                            .accessibilityIdentifier("appointment.delete")
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle(patient.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("appointment.now") { createNow() }
+                    .accessibilityIdentifier("appointment.now")
+            }
+            ToolbarItem(placement: .secondaryAction) {
+                Button("appointment.create") { planning = true }
+                    .accessibilityIdentifier("appointment.create")
+            }
+            ToolbarItem(placement: .topBarLeading) {
+                Button("patient.edit") { editor = .edit(patient) }
+                    .accessibilityIdentifier("patient.edit")
+            }
+        }
+        .navigationDestination(for: AppointmentRoute.self) { route in
+            appointmentScreen(route)
+        }
+        .navigationDestination(item: $opened) { route in
+            appointmentScreen(route)
+        }
+        .sheet(isPresented: $planning) {
+            PlanAppointmentSheet(patient: patient)
+        }
+        .sheet(item: $editor) { route in
+            PatientEditor(patient: route.patient)
+        }
+        .accessibilityIdentifier("patient.detail")
+    }
+
+    @ViewBuilder
+    private func appointmentScreen(_ route: AppointmentRoute) -> some View {
+        if let appointment = patient.appointments.first(where: { $0.appointmentID == route.id }) {
+            AppointmentScreen(appointment: appointment)
+        }
+    }
+
+    private func createNow() {
+        let appointment = AppointmentFactory.make(for: patient, startsAt: Date(), status: .inProgress)
+        modelContext.insert(appointment)
+        patient.updatedAt = Date()
+        try? modelContext.save()
+        opened = AppointmentRoute(id: appointment.appointmentID)
+    }
+}
+
+struct AppointmentRoute: Hashable, Identifiable {
+    var id: UUID
+}
+
+private struct PlanAppointmentSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    var patient: Patient
+    @State private var startsAt = Date().addingTimeInterval(86_400)
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                DatePicker("appointment.date", selection: $startsAt)
+                    .accessibilityIdentifier("appointment.plan.date")
+            }
+            .navigationTitle(Text("appointment.create"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("patient.cancel") { dismiss() }
+                        .accessibilityIdentifier("appointment.plan.cancel")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("patient.save") { save() }
+                        .accessibilityIdentifier("appointment.plan.save")
+                }
+            }
+        }
+    }
+
+    private func save() {
+        let appointment = AppointmentFactory.make(for: patient, startsAt: startsAt, status: .planned)
+        modelContext.insert(appointment)
+        patient.updatedAt = Date()
+        try? modelContext.save()
+        dismiss()
+    }
+}
