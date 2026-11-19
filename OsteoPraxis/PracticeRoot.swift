@@ -224,9 +224,6 @@ struct PatientDetail: View {
             }
             .accessibilityIdentifier("patient.delete.confirm.action")
             Button("patient.cancel", role: .cancel) {}
-        } message: {
-            Text(patientDeleteTitle)
-                .accessibilityIdentifier("patient.delete.confirm")
         }
         .navigationDestination(for: AppointmentRoute.self) { route in
             appointmentScreen(route)
