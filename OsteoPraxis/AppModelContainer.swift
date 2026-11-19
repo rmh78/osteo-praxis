@@ -5,7 +5,12 @@ import SwiftData
 @MainActor
 enum AppModelContainer {
     static let uiTestFixturesArgument = "-uiTestFixtures"
-    static let schema = Schema([PersistenceProbe.self, DictationTrial.self])
+    static let schema = Schema([
+        PersistenceProbe.self,
+        DictationTrial.self,
+        Patient.self,
+        Appointment.self
+    ])
     private static let log = Logger(subsystem: "com.rmh78.osteopraxis", category: "store")
 
     static func make(inMemory: Bool, protector: any FileProtecting = SystemFileProtection()) throws -> ModelContainer {
@@ -23,6 +28,7 @@ enum AppModelContainer {
     static func makeOnDisk(at storeURL: URL, protector: any FileProtecting = SystemFileProtection()) throws -> ModelContainer {
         let folder = storeURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        _ = try StoreSchemaMark.prepare(storeURL: storeURL)
         try protector.setProtection(.complete, at: folder.path)
         try protector.excludeFromBackup(folder)
         let configuration = ModelConfiguration(

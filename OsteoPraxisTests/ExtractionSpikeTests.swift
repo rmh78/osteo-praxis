@@ -75,6 +75,24 @@ struct ExtractionSpikeTests {
         #expect(quoted.relievingFactors?.value == "Liegen")
     }
 
+    @Test func outOfRangePainStaysAProposal() {
+        let raw = RawAnamnesis(painIntensity: RawSlot(value: "12", quote: "zwölf von zehn"))
+        let quoted = SchemaMapping.quoted(from: raw)
+        #expect(quoted.painIntensity?.score == 12)
+        let outcome = SpanGuard.apply(transcript: "Schmerz zwölf von zehn", quoted: quoted)
+        #expect(outcome.fields.painIntensity == nil)
+        #expect(outcome.proposals[.painIntensity]?.proposedValue == "12")
+        #expect(outcome.proposals[.painIntensity]?.dropped == true)
+        let fields = AppointmentAnamnesis.applying(outcome, to: AnamnesisFields())
+        #expect(fields.painText == "12")
+        #expect(PainEntry(text: fields.painText) == .needsCorrection("12"))
+        #expect(VisibleExtraction.needsCorrection(
+            field: .painIntensity,
+            fields: outcome.fields,
+            proposals: outcome.proposals
+        ))
+    }
+
     @Test func optionalSchemaMapsNilToEmpty() {
         let generated = OptionalAnamnesisGeneration(
             chiefComplaintQuote: "Nacken",
