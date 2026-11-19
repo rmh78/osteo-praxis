@@ -163,7 +163,7 @@ final class DictationTestUITests: XCTestCase {
         XCTAssertTrue(app.buttons["testset.open"].exists)
         attach(app, name: "tools-dictation-de")
         spike.tap()
-        let toggle = app.descendants(matching: .any)["spike.useImproved"].firstMatch
+        let toggle = app.descendants(matching: .any)["spike.usePrevious"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         attach(app, name: "tools-spike-de")
     }
@@ -175,7 +175,7 @@ final class DictationTestUITests: XCTestCase {
         XCTAssertTrue(app.buttons["testset.open"].exists)
         attach(app, name: "tools-dictation-en")
         spike.tap()
-        let toggle = app.descendants(matching: .any)["spike.useImproved"].firstMatch
+        let toggle = app.descendants(matching: .any)["spike.usePrevious"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         attach(app, name: "tools-spike-en")
     }
@@ -188,11 +188,23 @@ final class DictationTestUITests: XCTestCase {
     }
 
     func testExtractionSpikeInGerman() {
-        openSpike(language: "de", locale: "de_DE", shot: "spike-runner-de")
+        openSpike(
+            language: "de",
+            locale: "de_DE",
+            summary: "spike-summary-de",
+            overlong: "spike-overlong-de",
+            overlongLabel: "zu lang"
+        )
     }
 
     func testExtractionSpikeInEnglish() {
-        openSpike(language: "en", locale: "en_US", shot: "spike-runner-en")
+        openSpike(
+            language: "en",
+            locale: "en_US",
+            summary: "spike-summary-en",
+            overlong: "spike-overlong-en",
+            overlongLabel: "overlong"
+        )
     }
 
     func testUnavailableModelInGerman() {
@@ -232,7 +244,13 @@ final class DictationTestUITests: XCTestCase {
         attach(app, name: "store-error-en")
     }
 
-    private func openSpike(language: String, locale: String, shot: String) {
+    private func openSpike(
+        language: String,
+        locale: String,
+        summary: String,
+        overlong: String,
+        overlongLabel: String
+    ) {
         let app = launch(language: language, locale: locale)
         let open = app.buttons["spike.open"]
         XCTAssertTrue(open.waitForExistence(timeout: 30))
@@ -240,12 +258,19 @@ final class DictationTestUITests: XCTestCase {
         let availability = app.staticTexts["spike.availability"]
         XCTAssertTrue(availability.waitForExistence(timeout: 5))
         XCTAssertTrue(availability.label.contains("available"))
+        XCTAssertTrue(app.descendants(matching: .any)["spike.usePrevious"].firstMatch.exists)
         app.buttons["spike.run"].tap()
-        let summary = app.descendants(matching: .any)["spike.summary"].firstMatch
-        XCTAssertTrue(summary.waitForExistence(timeout: 10))
-        XCTAssertTrue(summary.label.contains("current"))
+        let summaryElement = app.descendants(matching: .any)["spike.summary"].firstMatch
+        XCTAssertTrue(summaryElement.waitForExistence(timeout: 10))
+        XCTAssertTrue(summaryElement.label.contains("current"))
+        XCTAssertTrue(summaryElement.label.contains("improved"))
         XCTAssertTrue(app.descendants(matching: .any)["spike.export"].firstMatch.exists)
-        attach(app, name: shot)
+        attach(app, name: summary)
+        let row = app.descendants(matching: .any)["spike.match.02.current.chiefComplaint"].firstMatch
+        reveal(row, in: app)
+        XCTAssertTrue(row.label.contains(overlongLabel))
+        XCTAssertTrue(app.staticTexts["Soll"].exists || app.staticTexts["Expected"].exists)
+        attach(app, name: overlong)
     }
 
     private func openSentenceOne(in app: XCUIApplication, listShot: String, recordShot: String) {
@@ -312,6 +337,22 @@ final class DictationTestUITests: XCTestCase {
         XCTAssertTrue(correction.waitForExistence(timeout: 5))
         correction.tap()
         correction.typeText("5")
+    }
+
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10))
+        let window = app.windows.firstMatch
+        let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82))
+        let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.18))
+        for _ in 0..<24 {
+            let frame = element.frame
+            let bounds = window.frame
+            if frame.height > 0, frame.minY >= bounds.minY + 80, frame.maxY <= bounds.maxY - 24 {
+                return
+            }
+            start.press(forDuration: 0.02, thenDragTo: end)
+        }
+        XCTAssertTrue(element.frame.height > 0)
     }
 
     private func waitUntilEnabled(_ element: XCUIElement) {

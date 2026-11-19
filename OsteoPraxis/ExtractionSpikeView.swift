@@ -91,6 +91,7 @@ struct ExtractionSpikeView: View {
                         .font(.subheadline.weight(.semibold))
                     labeled("testset.soll", expected?.text(for: field) ?? "")
                     labeled("testset.ist", row.outcome.fields.text(for: field) ?? "")
+                    labeled("spike.raw", row.raw.slot(for: field).value)
                     if let state = row.matchStates[field] {
                         Text(LocalizedStringKey(state.titleKey))
                             .font(.caption)
