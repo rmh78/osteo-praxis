@@ -165,6 +165,16 @@ struct DictationTestSetTests {
         #expect(text("Umzug", "   ") == .missing)
     }
 
+    @Test func overlongWhenTheExtractionAddsMoreThanTwoTokens() {
+        let sentence = DictationTestSet.sentence(id: "02")?.text
+        #expect(text("Wärme", "Linderung durch Wärme") == .match)
+        #expect(text("Leistenschmerz rechts", "Leistenschmerz rechts seit sechs Wochen") == .overlong)
+        #expect(text("dumpfe Kopfschmerzen", sentence) == .overlong)
+        #expect(text("links (Nacken)", "links") == .match)
+        #expect(pain(7, "7") == .match)
+        #expect(pain(7, "Leistenschmerz rechts seit sechs Wochen") == .mismatch)
+    }
+
     @Test func painComparesIntegers() {
         #expect(pain(7, "7") == .match)
         #expect(pain(7, "sieben") == .match)

@@ -27,16 +27,41 @@ enum ExtractionPrompt {
     Do not infer a fact the speaker did not say.
     """
 
+    static let fieldLines = """
+    chiefComplaint: the complaint in the speaker's words.
+    sinceWhen: time only.
+    trigger: the event only.
+    localisation: body region and side only.
+    painIntensity: the spoken score from 0 to 10.
+    character: quality words only, for example stechend, ziehend, dumpf.
+    aggravatingFactors: what makes it worse.
+    relievingFactors: what makes it better.
+    """
+
     static let fewShot = """
     Example:
     <transcript>
-    Testpatientin kommt mit stechenden Nackenschmerzen links seit fünf Tagen, Schmerz sieben von zehn.
+    Testperson schildert ein dumpfes Ziehen in der linken Wade nach dem Aufstehen heute Morgen, stärker beim Gehen, leichter im Sitzen.
     </transcript>
-    chiefComplaint: stechenden Nackenschmerzen
-    sinceWhen: seit fünf Tagen
-    localisation: links (Nacken)
-    painIntensity: 7
-    character: stechenden
+    chiefComplaint: dumpfes Ziehen
+    sinceWhen: heute Morgen
+    trigger: Aufstehen
+    localisation: linken Wade
+    character: dumpfes
+    aggravatingFactors: beim Gehen
+    relievingFactors: im Sitzen
+
+    Example:
+    <transcript>
+    Seit Montag brennt der rechte Unterarm nach langem Tippen, Nachtruhe mildert es, Stärke fünf von zehn.
+    </transcript>
+    chiefComplaint: brennt der rechte Unterarm
+    sinceWhen: Seit Montag
+    trigger: Tippen
+    localisation: rechte Unterarm
+    character: brennt
+    relievingFactors: Nachtruhe
+    painIntensity: 5
     """
 
     static func instructions(for variant: ExtractionVariant) -> String {
@@ -44,7 +69,7 @@ enum ExtractionPrompt {
         case .current:
             current
         case .improved:
-            current + "\n" + localeLine + "\n" + fewShot
+            current + "\n" + localeLine + "\n" + fieldLines + "\n" + fewShot
         }
     }
 }
@@ -63,18 +88,18 @@ enum ExtractionRequest {
 enum ExtractionSelection {
     static func dictationVariant(
         channel: DistributionChannel,
-        useImprovedPrompt: Bool
+        usePreviousPrompt: Bool
     ) -> ExtractionVariant {
-        if channel == .`internal` && useImprovedPrompt {
-            return .improved
+        if channel == .`internal` && usePreviousPrompt {
+            return .current
         }
-        return .current
+        return .improved
     }
 }
 
 @MainActor
 enum ExtractionChoice {
-    static var useImprovedPrompt = false
+    static var usePreviousPrompt = false
 }
 
 struct RawSlot: Equatable, Sendable {
@@ -170,52 +195,52 @@ enum SchemaMapping {
 
 @Generable
 struct OptionalAnamnesisGeneration {
-    @Guide(description: "Exact quote from the transcript for the chief complaint.")
+    @Guide(description: "Exact quote from the transcript for the complaint in the speaker's words.")
     var chiefComplaintQuote: String?
 
-    @Guide(description: "Chief complaint copied from the quote.")
+    @Guide(description: "The complaint in the speaker's words, copied from the quote.")
     var chiefComplaint: String?
 
-    @Guide(description: "Exact quote for when the complaint started.")
+    @Guide(description: "Exact quote for the time only.")
     var sinceWhenQuote: String?
 
-    @Guide(description: "When it started, copied from the quote.")
+    @Guide(description: "Time only, copied from the quote.")
     var sinceWhen: String?
 
-    @Guide(description: "Exact quote for the trigger.")
+    @Guide(description: "Exact quote for the event only.")
     var triggerQuote: String?
 
-    @Guide(description: "Trigger copied from the quote.")
+    @Guide(description: "The event only, copied from the quote.")
     var trigger: String?
 
-    @Guide(description: "Exact quote for where the complaint is.")
+    @Guide(description: "Exact quote for the body region and side only.")
     var localisationQuote: String?
 
-    @Guide(description: "Place copied from the quote.")
+    @Guide(description: "Body region and side only, copied from the quote.")
     var localisation: String?
 
-    @Guide(description: "Exact quote that states the pain score.")
+    @Guide(description: "Exact quote for the spoken score from 0 to 10.")
     var painIntensityQuote: String?
 
-    @Guide(description: "Pain intensity from 0 to 10.")
+    @Guide(description: "The spoken score from 0 to 10.")
     var painIntensity: Int?
 
-    @Guide(description: "Exact quote for how the complaint feels.")
+    @Guide(description: "Exact quote for quality words only, for example stechend, ziehend, dumpf.")
     var characterQuote: String?
 
-    @Guide(description: "Character copied from the quote.")
+    @Guide(description: "Quality words only, for example stechend, ziehend, dumpf, copied from the quote.")
     var character: String?
 
     @Guide(description: "Exact quote for what makes it worse.")
     var aggravatingFactorsQuote: String?
 
-    @Guide(description: "Aggravating factors copied from the quote.")
+    @Guide(description: "What makes it worse, copied from the quote.")
     var aggravatingFactors: String?
 
     @Guide(description: "Exact quote for what makes it better.")
     var relievingFactorsQuote: String?
 
-    @Guide(description: "Relieving factors copied from the quote.")
+    @Guide(description: "What makes it better, copied from the quote.")
     var relievingFactors: String?
 }
 
@@ -446,7 +471,12 @@ struct FixtureSpikeModel: AnamnesisModelClient {
     func readiness(for locale: Locale) -> ModelReadiness { .available }
 
     func complete(transcript: String, locale: Locale, variant: ExtractionVariant) async throws -> RawAnamnesis {
-        RawAnamnesis(
+        if transcript == DictationTestSet.sentence(id: "02")?.text {
+            return RawAnamnesis(
+                chiefComplaint: RawSlot(value: transcript, quote: transcript)
+            )
+        }
+        return RawAnamnesis(
             chiefComplaint: RawSlot(
                 value: "stechenden Nackenschmerzen",
                 quote: "stechenden Nackenschmerzen"
