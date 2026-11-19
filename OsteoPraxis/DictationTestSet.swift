@@ -111,8 +111,8 @@ enum FieldMatcher {
             }
             return .match
         }
-        let expectedTokens = TranscriptText.canonicalTokens(expectedText, locale: locale)
-        let extractedTokens = TranscriptText.canonicalTokens(extractedText, locale: locale)
+        let expectedTokens = foldedTokens(expectedText, locale: locale)
+        let extractedTokens = foldedTokens(extractedText, locale: locale)
         if TranscriptText.containsSequence(expectedTokens, in: extractedTokens) {
             if extractedTokens.count <= expectedTokens.count + extraTokenAllowance {
                 return .match
@@ -123,6 +123,10 @@ enum FieldMatcher {
             return .match
         }
         return .mismatch
+    }
+
+    private static func foldedTokens(_ text: String, locale: Locale) -> [String] {
+        TranscriptText.canonicalTokens(text, locale: locale).map(GermanInflection.stem)
     }
 
     private static func trimmed(_ value: String?) -> String {

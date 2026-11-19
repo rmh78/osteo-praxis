@@ -47,6 +47,15 @@ struct DictationTests {
         #expect(fragment.fields.localisation == "Schläfenkopf")
         #expect(fragment.droppedCount == 0)
 
+        let temple = SpanGuard.apply(
+            transcript: "pochende Schläfenkopfschmerzen",
+            quoted: QuotedAnamnesis(
+                localisation: QuotedValue(value: "Schläfe", quote: "Schläfe")
+            )
+        )
+        #expect(temple.fields.localisation == "Schläfe")
+        #expect(temple.droppedCount == 0)
+
         let reversed = SpanGuard.apply(
             transcript: "Schläfenkopf",
             quoted: QuotedAnamnesis(
