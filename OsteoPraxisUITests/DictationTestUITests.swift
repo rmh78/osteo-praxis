@@ -264,8 +264,13 @@ final class DictationTestUITests: XCTestCase {
         XCTAssertTrue(summaryElement.waitForExistence(timeout: 10))
         XCTAssertTrue(summaryElement.label.contains("current"))
         XCTAssertTrue(summaryElement.label.contains("improved"))
+        XCTAssertTrue(summaryElement.label.contains(language == "de" ? "Bestanden" : "Passed"))
         XCTAssertTrue(app.descendants(matching: .any)["spike.export"].firstMatch.exists)
         attach(app, name: summary)
+        let character = app.descendants(matching: .any)["spike.match.01.improved.character"].firstMatch
+        reveal(character, in: app)
+        XCTAssertTrue(character.label.contains(language == "de" ? "Treffer" : "Match"))
+        attach(app, name: language == "de" ? "spike-character-de" : "spike-character-en")
         let row = app.descendants(matching: .any)["spike.match.02.current.chiefComplaint"].firstMatch
         reveal(row, in: app)
         XCTAssertTrue(row.label.contains(overlongLabel))
