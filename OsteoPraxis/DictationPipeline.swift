@@ -190,7 +190,7 @@ enum DictationComposition {
             extractor: OnDeviceExtractor(variant: {
                 ExtractionSelection.dictationVariant(
                     channel: gate.channel,
-                    useImprovedPrompt: ExtractionChoice.useImprovedPrompt
+                    usePreviousPrompt: ExtractionChoice.usePreviousPrompt
                 )
             }),
             microphone: SystemMicrophoneAccess(),

@@ -15,11 +15,11 @@ struct ExtractionSpikeView: View {
                 Text(verbatim: readiness.spikeLabel)
                     .font(.headline)
                     .accessibilityIdentifier("spike.availability")
-                Toggle("spike.useImproved", isOn: Binding(
-                    get: { ExtractionChoice.useImprovedPrompt },
-                    set: { ExtractionChoice.useImprovedPrompt = $0 }
+                Toggle("spike.usePrevious", isOn: Binding(
+                    get: { ExtractionChoice.usePreviousPrompt },
+                    set: { ExtractionChoice.usePreviousPrompt = $0 }
                 ))
-                .accessibilityIdentifier("spike.useImproved")
+                .accessibilityIdentifier("spike.usePrevious")
                 Button("spike.run") {
                     Task { await run() }
                 }
@@ -84,15 +84,19 @@ struct ExtractionSpikeView: View {
             Text(verbatim: "\(row.readiness) \(TrialCSV.seconds(row.latency))s")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            let expected = DictationTestSet.sentence(id: row.sentenceID)?.expected
             ForEach(AnamnesisField.allCases) { field in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(LocalizedStringKey(field.titleKey))
                         .font(.subheadline.weight(.semibold))
-                    labeled("spike.raw", row.raw.slot(for: field).value)
-                    labeled("spike.guarded", row.outcome.fields.text(for: field) ?? "")
+                    labeled("testset.soll", expected?.text(for: field) ?? "")
+                    labeled("testset.ist", row.outcome.fields.text(for: field) ?? "")
                     if let state = row.matchStates[field] {
                         Text(LocalizedStringKey(state.titleKey))
                             .font(.caption)
+                            .accessibilityIdentifier(
+                                "spike.match.\(row.sentenceID).\(row.variant.rawValue).\(field.rawValue)"
+                            )
                     }
                 }
             }

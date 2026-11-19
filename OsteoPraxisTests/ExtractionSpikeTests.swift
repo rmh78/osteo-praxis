@@ -10,8 +10,15 @@ struct ExtractionSpikeTests {
         #expect(!current.contains(ExtractionPrompt.localeLine))
         #expect(!current.contains("stechenden Nackenschmerzen"))
         #expect(improved.contains(ExtractionPrompt.localeLine))
-        #expect(improved.contains("stechenden Nackenschmerzen"))
-        #expect(improved.contains("seit fünf Tagen"))
+        #expect(improved.contains("time only"))
+        #expect(improved.contains("the event only"))
+        #expect(improved.contains("body region and side only"))
+        #expect(improved.contains("stechend, ziehend, dumpf"))
+        #expect(!improved.contains("stechenden Nackenschmerzen"))
+        for sentence in DictationTestSet.sentences {
+            #expect(!improved.contains(sentence.text))
+            #expect(!current.contains(sentence.text))
+        }
     }
 
     @Test func improvedSamplingIsGreedyAndCurrentStaysUnset() {
@@ -23,11 +30,15 @@ struct ExtractionSpikeTests {
         #expect(improved.temperature == 0)
     }
 
-    @Test func defaultDictationVariantIsCurrent() {
-        #expect(ExtractionSelection.dictationVariant(channel: .hidden, useImprovedPrompt: true) == .current)
-        #expect(ExtractionSelection.dictationVariant(channel: .`internal`, useImprovedPrompt: true) == .improved)
-        #expect(ExtractionSelection.dictationVariant(channel: .`internal`, useImprovedPrompt: false) == .current)
-        #expect(ExtractionSelection.dictationVariant(channel: .hidden, useImprovedPrompt: false) == .current)
+    @Test func defaultDictationVariantIsImproved() {
+        #expect(ExtractionSelection.dictationVariant(channel: .hidden, usePreviousPrompt: true) == .improved)
+        #expect(ExtractionSelection.dictationVariant(channel: .hidden, usePreviousPrompt: false) == .improved)
+        #expect(ExtractionSelection.dictationVariant(channel: .`internal`, usePreviousPrompt: false) == .improved)
+        #expect(ExtractionSelection.dictationVariant(channel: .`internal`, usePreviousPrompt: true) == .current)
+    }
+
+    @Test @MainActor func extractorDefaultsToImproved() {
+        #expect(OnDeviceExtractor().variant() == .improved)
     }
 
     @Test func requiredSchemaKeepsEmptyAsBlankAndDropsSentinelPain() {
@@ -105,6 +116,13 @@ struct ExtractionSpikeTests {
         let csv = SpikeCSV.render(SpikeReport(rows: rows, summaries: summaries))
         #expect(csv.contains("summary,current,1,10,1"))
         #expect(csv.contains("summary,improved,2,10,2"))
+    }
+
+    @Test func summaryIgnoresOverlong() {
+        let rows = [sampleRow("02", .current, chief: .overlong, dropped: 0)]
+        let current = SpikeScore.summarize(rows).first { $0.variant == .current }
+        #expect(current?.matches == 0)
+        #expect(current?.expectedNonEmpty == 6)
     }
 
     @Test func unavailableModelSkipsTheCallAndStillReports() async {

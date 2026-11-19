@@ -52,7 +52,7 @@ enum ExtractionFailure: Error, Equatable, Sendable {
 
 struct OnDeviceExtractor: AnamnesisExtracting {
     var model: any AnamnesisModelClient = SystemAnamnesisModel()
-    var variant: @MainActor () -> ExtractionVariant = { .current }
+    var variant: @MainActor () -> ExtractionVariant = { .improved }
 
     func readiness(for locale: Locale) -> ModelReadiness {
         model.readiness(for: locale)
