@@ -36,6 +36,7 @@ enum FieldMatchState: String, Codable, CaseIterable, Sendable {
     case expectedEmptyOK = "expected-empty-ok"
     case missing = "missing"
     case unexpectedValue = "unexpected-value"
+    case overlong = "overlong"
 
     var titleKey: String {
         switch self {
@@ -44,11 +45,14 @@ enum FieldMatchState: String, Codable, CaseIterable, Sendable {
         case .expectedEmptyOK: "match.expectedEmptyOK"
         case .missing: "match.missing"
         case .unexpectedValue: "match.unexpectedValue"
+        case .overlong: "match.overlong"
         }
     }
 }
 
 enum FieldMatcher {
+    static let extraTokenAllowance = 2
+
     static func compare(
         expected: ExpectedAnamnesis,
         extracted: ExtractedAnamnesis,
@@ -109,8 +113,13 @@ enum FieldMatcher {
         }
         let expectedTokens = TranscriptText.canonicalTokens(expectedText, locale: locale)
         let extractedTokens = TranscriptText.canonicalTokens(extractedText, locale: locale)
-        if TranscriptText.containsSequence(expectedTokens, in: extractedTokens)
-            || TranscriptText.containsSequence(extractedTokens, in: expectedTokens) {
+        if TranscriptText.containsSequence(expectedTokens, in: extractedTokens) {
+            if extractedTokens.count <= expectedTokens.count + extraTokenAllowance {
+                return .match
+            }
+            return .overlong
+        }
+        if TranscriptText.containsSequence(extractedTokens, in: expectedTokens) {
             return .match
         }
         return .mismatch
