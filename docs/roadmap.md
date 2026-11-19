@@ -30,6 +30,7 @@ The target device is an iPad Air 11-inch (M3). The M4 simulator is the CI stand-
 | C02e | `dictation-test-set` | 12-sentence Soll/Ist acceptance. |
 | C02f | `extraction-spike` | DEBUG runner for the 12 sentences through variants A and B. Raw output before SpanGuard, guarded value, C02e match, availability, latency, and a summary. Variant B is a DEBUG toggle. |
 | C02g | `testflight-test-tools` | The test-set screen, the extraction spike, and the variant B toggle follow one DistributionChannel. TestFlight sandbox and Xcode are internal. App Store production and a failed AppTransaction stay hidden. |
+| C02h | `extraction-tuning` | Variant B is the dictation prompt. The internal spike can still select the previous prompt A. SpanGuard folds one German ending and a compound prefix of at least 5 characters. The matcher adds `overlong` when the Ist is more than two tokens longer than the Soll. |
 | C03 | `patient-model` | Patient model and list. S1–S4; diacritic search test; consent gate test; 2 000-patient scroll perf test. |
 | C04 | `calendar-local` | S5 day/week, create/move/cancel, overlap warning, kind default; no EventKit. |
 | C05 | `case-flow-shell` | S6 + S7 4-step stepper with school-point mapping as data, origin markers, exam-mode timer (default off), "Create appointment now" ≤ 2 taps (UI test), episodes, autosave ≤ 1 s, audit trail after done. |
