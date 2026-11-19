@@ -389,6 +389,7 @@ final class DictationTestUITests: XCTestCase {
         if unlocked {
             arguments.append("-uiTestUnlocked")
         }
+        arguments.append("-uiTestDictationRoot")
         arguments.append(contentsOf: extra)
         app.launchArguments = arguments
         XCUIDevice.shared.orientation = .portrait

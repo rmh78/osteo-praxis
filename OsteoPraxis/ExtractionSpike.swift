@@ -188,7 +188,7 @@ enum SchemaMapping {
 
     private static func pain(_ slot: RawSlot) -> QuotedPain? {
         let trimmed = slot.value.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let score = Int(trimmed), (0...10).contains(score) else { return nil }
+        guard let score = Int(trimmed), score != -1 else { return nil }
         return QuotedPain(score: score, quote: slot.quote.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 }

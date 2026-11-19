@@ -19,3 +19,10 @@ Notation (FRS, NSR, HVT, SSB, Barré) SHALL be identical in both languages.
 #### Scenario: EN UI
 - **WHEN** the UI language is English
 - **THEN** "C4 FRS re" SHALL be shown as "C4 FRS right" (side translated, pattern not)
+
+### Requirement: Dictation test strings
+Every dictation-test string, including model availability and store-open failure, SHALL have German and English text in the string catalog.
+
+#### Scenario: Catalog check
+- **WHEN** the string catalog check runs
+- **THEN** each dictation-test key has a translated German value and a translated English value
