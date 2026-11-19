@@ -65,6 +65,10 @@ targets:
     platform: iOS
     sources:
       - path: OsteoPraxisTests
+        excludes:
+          - Fixtures/**
+      - path: OsteoPraxisTests/Fixtures
+        buildPhase: resources
     configFiles:
       Debug: Signing.xcconfig
       Release: Signing.xcconfig
