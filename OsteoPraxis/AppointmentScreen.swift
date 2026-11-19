@@ -1,11 +1,15 @@
 import SwiftData
 import SwiftUI
+import UIKit
 
 struct AppointmentScreen: View {
     @Bindable var appointment: Appointment
+    @Bindable var dictation: AppointmentDictation
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
     @State private var step: AppointmentStep = .anamnesis
     @State private var hypothesisMissing = false
+    @State private var confirmDelete = false
 
     var body: some View {
         Form {
@@ -44,6 +48,24 @@ struct AppointmentScreen: View {
                 Button("appointment.complete") { complete() }
                     .accessibilityIdentifier("appointment.complete")
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("appointment.delete", role: .destructive) { confirmDelete = true }
+                    .accessibilityIdentifier("appointment.delete")
+            }
+        }
+        .alert("appointment.delete.confirm", isPresented: $confirmDelete) {
+            Button("appointment.delete.confirm.action", role: .destructive) {
+                deleteAppointment()
+            }
+            .accessibilityIdentifier("appointment.delete.confirm.action")
+            Button("patient.cancel", role: .cancel) {}
+        } message: {
+            Text("appointment.delete.confirm")
+                .accessibilityIdentifier("appointment.delete.confirm")
+        }
+        .task {
+            dictation.target = appointment
+            await dictation.refresh()
         }
         .onChange(of: appointment.hypothesis) { _, newValue in
             let next = AppointmentCompletion.statusAfterHypothesisEdit(hypothesis: newValue, status: appointment.status)
@@ -104,10 +126,11 @@ struct AppointmentScreen: View {
                 .font(.headline)
                 .accessibilityIdentifier("appointment.phase.anamnesis")
         }
+        dictationControls
+        transcripts
         if appointment.isFollowUp {
             Section {
-                TextField("appointment.updateSinceLast", text: $appointment.updateSinceLast, axis: .vertical)
-                    .accessibilityIdentifier("appointment.updateSinceLast")
+                updateField
             }
             Section {
                 Text("appointment.prior")
@@ -131,25 +154,128 @@ struct AppointmentScreen: View {
             }
         }
         Section {
-            field("field.chiefComplaint", text: $appointment.chiefComplaint, id: "appointment.field.chiefComplaint")
-            field("field.sinceWhen", text: $appointment.sinceWhen, id: "appointment.field.sinceWhen")
-            field("field.trigger", text: $appointment.trigger, id: "appointment.field.trigger")
-            field("field.localisation", text: $appointment.localisation, id: "appointment.field.localisation")
-            VStack(alignment: .leading, spacing: 4) {
-                TextField("field.painIntensity", text: $appointment.painText)
-                    .accessibilityIdentifier("appointment.field.painIntensity")
-                if case .needsCorrection = PainEntry(text: appointment.painText) {
-                    Text("appointment.painNeedsCorrection")
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                        .accessibilityIdentifier("appointment.painNeedsCorrection")
-                }
+            anamnesisField(.chiefComplaint, title: "field.chiefComplaint", text: $appointment.chiefComplaint, axis: false)
+            anamnesisField(.sinceWhen, title: "field.sinceWhen", text: $appointment.sinceWhen)
+            anamnesisField(.trigger, title: "field.trigger", text: $appointment.trigger)
+            anamnesisField(.localisation, title: "field.localisation", text: $appointment.localisation)
+            anamnesisField(.painIntensity, title: "field.painIntensity", text: $appointment.painText, axis: false)
+            if case .needsCorrection = PainEntry(text: appointment.painText) {
+                Text("appointment.painNeedsCorrection")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .accessibilityIdentifier("appointment.painNeedsCorrection")
             }
-            field("field.character", text: $appointment.character, id: "appointment.field.character")
-            field("field.aggravatingFactors", text: $appointment.aggravatingFactors, id: "appointment.field.aggravatingFactors")
-            field("field.relievingFactors", text: $appointment.relievingFactors, id: "appointment.field.relievingFactors")
+            anamnesisField(.character, title: "field.character", text: $appointment.character)
+            anamnesisField(.aggravatingFactors, title: "field.aggravatingFactors", text: $appointment.aggravatingFactors)
+            anamnesisField(.relievingFactors, title: "field.relievingFactors", text: $appointment.relievingFactors)
             TextField("appointment.anamnesisNote", text: $appointment.anamnesisNote, axis: .vertical)
                 .accessibilityIdentifier("appointment.anamnesisNote")
+        }
+    }
+
+    @ViewBuilder
+    private var dictationControls: some View {
+        Section {
+            if !dictation.status.canExtract {
+                Text("appointment.modelUnavailable")
+                    .accessibilityIdentifier("appointment.modelUnavailable")
+            }
+            ForEach(PipelineMessages.keys(for: dictation.status), id: \.self) { key in
+                Text(LocalizedStringKey(key))
+                    .accessibilityIdentifier(key)
+            }
+            switch dictation.phase {
+            case .preparing, .recording:
+                if case .recording = dictation.phase {
+                    Text("appointment.recording")
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("appointment.dictation.recording")
+                }
+                Button {
+                    dictation.stop()
+                } label: {
+                    Label("dictation.stop", systemImage: "stop.fill")
+                }
+                .disabled(isPreparing)
+                .accessibilityIdentifier("appointment.dictate.stop")
+            case .transcribing, .extracting:
+                ProgressView("dictation.working")
+            case .failed(let failure):
+                Text(LocalizedStringKey(failure.messageKey))
+                    .accessibilityIdentifier(
+                        failure == .microphoneDenied ? "appointment.microphoneDenied" : failure.messageKey
+                    )
+                if failure == .microphoneDenied {
+                    Button("failure.openSettings") {
+                        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+                        UIApplication.shared.open(url)
+                    }
+                    .accessibilityIdentifier("appointment.openSettings")
+                }
+                Button("failure.dismiss") {
+                    dictation.dismissFailure()
+                }
+            case .idle:
+                if dictation.status.canRecord {
+                    Button {
+                        Task { await dictation.start() }
+                    } label: {
+                        Label("dictation.record", systemImage: "mic.fill")
+                    }
+                    .accessibilityIdentifier("appointment.dictate")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var transcripts: some View {
+        let lines = note.transcripts.filter { !$0.isEmpty }
+        if !lines.isEmpty {
+            Section("appointment.transcripts") {
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    Text(verbatim: line)
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("appointment.transcript")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var updateField: some View {
+        TextField("appointment.updateSinceLast", text: $appointment.updateSinceLast, axis: .vertical)
+            .onChange(of: appointment.updateSinceLast) { oldValue, newValue in
+                commitUpdateEdit(from: oldValue, to: newValue)
+            }
+            .accessibilityIdentifier("appointment.updateSinceLast")
+        if note.updateDictated {
+            HStack {
+                Text("appointment.dictated")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("appointment.dictated.updateSinceLast")
+                Spacer()
+                Button("appointment.confirm") {
+                    write(AppointmentAnamnesis.confirmUpdate(note: note))
+                }
+                .accessibilityIdentifier("appointment.confirm.updateSinceLast")
+            }
+        }
+        if let offer = note.updateOffer {
+            Text(verbatim: offer)
+                .font(.callout)
+                .accessibilityIdentifier("appointment.offer.updateSinceLast")
+            HStack {
+                Button("appointment.offer.accept") {
+                    write(AppointmentAnamnesis.acceptUpdate(note: note))
+                }
+                .accessibilityIdentifier("appointment.offer.accept.updateSinceLast")
+                Button("appointment.offer.dismiss") {
+                    write(AppointmentAnamnesis.dismissUpdate(note: note))
+                }
+                .accessibilityIdentifier("appointment.offer.dismiss.updateSinceLast")
+            }
         }
     }
 
@@ -215,9 +341,94 @@ struct AppointmentScreen: View {
         )
     }
 
-    private func field(_ title: LocalizedStringKey, text: Binding<String>, id: String) -> some View {
-        TextField(title, text: text, axis: .vertical)
-            .accessibilityIdentifier(id)
+    private var isPreparing: Bool {
+        if case .preparing = dictation.phase { return true }
+        return false
+    }
+
+    private var note: AppointmentNote {
+        AppointmentNote.load(from: appointment)
+    }
+
+    @ViewBuilder
+    private func anamnesisField(
+        _ field: AnamnesisField,
+        title: LocalizedStringKey,
+        text: Binding<String>,
+        axis: Bool = true
+    ) -> some View {
+        Group {
+            if axis {
+                TextField(title, text: text, axis: .vertical)
+                    .onChange(of: appointment[field]) { oldValue, newValue in
+                        commitEdit(field, from: oldValue, to: newValue)
+                    }
+                    .accessibilityIdentifier("appointment.field.\(field.rawValue)")
+            } else {
+                TextField(title, text: text)
+                    .onChange(of: appointment[field]) { oldValue, newValue in
+                        commitEdit(field, from: oldValue, to: newValue)
+                    }
+                    .accessibilityIdentifier("appointment.field.\(field.rawValue)")
+            }
+            if note.dictated.contains(field) {
+                HStack {
+                    Text("appointment.dictated")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("appointment.dictated.\(field.rawValue)")
+                    Spacer()
+                    Button("appointment.confirm") {
+                        write(AppointmentAnamnesis.confirm(field: field, note: note))
+                    }
+                    .accessibilityIdentifier("appointment.confirm.\(field.rawValue)")
+                }
+            }
+            if let offer = note.offers[field] {
+                Text(verbatim: offer)
+                    .font(.callout)
+                    .accessibilityIdentifier("appointment.offer.\(field.rawValue)")
+                HStack {
+                    Button("appointment.offer.accept") {
+                        write(AppointmentAnamnesis.accept(field: field, note: note))
+                    }
+                    .accessibilityIdentifier("appointment.offer.accept.\(field.rawValue)")
+                    Button("appointment.offer.dismiss") {
+                        write(AppointmentAnamnesis.dismiss(field: field, note: note))
+                    }
+                    .accessibilityIdentifier("appointment.offer.dismiss.\(field.rawValue)")
+                }
+            }
+        }
+    }
+
+    private func commitEdit(_ field: AnamnesisField, from oldValue: String, to newValue: String) {
+        let current = AppointmentNote.load(from: appointment)
+        if oldValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           current.dictated.contains(field) {
+            return
+        }
+        guard current.dictated.contains(field) || current.offers[field] != nil else { return }
+        write(AppointmentAnamnesis.edit(field: field, to: newValue, note: current))
+    }
+
+    private func commitUpdateEdit(from oldValue: String, to newValue: String) {
+        let current = AppointmentNote.load(from: appointment)
+        if oldValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, current.updateDictated {
+            return
+        }
+        guard current.updateDictated || current.updateOffer != nil else { return }
+        write(AppointmentAnamnesis.editUpdate(to: newValue, note: current))
+    }
+
+    private func write(_ next: AppointmentNote) {
+        next.persist(to: appointment)
+    }
+
+    private func deleteAppointment() {
+        modelContext.delete(appointment)
+        try? modelContext.save()
+        dismiss()
     }
 
     private func complete() {
