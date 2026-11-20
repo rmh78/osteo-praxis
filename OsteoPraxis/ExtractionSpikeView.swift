@@ -69,8 +69,14 @@ struct ExtractionSpikeView: View {
             Text("spike.summary")
                 .font(.headline)
             ForEach(report.summaries) { item in
-                Text(verbatim: "\(item.variant.rawValue) \(item.passes)/\(item.fields) dropped \(item.dropped)")
-                    .font(.body)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(LocalizedStringKey(item.cohort.titleKey))
+                    Text(verbatim: "\(item.variant.rawValue) \(item.passes)/\(item.fields)")
+                    Text("spike.dropped")
+                    Text(verbatim: String(item.dropped))
+                }
+                .font(.body)
+                .accessibilityIdentifier("spike.summary.\(item.cohort.rawValue).\(item.variant.rawValue)")
             }
         }
         .accessibilityElement(children: .combine)

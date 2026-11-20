@@ -183,8 +183,13 @@ struct DictationTestView: View {
                     session.selectTestSentence(sentence.id)
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: sentence.id)
-                            .font(.headline)
+                        HStack(spacing: 8) {
+                            Text(verbatim: sentence.id)
+                                .font(.headline)
+                            Text(LocalizedStringKey(sentence.cohort.titleKey))
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
                         Text(verbatim: sentence.text)
                             .font(.body)
                             .multilineTextAlignment(.leading)

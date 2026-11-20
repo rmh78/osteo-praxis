@@ -6,8 +6,13 @@ import Testing
 struct DictationTestSetTests {
     private let locale = Locale(identifier: "de-DE")
 
-    @Test func resourceHasTwelveSentencesAndEightSlots() {
-        #expect(DictationTestSet.sentences.map(\.id) == (1...12).map { String(format: "%02d", $0) })
+    @Test func resourceHasBaselineAndPracticeSentences() {
+        let ids = (1...20).map { String(format: "%02d", $0) }
+        #expect(DictationTestSet.sentences.map(\.id) == ids)
+        #expect(DictationTestSet.sentences.filter { $0.cohort == .baseline }.map(\.id) == Array(ids.prefix(12)))
+        #expect(DictationTestSet.sentences.filter { $0.cohort == .practice }.map(\.id) == Array(ids.suffix(8)))
+        #expect(DictationTestSet.nonEmptyFieldCount(.baseline) == 70)
+        #expect(DictationTestSet.nonEmptyFieldCount(.practice) == 55)
         #expect(AnamnesisField.allCases.count == 8)
         for sentence in DictationTestSet.sentences {
             #expect(!sentence.text.isEmpty)
@@ -28,7 +33,7 @@ struct DictationTestSetTests {
             chiefComplaint: "stechenden Nackenschmerzen",
             sinceWhen: "seit fünf Tagen",
             localisation: "links (Nacken)",
-            painIntensity: 7,
+            painIntensity: .score(7),
             character: "stechenden"
         )
         expect(
@@ -48,7 +53,7 @@ struct DictationTestSetTests {
             sinceWhen: "vor drei Wochen",
             trigger: "Sturz beim Skifahren",
             localisation: "Schulter rechts",
-            painIntensity: 5
+            painIntensity: .score(5)
         )
         expect(
             "04",
@@ -67,7 +72,7 @@ struct DictationTestSetTests {
             chiefComplaint: "Kiefergelenk links knackt und schmerzt",
             sinceWhen: "seit etwa drei Monaten",
             localisation: "Kiefergelenk links",
-            painIntensity: 4,
+            painIntensity: .score(4),
             aggravatingFactors: "beim Kauen"
         )
         expect(
@@ -85,7 +90,7 @@ struct DictationTestSetTests {
             chiefComplaint: "Leistenschmerz rechts",
             sinceWhen: "seit sechs Wochen",
             localisation: "Leiste rechts",
-            painIntensity: 6,
+            painIntensity: .score(6),
             relievingFactors: "im Liegen"
         )
         expect(
@@ -104,7 +109,7 @@ struct DictationTestSetTests {
             chiefComplaint: "akuter Hexenschuss",
             sinceWhen: "Seit gestern",
             trigger: "Anheben einer Getränkekiste",
-            painIntensity: 8,
+            painIntensity: .score(8),
             character: "stechend",
             relievingFactors: "Seitenlage"
         )
@@ -125,7 +130,7 @@ struct DictationTestSetTests {
             sinceWhen: "vor zehn Tagen",
             trigger: "Laufwettkampf",
             localisation: "links medial (Knie)",
-            painIntensity: 3,
+            painIntensity: .score(3),
             aggravatingFactors: "beim Bergablaufen",
             relievingFactors: "Kühlen"
         )
@@ -136,7 +141,7 @@ struct DictationTestSetTests {
             sinceWhen: "seit einer Woche",
             trigger: "Stress im Büro",
             localisation: "Schläfen",
-            painIntensity: 6,
+            painIntensity: .score(6),
             character: "pochende",
             relievingFactors: "Dunkelheit"
         )
@@ -182,24 +187,91 @@ struct DictationTestSetTests {
         #expect(text("Leistenschmerz rechts", "Leistenschmerz rechts seit sechs Wochen") == .overlong)
         #expect(text("dumpfe Kopfschmerzen", sentence) == .overlong)
         #expect(text("links (Nacken)", "links") == .match)
-        #expect(pain(7, "7") == .match)
-        #expect(pain(7, "Leistenschmerz rechts seit sechs Wochen") == .mismatch)
+        #expect(pain(.score(7), "7") == .match)
+        #expect(pain(.score(7), "Leistenschmerz rechts seit sechs Wochen") == .mismatch)
     }
 
     @Test func painComparesIntegers() {
-        #expect(pain(7, "7") == .match)
-        #expect(pain(7, "sieben") == .match)
-        #expect(pain(7, "8") == .mismatch)
-        #expect(pain(7, "sieben von zehn") == .mismatch)
-        #expect(pain(7, nil) == .missing)
+        #expect(pain(.score(7), "7") == .match)
+        #expect(pain(.score(7), "sieben") == .match)
+        #expect(pain(.score(7), "8") == .mismatch)
+        #expect(pain(.score(7), "sieben von zehn") == .mismatch)
+        #expect(pain(.score(7), nil) == .missing)
         #expect(pain(nil, "4") == .unexpectedValue)
         #expect(pain(nil, nil) == .expectedEmptyOK)
+    }
+
+    @Test func practiceCasesParseTheSpokenPhenomena() throws {
+        let fillers = try #require(DictationTestSet.sentence(id: "13"))
+        #expect(fillers.text.contains("ähm"))
+        #expect(fillers.text.contains("also"))
+        for field in AnamnesisField.allCases {
+            let value = fillers.expected.text(for: field) ?? ""
+            #expect(!value.contains("ähm"))
+            #expect(!value.contains("also"))
+        }
+        #expect(fillers.expected.painIntensity == .score(5))
+
+        let correction = try #require(DictationTestSet.sentence(id: "14"))
+        #expect(correction.expected.sinceWhen == "drei Wochen")
+        #expect(correction.expected.sinceWhen?.contains("zwei") == false)
+        #expect(state(.sinceWhen, correction.expected, "seit zwei Wochen") == .mismatch)
+        #expect(state(.sinceWhen, correction.expected, "drei Wochen") == .match)
+
+        let several = try #require(DictationTestSet.sentence(id: "15"))
+        #expect(several.expected.chiefComplaint == "Schmerzen im rechten Ellenbogen")
+        for field in AnamnesisField.allCases {
+            let value = several.expected.text(for: field) ?? ""
+            #expect(!value.contains("Knöchel"))
+            #expect(!value.contains("Winter"))
+        }
+        #expect(state(.chiefComplaint, several.expected, "linker Knöchel") == .mismatch)
+
+        let negation = try #require(DictationTestSet.sentence(id: "16"))
+        #expect(negation.expected.trigger == nil)
+        #expect(negation.text.contains("kein Auslöser bekannt"))
+        #expect(state(.trigger, negation.expected, "kein Auslöser bekannt") == .unexpectedValue)
+        #expect(state(.trigger, negation.expected, nil) == .expectedEmptyOK)
+
+        let region = try #require(DictationTestSet.sentence(id: "17"))
+        #expect(region.expected.localisation == "rechte Lendenregion")
+        #expect(state(.localisation, region.expected, "rechten Lendenregion") == .match)
+        #expect(state(.localisation, region.expected, "in der rechten Lendenregion") == .match)
+
+        let words = try #require(DictationTestSet.sentence(id: "18"))
+        #expect(words.expected.sinceWhen == "seit gestern Abend")
+        #expect(words.text.contains("sieben"))
+        #expect(words.text.contains(where: \.isNumber) == false)
+        #expect(ExpectedPain.parse("sieben", locale: locale) == .score(7))
+        #expect(words.expected.painIntensity == .score(7))
+        #expect(pain(.score(7), "sieben") == .match)
+
+        let range = try #require(DictationTestSet.sentence(id: "19"))
+        #expect(ExpectedPain.parse("so fünf bis sechs", locale: locale) == .range(low: 5, high: 6))
+        #expect(range.expected.painIntensity == .range(low: 5, high: 6))
+        #expect(pain(.range(low: 5, high: 6), "5") == .match)
+        #expect(pain(.range(low: 5, high: 6), "sechs") == .match)
+        #expect(pain(.range(low: 5, high: 6), "so fünf bis sechs") == .match)
+        #expect(pain(.range(low: 5, high: 6), "7") == .mismatch)
+        #expect(pain(.range(low: 5, high: 6), "vier bis acht") == .mismatch)
+
+        let easter = try #require(DictationTestSet.sentence(id: "20"))
+        #expect(easter.expected.sinceWhen == "seit Ostern")
+        #expect(state(.sinceWhen, easter.expected, "seit Ostern") == .match)
     }
 
     @Test func csvPlacesSentenceIdAndMatchColumns() {
         #expect(TrialCSV.header.contains("extractionDetail,testSentenceID,chiefComplaintExtracted"))
         #expect(TrialCSV.header.contains("chiefComplaintCorrection,chiefComplaintMatch,sinceWhenExtracted"))
         #expect(TrialCSV.header.hasSuffix("relievingFactorsCorrection,relievingFactorsMatch"))
+    }
+
+    private func state(
+        _ field: AnamnesisField,
+        _ expected: ExpectedAnamnesis,
+        _ actual: String?
+    ) -> FieldMatchState {
+        FieldMatcher.state(for: field, expected: expected, actual: actual, locale: locale)
     }
 
     private func text(_ expected: String?, _ actual: String?) -> FieldMatchState {
@@ -211,7 +283,7 @@ struct DictationTestSetTests {
         return result[.chiefComplaint, default: .mismatch]
     }
 
-    private func pain(_ expected: Int?, _ actual: String?) -> FieldMatchState {
+    private func pain(_ expected: ExpectedPain?, _ actual: String?) -> FieldMatchState {
         FieldMatcher.state(
             for: .painIntensity,
             expected: ExpectedAnamnesis(painIntensity: expected),
@@ -227,7 +299,7 @@ struct DictationTestSetTests {
         sinceWhen: String? = nil,
         trigger: String? = nil,
         localisation: String? = nil,
-        painIntensity: Int? = nil,
+        painIntensity: ExpectedPain? = nil,
         character: String? = nil,
         aggravatingFactors: String? = nil,
         relievingFactors: String? = nil
