@@ -102,14 +102,9 @@ struct PracticeRoot: View {
             PatientEditor(patient: route.patient)
         }
         .fullScreenCover(isPresented: $showDictation) {
-            DictationTestView(session: session, lock: lock, gate: gate)
-                .safeAreaInset(edge: .top) {
-                    Button("practice.closeDictation") { showDictation = false }
-                        .accessibilityIdentifier("practice.closeDictation")
-                        .padding(8)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .background(.bar)
-                }
+            DictationTestView(session: session, lock: lock, gate: gate) {
+                showDictation = false
+            }
         }
         .task {
             try? PracticeSeed.installIfRequested(in: modelContext)

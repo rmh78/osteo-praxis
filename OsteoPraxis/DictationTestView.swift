@@ -32,6 +32,7 @@ struct DictationTestView: View {
     @Bindable var session: DictationSession
     @Bindable var lock: AppLock
     var gate: DistributionGate
+    var onClose: (() -> Void)? = nil
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \DictationTrial.createdAt, order: .reverse) private var trials: [DictationTrial]
     @State private var showSpike = false
@@ -110,6 +111,14 @@ struct DictationTestView: View {
                 rating(draft)
             } else {
                 idleDetail
+            }
+        }
+        .toolbar {
+            if let onClose {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("practice.closeDictation", action: onClose)
+                        .accessibilityIdentifier("practice.closeDictation")
+                }
             }
         }
     }
