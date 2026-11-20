@@ -168,6 +168,7 @@ final class Patient {
     var contactNote: String = ""
     var createdAt: Date = Date(timeIntervalSince1970: 0)
     var updatedAt: Date = Date(timeIntervalSince1970: 0)
+    var archivedAt: Date? = nil
     @Relationship(deleteRule: .cascade, inverse: \Appointment.patient)
     var appointments: [Appointment] = []
 
@@ -209,6 +210,11 @@ final class Appointment {
     var treatmentNote: String = ""
     var changeAssessmentRaw: String = ""
     var changeNote: String = ""
+    var transcriptsJSON: String = "[]"
+    var dictatedFieldsJSON: String = "[]"
+    var offersJSON: String = "[]"
+    var updateSinceLastDictated: Bool = false
+    var updateOffer: String = ""
 
     init(startsAt: Date, status: AppointmentStatus, now: Date = Date()) {
         self.appointmentID = UUID()
@@ -226,6 +232,33 @@ final class Appointment {
     var changeAssessment: SessionChange? {
         get { SessionChange(rawValue: changeAssessmentRaw) }
         set { changeAssessmentRaw = newValue?.rawValue ?? "" }
+    }
+
+    subscript(field: AnamnesisField) -> String {
+        get {
+            switch field {
+            case .chiefComplaint: chiefComplaint
+            case .sinceWhen: sinceWhen
+            case .trigger: trigger
+            case .localisation: localisation
+            case .painIntensity: painText
+            case .character: character
+            case .aggravatingFactors: aggravatingFactors
+            case .relievingFactors: relievingFactors
+            }
+        }
+        set {
+            switch field {
+            case .chiefComplaint: chiefComplaint = newValue
+            case .sinceWhen: sinceWhen = newValue
+            case .trigger: trigger = newValue
+            case .localisation: localisation = newValue
+            case .painIntensity: painText = newValue
+            case .character: character = newValue
+            case .aggravatingFactors: aggravatingFactors = newValue
+            case .relievingFactors: relievingFactors = newValue
+            }
+        }
     }
 }
 
@@ -250,8 +283,27 @@ enum AppointmentFactory {
     }
 }
 
+enum PatientListFilter {
+    static func visible(patients: [Patient], query: String, showArchived: Bool) -> [Patient] {
+        patients
+            .filter { patient in
+                let archived = patient.archivedAt != nil
+                guard archived == showArchived else { return false }
+                return PatientSearch.matches(name: patient.name, query: query)
+            }
+            .sorted { PatientSearch.fold($0.name) < PatientSearch.fold($1.name) }
+    }
+}
+
+enum PatientDeletion {
+    static func appointmentCount(_ patient: Patient) -> Int {
+        patient.appointments.count
+    }
+}
+
 enum PracticeLaunch {
     static let dictationRootArgument = "-uiTestDictationRoot"
+    static let modelUnavailableArgument = "-uiTestModelUnavailable"
 
     static var showsDictationTest: Bool {
         #if DEBUG

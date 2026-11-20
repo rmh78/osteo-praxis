@@ -3,6 +3,7 @@ import SwiftUI
 
 struct PracticeRoot: View {
     @Bindable var session: DictationSession
+    @Bindable var dictation: AppointmentDictation
     @Bindable var lock: AppLock
     var gate: DistributionGate
     @Environment(\.modelContext) private var modelContext
@@ -10,12 +11,11 @@ struct PracticeRoot: View {
     @State private var query = ""
     @State private var editor: EditorRoute?
     @State private var showDictation = false
+    @State private var showArchived = false
     @State private var selectedPatientID: UUID?
 
     private var filtered: [Patient] {
-        patients
-            .filter { PatientSearch.matches(name: $0.name, query: query) }
-            .sorted { PatientSearch.fold($0.name) < PatientSearch.fold($1.name) }
+        PatientListFilter.visible(patients: patients, query: query, showArchived: showArchived)
     }
 
     var body: some View {
@@ -28,9 +28,9 @@ struct PracticeRoot: View {
                         .accessibilityIdentifier("patient.search")
                 }
                 if filtered.isEmpty {
-                    Text(LocalizedStringKey(query.isEmpty ? "patient.empty" : "patient.search.empty"))
+                    Text(LocalizedStringKey(emptyListKey))
                         .foregroundStyle(.secondary)
-                        .accessibilityIdentifier(query.isEmpty ? "patient.empty" : "patient.search.empty")
+                        .accessibilityIdentifier(emptyListKey)
                 } else {
                     ForEach(filtered) { patient in
                         VStack(alignment: .leading, spacing: 2) {
@@ -43,11 +43,20 @@ struct PracticeRoot: View {
                         .tag(patient.patientID)
                         .accessibilityIdentifier("patient.row.\(patient.name)")
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                            Button("patient.delete", role: .destructive) {
-                                modelContext.delete(patient)
-                                try? modelContext.save()
+                            if patient.archivedAt == nil {
+                                Button("patient.archive") {
+                                    archive(patient)
+                                }
+                                .tint(.orange)
+                                .accessibilityIdentifier("patient.archive")
+                            } else {
+                                Button("patient.unarchive") {
+                                    patient.archivedAt = nil
+                                    patient.updatedAt = Date()
+                                    try? modelContext.save()
+                                }
+                                .accessibilityIdentifier("patient.unarchive")
                             }
-                            .accessibilityIdentifier("patient.delete")
                         }
                     }
                 }
@@ -67,12 +76,20 @@ struct PracticeRoot: View {
                     }
                     .accessibilityIdentifier("patient.add")
                 }
+                ToolbarItem(placement: .secondaryAction) {
+                    Button("patient.showArchived") {
+                        showArchived.toggle()
+                        selectedPatientID = nil
+                    }
+                    .accessibilityIdentifier("patient.showArchived")
+                    .accessibilityAddTraits(showArchived ? .isSelected : [])
+                }
             }
             .accessibilityIdentifier("patient.list")
         } detail: {
             if let selectedPatientID, let patient = patients.first(where: { $0.patientID == selectedPatientID }) {
                 NavigationStack {
-                    PatientDetail(patient: patient)
+                    PatientDetail(patient: patient, dictation: dictation)
                 }
             } else {
                 Text("patient.detail.placeholder")
@@ -98,6 +115,22 @@ struct PracticeRoot: View {
             try? PracticeSeed.installIfRequested(in: modelContext)
         }
     }
+
+    private var emptyListKey: String {
+        if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return "patient.search.empty"
+        }
+        return showArchived ? "patient.archived.empty" : "patient.empty"
+    }
+
+    private func archive(_ patient: Patient) {
+        patient.archivedAt = Date()
+        patient.updatedAt = Date()
+        if selectedPatientID == patient.patientID {
+            selectedPatientID = nil
+        }
+        try? modelContext.save()
+    }
 }
 
 private enum EditorRoute: Identifiable {
@@ -121,10 +154,12 @@ private enum EditorRoute: Identifiable {
 
 struct PatientDetail: View {
     @Bindable var patient: Patient
+    @Bindable var dictation: AppointmentDictation
     @Environment(\.modelContext) private var modelContext
     @State private var editor: EditorRoute?
     @State private var planning = false
     @State private var opened: AppointmentRoute?
+    @State private var confirmDelete = false
 
     private var appointments: [Appointment] {
         patient.appointments.sorted { $0.startsAt > $1.startsAt }
@@ -159,13 +194,6 @@ struct PatientDetail: View {
                             }
                         }
                         .accessibilityIdentifier(appointment.isFollowUp ? "appointment.row.followUp" : "appointment.row.first")
-                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                            Button("appointment.delete", role: .destructive) {
-                                modelContext.delete(appointment)
-                                try? modelContext.save()
-                            }
-                            .accessibilityIdentifier("appointment.delete")
-                        }
                     }
                 }
             }
@@ -185,6 +213,17 @@ struct PatientDetail: View {
                 Button("patient.edit") { editor = .edit(patient) }
                     .accessibilityIdentifier("patient.edit")
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("patient.delete", role: .destructive) { confirmDelete = true }
+                    .accessibilityIdentifier("patient.delete")
+            }
+        }
+        .alert(patientDeleteTitle, isPresented: $confirmDelete) {
+            Button("patient.delete.confirm.action", role: .destructive) {
+                deletePatient()
+            }
+            .accessibilityIdentifier("patient.delete.confirm.action")
+            Button("patient.cancel", role: .cancel) {}
         }
         .navigationDestination(for: AppointmentRoute.self) { route in
             appointmentScreen(route)
@@ -204,8 +243,21 @@ struct PatientDetail: View {
     @ViewBuilder
     private func appointmentScreen(_ route: AppointmentRoute) -> some View {
         if let appointment = patient.appointments.first(where: { $0.appointmentID == route.id }) {
-            AppointmentScreen(appointment: appointment)
+            AppointmentScreen(appointment: appointment, dictation: dictation)
         }
+    }
+
+    private var patientDeleteTitle: String {
+        String(
+            format: String(localized: String.LocalizationValue("patient.delete.confirm")),
+            locale: .current,
+            PatientDeletion.appointmentCount(patient)
+        )
+    }
+
+    private func deletePatient() {
+        modelContext.delete(patient)
+        try? modelContext.save()
     }
 
     private func createNow() {
