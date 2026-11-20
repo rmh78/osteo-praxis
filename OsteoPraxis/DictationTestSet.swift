@@ -1,11 +1,76 @@
 import Foundation
 
+enum DictationCohort: String, Equatable, Sendable {
+    case baseline
+    case practice
+
+    var titleKey: String {
+        switch self {
+        case .baseline: "spike.cohort.baseline"
+        case .practice: "spike.cohort.practice"
+        }
+    }
+}
+
+enum ExpectedPain: Equatable, Sendable {
+    case score(Int)
+    case range(low: Int, high: Int)
+
+    var text: String {
+        switch self {
+        case .score(let value):
+            String(value)
+        case .range(let low, let high):
+            "\(low) bis \(high)"
+        }
+    }
+
+    static func parse(_ text: String, locale: Locale) -> ExpectedPain? {
+        let tokens = TranscriptText.canonicalTokens(text, locale: locale)
+        var numbers: [Int] = []
+        var sawBis = false
+        for token in tokens {
+            if token == "bis" {
+                sawBis = true
+                continue
+            }
+            if let value = Int(token), (0...10).contains(value) {
+                numbers.append(value)
+            }
+        }
+        if sawBis {
+            guard numbers.count >= 2,
+                  let low = numbers.first,
+                  let high = numbers.dropFirst().first,
+                  low <= high else {
+                return nil
+            }
+            return .range(low: low, high: high)
+        }
+        guard numbers.count == 1, let only = numbers.first else { return nil }
+        return .score(only)
+    }
+
+    func matches(_ actual: ExpectedPain) -> Bool {
+        switch (self, actual) {
+        case (.score(let expected), .score(let got)):
+            expected == got
+        case (.range(let low, let high), .score(let got)):
+            (low...high).contains(got)
+        case (.range(let low, let high), .range(let gotLow, let gotHigh)):
+            low == gotLow && high == gotHigh
+        case (.score, .range):
+            false
+        }
+    }
+}
+
 struct ExpectedAnamnesis: Equatable, Sendable {
     var chiefComplaint: String?
     var sinceWhen: String?
     var trigger: String?
     var localisation: String?
-    var painIntensity: Int?
+    var painIntensity: ExpectedPain?
     var character: String?
     var aggravatingFactors: String?
     var relievingFactors: String?
@@ -16,7 +81,7 @@ struct ExpectedAnamnesis: Equatable, Sendable {
         case .sinceWhen: sinceWhen
         case .trigger: trigger
         case .localisation: localisation
-        case .painIntensity: painIntensity.map(String.init)
+        case .painIntensity: painIntensity?.text
         case .character: character
         case .aggravatingFactors: aggravatingFactors
         case .relievingFactors: relievingFactors
@@ -26,6 +91,7 @@ struct ExpectedAnamnesis: Equatable, Sendable {
 
 struct DictationTestSentence: Equatable, Identifiable, Sendable {
     var id: String
+    var cohort: DictationCohort = .baseline
     var text: String
     var expected: ExpectedAnamnesis
 }
@@ -104,9 +170,9 @@ enum FieldMatcher {
             return .missing
         }
         if isPain {
-            guard let expectedScore = painScore(expectedText, locale: locale),
-                  let extractedScore = painScore(extractedText, locale: locale),
-                  expectedScore == extractedScore else {
+            guard let expectedPain = ExpectedPain.parse(expectedText, locale: locale),
+                  let extractedPain = ExpectedPain.parse(extractedText, locale: locale),
+                  expectedPain.matches(extractedPain) else {
                 return .mismatch
             }
             return .match
@@ -132,15 +198,6 @@ enum FieldMatcher {
     private static func trimmed(_ value: String?) -> String {
         (value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
-
-    private static func painScore(_ value: String, locale: Locale) -> Int? {
-        if let parsed = Int(value) {
-            return parsed
-        }
-        let tokens = TranscriptText.canonicalTokens(value, locale: locale)
-        guard tokens.count == 1 else { return nil }
-        return Int(tokens[0])
-    }
 }
 
 enum DictationTestSet {
@@ -152,7 +209,7 @@ enum DictationTestSet {
                 chiefComplaint: "stechenden Nackenschmerzen",
                 sinceWhen: "seit fünf Tagen",
                 localisation: "links (Nacken)",
-                painIntensity: 7,
+                painIntensity: .score(7),
                 character: "stechenden"
             )
         ),
@@ -176,7 +233,7 @@ enum DictationTestSet {
                 sinceWhen: "vor drei Wochen",
                 trigger: "Sturz beim Skifahren",
                 localisation: "Schulter rechts",
-                painIntensity: 5
+                painIntensity: .score(5)
             )
         ),
         DictationTestSentence(
@@ -199,7 +256,7 @@ enum DictationTestSet {
                 chiefComplaint: "Kiefergelenk links knackt und schmerzt",
                 sinceWhen: "seit etwa drei Monaten",
                 localisation: "Kiefergelenk links",
-                painIntensity: 4,
+                painIntensity: .score(4),
                 aggravatingFactors: "beim Kauen"
             )
         ),
@@ -221,7 +278,7 @@ enum DictationTestSet {
                 chiefComplaint: "Leistenschmerz rechts",
                 sinceWhen: "seit sechs Wochen",
                 localisation: "Leiste rechts",
-                painIntensity: 6,
+                painIntensity: .score(6),
                 relievingFactors: "im Liegen"
             )
         ),
@@ -244,7 +301,7 @@ enum DictationTestSet {
                 chiefComplaint: "akuter Hexenschuss",
                 sinceWhen: "Seit gestern",
                 trigger: "Anheben einer Getränkekiste",
-                painIntensity: 8,
+                painIntensity: .score(8),
                 character: "stechend",
                 relievingFactors: "Seitenlage"
             )
@@ -269,7 +326,7 @@ enum DictationTestSet {
                 sinceWhen: "vor zehn Tagen",
                 trigger: "Laufwettkampf",
                 localisation: "links medial (Knie)",
-                painIntensity: 3,
+                painIntensity: .score(3),
                 aggravatingFactors: "beim Bergablaufen",
                 relievingFactors: "Kühlen"
             )
@@ -282,14 +339,135 @@ enum DictationTestSet {
                 sinceWhen: "seit einer Woche",
                 trigger: "Stress im Büro",
                 localisation: "Schläfen",
-                painIntensity: 6,
+                painIntensity: .score(6),
                 character: "pochende",
                 relievingFactors: "Dunkelheit"
+            )
+        ),
+        DictationTestSentence(
+            id: "13",
+            cohort: .practice,
+            text: "Also, ähm, die Testperson Linde hat, also, seit vier Tagen, ähm, stechende Schmerzen in der linken Schulter, so etwa fünf von zehn, schlimmer beim Anziehen der Jacke.",
+            expected: ExpectedAnamnesis(
+                chiefComplaint: "stechende Schmerzen in der linken Schulter",
+                sinceWhen: "seit vier Tagen",
+                localisation: "linke Schulter",
+                painIntensity: .score(5),
+                character: "stechende",
+                aggravatingFactors: "beim Anziehen der Jacke"
+            )
+        ),
+        DictationTestSentence(
+            id: "14",
+            cohort: .practice,
+            text: "Testperson Mohr sagt, der Nacken ziehe seit zwei, nein drei Wochen, links, dumpf, ausgelöst beim Schleppen eines Blumenkübels, besser unter der warmen Dusche.",
+            expected: ExpectedAnamnesis(
+                chiefComplaint: "Nacken ziehe",
+                sinceWhen: "drei Wochen",
+                trigger: "Schleppen eines Blumenkübels",
+                localisation: "Nacken",
+                character: "dumpf",
+                relievingFactors: "unter der warmen Dusche"
+            )
+        ),
+        DictationTestSentence(
+            id: "15",
+            cohort: .practice,
+            text: "Testperson Quarz kommt wegen pochender Schmerzen im rechten Ellenbogen seit Montag, Intensität vier. Der linke Knöchel zwickt seit dem Winter auch manchmal, das ist heute nicht das Thema. Greifen verschlimmert den Ellenbogen, Ruhe lindert.",
+            expected: ExpectedAnamnesis(
+                chiefComplaint: "Schmerzen im rechten Ellenbogen",
+                sinceWhen: "seit Montag",
+                localisation: "rechter Ellenbogen",
+                painIntensity: .score(4),
+                character: "pochender",
+                aggravatingFactors: "Greifen",
+                relievingFactors: "Ruhe"
+            )
+        ),
+        DictationTestSentence(
+            id: "16",
+            cohort: .practice,
+            text: "Testperson Salbei hat brennende Schmerzen an der rechten Ferse seit zehn Tagen, sechs von zehn, kein Auslöser bekannt, schlimmer barfuß, besser im Schuh.",
+            expected: ExpectedAnamnesis(
+                chiefComplaint: "brennende Schmerzen an der rechten Ferse",
+                sinceWhen: "seit zehn Tagen",
+                localisation: "rechte Ferse",
+                painIntensity: .score(6),
+                character: "brennende",
+                aggravatingFactors: "barfuß",
+                relievingFactors: "im Schuh"
+            )
+        ),
+        DictationTestSentence(
+            id: "17",
+            cohort: .practice,
+            text: "Testperson Tanne beschreibt ein Ziehen in der rechten Lendenregion seit dem Gartenfest, etwa drei von zehn, schlimmer beim Bücken, besser im Liegen.",
+            expected: ExpectedAnamnesis(
+                chiefComplaint: "Ziehen",
+                sinceWhen: "seit dem Gartenfest",
+                localisation: "rechte Lendenregion",
+                painIntensity: .score(3),
+                character: "Ziehen",
+                aggravatingFactors: "beim Bücken",
+                relievingFactors: "im Liegen"
+            )
+        ),
+        DictationTestSentence(
+            id: "18",
+            cohort: .practice,
+            text: "Testperson Ulme hat einen dumpfen Druck zwischen den Schulterblättern seit gestern Abend. Die Stärke nennt sie sieben, schlimmer nach langem Sitzen, besser beim Gehen.",
+            expected: ExpectedAnamnesis(
+                chiefComplaint: "dumpfen Druck zwischen den Schulterblättern",
+                sinceWhen: "seit gestern Abend",
+                localisation: "zwischen den Schulterblättern",
+                painIntensity: .score(7),
+                character: "dumpfen",
+                aggravatingFactors: "nach langem Sitzen",
+                relievingFactors: "beim Gehen"
+            )
+        ),
+        DictationTestSentence(
+            id: "19",
+            cohort: .practice,
+            text: "Testperson Vogel hat stechenden Schmerz an der linken Handwurzel seit einer Woche, so fünf bis sechs, schlimmer beim Öffnen eines Glases, besser in warmem Wasser.",
+            expected: ExpectedAnamnesis(
+                chiefComplaint: "stechenden Schmerz an der linken Handwurzel",
+                sinceWhen: "seit einer Woche",
+                localisation: "linke Handwurzel",
+                painIntensity: .range(low: 5, high: 6),
+                character: "stechenden",
+                aggravatingFactors: "beim Öffnen eines Glases",
+                relievingFactors: "in warmem Wasser"
+            )
+        ),
+        DictationTestSentence(
+            id: "20",
+            cohort: .practice,
+            text: "Testperson Weide hat ziehende Schmerzen in der linken Wade seit Ostern, angefangen nach einer langen Busfahrt, vier von zehn, schlimmer abends, besser mit dem Bein hoch.",
+            expected: ExpectedAnamnesis(
+                chiefComplaint: "ziehende Schmerzen in der linken Wade",
+                sinceWhen: "seit Ostern",
+                trigger: "Busfahrt",
+                localisation: "linke Wade",
+                painIntensity: .score(4),
+                character: "ziehende",
+                aggravatingFactors: "abends",
+                relievingFactors: "mit dem Bein hoch"
             )
         )
     ]
 
     static func sentence(id: String) -> DictationTestSentence? {
         sentences.first { $0.id == id }
+    }
+
+    static func nonEmptyFieldCount(_ cohort: DictationCohort) -> Int {
+        sentences.filter { $0.cohort == cohort }.reduce(0) { total, sentence in
+            total + AnamnesisField.allCases.reduce(0) { count, field in
+                let text = sentence.expected.text(for: field) ?? ""
+                let empty = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                return count + (empty ? 0 : 1)
+            }
+        }
     }
 }

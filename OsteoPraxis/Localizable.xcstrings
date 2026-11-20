@@ -1588,13 +1588,81 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bestanden: Treffer oder leeres Soll"
+            "value": "Bestanden: Treffer bei gesetztem Soll"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Passed: match or expected empty"
+            "value": "Passed: matches where a value is expected"
+          }
+        }
+      }
+    },
+    "spike.cohort.baseline": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bisheriger Satz"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baseline set"
+          }
+        }
+      }
+    },
+    "spike.cohort.practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Satz"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New set"
+          }
+        }
+      }
+    },
+    "spike.cohort.total": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesamt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total"
+          }
+        }
+      }
+    },
+    "spike.dropped": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "verworfen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dropped"
           }
         }
       }
