@@ -265,6 +265,12 @@ final class DictationTestUITests: XCTestCase {
         XCTAssertTrue(summaryElement.label.contains("current"))
         XCTAssertTrue(summaryElement.label.contains("improved"))
         XCTAssertTrue(summaryElement.label.contains(language == "de" ? "Bestanden" : "Passed"))
+        XCTAssertTrue(summaryElement.label.contains(language == "de" ? "Bisheriger Satz" : "Baseline set"))
+        XCTAssertTrue(summaryElement.label.contains(language == "de" ? "Neuer Satz" : "New set"))
+        XCTAssertTrue(summaryElement.label.contains(language == "de" ? "Gesamt" : "Total"))
+        XCTAssertTrue(summaryElement.label.contains("/70"))
+        XCTAssertTrue(summaryElement.label.contains("/55"))
+        XCTAssertTrue(summaryElement.label.contains("/125"))
         XCTAssertTrue(app.descendants(matching: .any)["spike.export"].firstMatch.exists)
         attach(app, name: summary)
         let character = app.descendants(matching: .any)["spike.match.01.improved.character"].firstMatch
@@ -286,7 +292,28 @@ final class DictationTestUITests: XCTestCase {
         XCTAssertTrue(sentence.waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["testset.list"].firstMatch.exists)
         attach(app, name: listShot)
-        sentence.tap()
+        if listShot == "testset-list-de" {
+            let list = app.descendants(matching: .any)["testset.list"].firstMatch
+            let practice = app.buttons["testset.sentence.13"]
+            var swipes = 0
+            while !practice.exists && swipes < 12 {
+                list.swipeUp()
+                swipes += 1
+            }
+            XCTAssertTrue(practice.waitForExistence(timeout: 2))
+            XCTAssertTrue(practice.label.contains("Linde"))
+            XCTAssertTrue(practice.label.contains("Neuer Satz"))
+            attach(app, name: "testset-practice-de")
+        }
+        let first = app.buttons["testset.sentence.01"]
+        if !first.isHittable {
+            var swipes = 0
+            while !first.isHittable && swipes < 8 {
+                app.swipeDown()
+                swipes += 1
+            }
+        }
+        first.tap()
         let prompt = app.staticTexts["testset.prompt"]
         XCTAssertTrue(prompt.waitForExistence(timeout: 5))
         XCTAssertTrue(prompt.label.contains("Nackenschmerzen"))
