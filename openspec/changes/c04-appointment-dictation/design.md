@@ -72,8 +72,10 @@ On the anamnesis step, above the eight fields:
 - Model-unavailable copy (`appointment.modelUnavailable`) plus existing `availability.*` keys.
 - Microphone denied (`appointment.microphoneDenied`) and Settings (`appointment.openSettings`).
 - Read-only transcripts (`appointment.transcript`).
-- Dictated caption (`appointment.dictated.<field>`) and confirm (`appointment.confirm.<field>`). The existing text field stays editable.
-- Offer text (`appointment.offer.<field>`), Accept, and Dismiss.
+- The existing field name (`appointment.label.<field>`) stays above the text field in every state. That name is the field's accessibility label.
+- A value the osteopath owns is captioned `appointment.entry` ("Deine Eingabe" / "Your entry").
+- Dictated caption (`appointment.dictated.<field>`) and confirm (`appointment.confirm.<field>`). The text field stays editable.
+- A proposal is captioned `appointment.proposal` ("Vorschlag aus Diktat" / "Dictation proposal"), then the offer text (`appointment.offer.<field>`), Accept, and Dismiss.
 - Follow-up uses the same control on `appointment.updateSinceLast`. Previous anamnesis stays read-only.
 
 Patient list trailing swipe archives (`patient.archive`, full swipe allowed). Toolbar toggle `patient.showArchived`. Archived rows unarchive (`patient.unarchive`). Patient detail Delete presents `patient.delete.confirm` with the appointment count. Appointment screen Delete presents `appointment.delete.confirm`. Instant swipe delete is removed from both lists.

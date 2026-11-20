@@ -9,49 +9,52 @@ final class AppointmentDictationUITests: XCTestCase {
     func testAppointmentDictationInGerman() {
         let app = launch(language: "de", locale: "de_DE", seed: true)
         openFirstVisit(in: app)
+        assertFieldLabels(Self.germanFieldLabels, in: app)
 
-        let complaint = field("appointment.field.chiefComplaint", in: app)
-        reveal(complaint, in: app)
-        type("Tippeingabe", into: complaint, in: app)
-        app.descendants(matching: .any)["appointment.kind.first"].firstMatch.tap()
-        let typed = complaint.value as? String ?? ""
-        XCTAssertTrue(typed.contains("Tippeingabe"), "chief complaint should keep the typed text, got \(typed)")
-
-        let record = app.buttons["appointment.dictate"]
-        reveal(record, in: app)
-        XCTAssertTrue(record.waitForExistence(timeout: 5))
-        record.tap()
-        XCTAssertTrue(
-            app.descendants(matching: .any)["appointment.dictation.recording"].firstMatch.waitForExistence(timeout: 5)
-        )
-        attach(app, name: "c04-recording-de")
-
-        let stop = app.buttons["appointment.dictate.stop"]
-        XCTAssertTrue(stop.waitForExistence(timeout: 5))
-        stop.tap()
-
+        recordAndStop(in: app, captureRecording: true)
         let dictated = app.descendants(matching: .any)["appointment.dictated.sinceWhen"].firstMatch
         reveal(dictated, in: app)
         XCTAssertTrue(dictated.waitForExistence(timeout: 10))
         XCTAssertEqual(dictated.label, "Diktiert")
+        XCTAssertTrue(app.buttons["appointment.confirm.sinceWhen"].exists)
+        XCTAssertFalse(app.staticTexts["appointment.proposal.chiefComplaint"].exists)
         attach(app, name: "c04-dictated-de")
-
-        let offer = app.descendants(matching: .any)["appointment.offer.chiefComplaint"].firstMatch
-        reveal(offer, in: app)
-        XCTAssertTrue(offer.waitForExistence(timeout: 5))
-        attach(app, name: "c04-offer-de")
 
         let sinceWhen = field("appointment.field.sinceWhen", in: app)
         reveal(sinceWhen, in: app)
         type(" korrigiert", into: sinceWhen, in: app)
         XCTAssertFalse(app.descendants(matching: .any)["appointment.dictated.sinceWhen"].firstMatch.exists)
-
         app.buttons["appointment.step.examination"].tap()
         let hypothesis = field("appointment.hypothesis", in: app)
         reveal(hypothesis, in: app)
         type("Eigene These", into: hypothesis, in: app)
         app.buttons["appointment.complete"].tap()
         XCTAssertFalse(app.staticTexts["appointment.hypothesisMissing"].waitForExistence(timeout: 2))
+
+        leaveAppointment(in: app)
+        let now = app.buttons["appointment.now"]
+        XCTAssertTrue(now.waitForExistence(timeout: 5))
+        now.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["appointment.screen"].firstMatch.waitForExistence(timeout: 5))
+
+        let complaint = field("appointment.field.chiefComplaint", in: app)
+        reveal(complaint, in: app)
+        type("Tippeingabe", into: complaint, in: app)
+        app.staticTexts["appointment.label.chiefComplaint"].tap()
+        let typed = complaint.value as? String ?? ""
+        XCTAssertTrue(typed.contains("Tippeingabe"), "chief complaint should keep the typed text, got \(typed)")
+
+        recordAndStop(in: app, captureRecording: false)
+        let offer = app.descendants(matching: .any)["appointment.offer.chiefComplaint"].firstMatch
+        reveal(offer, in: app)
+        XCTAssertTrue(offer.waitForExistence(timeout: 10))
+        let entry = app.staticTexts["appointment.entry.chiefComplaint"]
+        let proposal = app.staticTexts["appointment.proposal.chiefComplaint"]
+        reveal(entry, in: app)
+        XCTAssertEqual(entry.label, "Deine Eingabe")
+        XCTAssertEqual(proposal.label, "Vorschlag aus Diktat")
+        XCTAssertTrue(app.buttons["appointment.offer.accept.chiefComplaint"].exists)
+        attach(app, name: "c04-offer-de")
     }
 
     func testModelUnavailableInGerman() {
@@ -106,6 +109,7 @@ final class AppointmentDictationUITests: XCTestCase {
     func testDictatedFieldsInEnglish() {
         let app = launch(language: "en", locale: "en_US", seed: true)
         openFirstVisit(in: app)
+        assertFieldLabels(Self.englishFieldLabels, in: app)
         let record = app.buttons["appointment.dictate"]
         reveal(record, in: app)
         XCTAssertTrue(record.waitForExistence(timeout: 5))
@@ -118,6 +122,64 @@ final class AppointmentDictationUITests: XCTestCase {
         XCTAssertTrue(dictated.waitForExistence(timeout: 10))
         XCTAssertEqual(dictated.label, "Dictated")
         attach(app, name: "c04-dictated-en")
+    }
+
+    private static let germanFieldLabels = [
+        ("chiefComplaint", "Hauptbeschwerde"),
+        ("sinceWhen", "Seit wann"),
+        ("trigger", "Auslöser"),
+        ("localisation", "Lokalisation"),
+        ("painIntensity", "Schmerzintensität (0-10)"),
+        ("character", "Charakter"),
+        ("aggravatingFactors", "Verschlimmernd"),
+        ("relievingFactors", "Lindernd")
+    ]
+
+    private static let englishFieldLabels = [
+        ("chiefComplaint", "Chief complaint"),
+        ("sinceWhen", "Since when"),
+        ("trigger", "Trigger"),
+        ("localisation", "Localisation"),
+        ("painIntensity", "Pain intensity (0-10)"),
+        ("character", "Character"),
+        ("aggravatingFactors", "Aggravating"),
+        ("relievingFactors", "Relieving")
+    ]
+
+    private func assertFieldLabels(_ pairs: [(String, String)], in app: XCUIApplication) {
+        for (name, label) in pairs {
+            let caption = app.staticTexts["appointment.label.\(name)"]
+            reveal(caption, in: app)
+            XCTAssertTrue(caption.exists, name)
+            XCTAssertEqual(caption.label, label)
+            let input = field("appointment.field.\(name)", in: app)
+            XCTAssertEqual(input.label, label, name)
+        }
+    }
+
+    private func recordAndStop(in app: XCUIApplication, captureRecording: Bool) {
+        let record = app.buttons["appointment.dictate"]
+        reveal(record, in: app)
+        XCTAssertTrue(record.waitForExistence(timeout: 5))
+        record.tap()
+        let recording = app.descendants(matching: .any)["appointment.dictation.recording"].firstMatch
+        XCTAssertTrue(recording.waitForExistence(timeout: 5))
+        if captureRecording {
+            attach(app, name: "c04-recording-de")
+        }
+        let stop = app.buttons["appointment.dictate.stop"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        stop.tap()
+    }
+
+    private func leaveAppointment(in app: XCUIApplication) {
+        let named = app.navigationBars.buttons["Theo Müller"]
+        if named.waitForExistence(timeout: 2) {
+            named.tap()
+        } else {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+        }
+        XCTAssertTrue(app.buttons["appointment.now"].waitForExistence(timeout: 5))
     }
 
     private func openFirstVisit(in app: XCUIApplication) {
@@ -157,10 +219,9 @@ final class AppointmentDictationUITests: XCTestCase {
         element.tap()
         if app.keyboards.element.waitForExistence(timeout: 2) {
             app.typeText(text)
-            if app.keyboards.buttons["Return"].exists {
-                app.keyboards.buttons["Return"].tap()
-            } else {
-                app.typeText("\n")
+            let ret = app.keyboards.buttons["Return"]
+            if ret.isHittable {
+                ret.tap()
             }
         } else {
             element.typeText(text)

@@ -2687,6 +2687,40 @@
         }
       }
     },
+    "appointment.entry": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Eingabe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your entry"
+          }
+        }
+      }
+    },
+    "appointment.proposal": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschlag aus Diktat"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictation proposal"
+          }
+        }
+      }
+    },
     "appointment.dictated": {
       "extractionState": "manual",
       "localizations": {

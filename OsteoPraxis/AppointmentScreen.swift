@@ -354,20 +354,19 @@ struct AppointmentScreen: View {
         text: Binding<String>,
         axis: Bool = true
     ) -> some View {
-        Group {
-            if axis {
-                TextField(title, text: text, axis: .vertical)
-                    .onChange(of: appointment[field]) { oldValue, newValue in
-                        commitEdit(field, from: oldValue, to: newValue)
-                    }
-                    .accessibilityIdentifier("appointment.field.\(field.rawValue)")
-            } else {
-                TextField(title, text: text)
-                    .onChange(of: appointment[field]) { oldValue, newValue in
-                        commitEdit(field, from: oldValue, to: newValue)
-                    }
-                    .accessibilityIdentifier("appointment.field.\(field.rawValue)")
+        let ownedByUser = !note.dictated.contains(field)
+            && !text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .accessibilityIdentifier("appointment.label.\(field.rawValue)")
+            if ownedByUser {
+                Text("appointment.entry")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("appointment.entry.\(field.rawValue)")
             }
+            fieldInput(title, text: text, field: field, axis: axis)
             if note.dictated.contains(field) {
                 HStack {
                     Text("appointment.dictated")
@@ -382,6 +381,10 @@ struct AppointmentScreen: View {
                 }
             }
             if let offer = note.offers[field] {
+                Text("appointment.proposal")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("appointment.proposal.\(field.rawValue)")
                 Text(verbatim: offer)
                     .font(.callout)
                     .accessibilityIdentifier("appointment.offer.\(field.rawValue)")
@@ -397,6 +400,27 @@ struct AppointmentScreen: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func fieldInput(
+        _ title: LocalizedStringKey,
+        text: Binding<String>,
+        field: AnamnesisField,
+        axis: Bool
+    ) -> some View {
+        Group {
+            if axis {
+                TextField("", text: text, axis: .vertical)
+            } else {
+                TextField("", text: text)
+            }
+        }
+        .onChange(of: appointment[field]) { oldValue, newValue in
+            commitEdit(field, from: oldValue, to: newValue)
+        }
+        .accessibilityLabel(Text(title))
+        .accessibilityIdentifier("appointment.field.\(field.rawValue)")
     }
 
     private func commitEdit(_ field: AnamnesisField, from oldValue: String, to newValue: String) {
