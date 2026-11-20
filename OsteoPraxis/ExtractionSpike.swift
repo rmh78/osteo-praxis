@@ -329,13 +329,28 @@ struct SpikeRow: Equatable, Sendable, Identifiable {
     var id: String { "\(sentenceID).\(variant.rawValue)" }
 }
 
+enum ScoreCohort: String, CaseIterable, Sendable {
+    case baseline
+    case practice
+    case total
+
+    var titleKey: String {
+        switch self {
+        case .baseline: "spike.cohort.baseline"
+        case .practice: "spike.cohort.practice"
+        case .total: "spike.cohort.total"
+        }
+    }
+}
+
 struct SpikeSummary: Equatable, Sendable, Identifiable {
+    var cohort: ScoreCohort
     var variant: ExtractionVariant
     var passes: Int
     var fields: Int
     var dropped: Int
 
-    var id: String { variant.rawValue }
+    var id: String { "\(cohort.rawValue).\(variant.rawValue)" }
 }
 
 struct SpikeReport: Equatable, Sendable {
@@ -344,36 +359,49 @@ struct SpikeReport: Equatable, Sendable {
 }
 
 enum SpikeScore {
-    static func isPass(_ state: FieldMatchState) -> Bool {
-        switch state {
-        case .match, .expectedEmptyOK:
-            true
-        case .mismatch, .missing, .unexpectedValue, .overlong:
-            false
+    static func summarize(_ rows: [SpikeRow]) -> [SpikeSummary] {
+        ScoreCohort.allCases.flatMap { cohort in
+            ExtractionVariant.allCases.map { variant in
+                tally(rows, cohort: cohort, variant: variant)
+            }
         }
     }
 
-    static func summarize(_ rows: [SpikeRow]) -> [SpikeSummary] {
-        ExtractionVariant.allCases.map { variant in
-            let selected = rows.filter { $0.variant == variant }
-            var passes = 0
-            var fields = 0
-            var dropped = 0
-            for row in selected {
-                dropped += row.outcome.droppedCount
-                for field in AnamnesisField.allCases {
-                    fields += 1
-                    if isPass(row.matchStates[field] ?? .missing) {
-                        passes += 1
-                    }
+    private static func tally(
+        _ rows: [SpikeRow],
+        cohort: ScoreCohort,
+        variant: ExtractionVariant
+    ) -> SpikeSummary {
+        var passes = 0
+        var fields = 0
+        var dropped = 0
+        for row in rows where row.variant == variant && includes(row, in: cohort) {
+            dropped += row.outcome.droppedCount
+            let expected = DictationTestSet.sentence(id: row.sentenceID)?.expected
+            for field in AnamnesisField.allCases {
+                let soll = expected?.text(for: field)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                guard !soll.isEmpty else { continue }
+                fields += 1
+                if row.matchStates[field] == .match {
+                    passes += 1
                 }
             }
-            return SpikeSummary(
-                variant: variant,
-                passes: passes,
-                fields: fields,
-                dropped: dropped
-            )
+        }
+        return SpikeSummary(
+            cohort: cohort,
+            variant: variant,
+            passes: passes,
+            fields: fields,
+            dropped: dropped
+        )
+    }
+
+    private static func includes(_ row: SpikeRow, in cohort: ScoreCohort) -> Bool {
+        switch cohort {
+        case .total:
+            true
+        case .baseline, .practice:
+            DictationTestSet.sentence(id: row.sentenceID)?.cohort.rawValue == cohort.rawValue
         }
     }
 }
@@ -461,6 +489,7 @@ enum SpikeCSV {
         for summary in report.summaries {
             lines.append([
                 "summary",
+                summary.cohort.rawValue,
                 summary.variant.rawValue,
                 String(summary.passes),
                 String(summary.fields),

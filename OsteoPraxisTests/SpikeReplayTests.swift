@@ -9,14 +9,19 @@ struct SpikeReplayTests {
         )
         let csv = try String(contentsOf: url, encoding: .utf8)
         let report = SpikeCsvReplay.report(csv)
-        let current = report.summaries.first { $0.variant == .current }
-        let improved = report.summaries.first { $0.variant == .improved }
-        #expect(current?.passes == 64)
-        #expect(improved?.passes == 66)
-        #expect(current?.fields == 96)
-        #expect(improved?.fields == 96)
+        let current = report.summaries.first { $0.cohort == .baseline && $0.variant == .current }
+        let improved = report.summaries.first { $0.cohort == .baseline && $0.variant == .improved }
+        let practice = report.summaries.first { $0.cohort == .practice && $0.variant == .improved }
+        let total = report.summaries.first { $0.cohort == .total && $0.variant == .improved }
+        #expect(current?.passes == 42)
+        #expect(improved?.passes == 45)
+        #expect(current?.fields == 70)
+        #expect(improved?.fields == 70)
+        #expect(practice?.fields == 0)
+        #expect(total?.fields == 70)
         #expect(current?.dropped == 5)
         #expect((improved?.dropped ?? 99) <= 1)
+        #expect(total?.dropped == improved?.dropped)
         for id in ["02", "04", "07", "10"] {
             let row = report.rows.first { $0.sentenceID == id && $0.variant == .current }
             #expect(row?.matchStates[.chiefComplaint] == .overlong)

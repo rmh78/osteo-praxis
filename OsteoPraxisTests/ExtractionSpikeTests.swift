@@ -129,29 +129,29 @@ struct ExtractionSpikeTests {
             sampleRow("06", .improved, chief: .match, dropped: 2)
         ]
         let summaries = SpikeScore.summarize(rows)
-        let current = summaries.first { $0.variant == .current }
-        let improved = summaries.first { $0.variant == .improved }
+        let current = summaries.first { $0.cohort == .baseline && $0.variant == .current }
+        let improved = summaries.first { $0.cohort == .baseline && $0.variant == .improved }
+        let practice = summaries.first { $0.cohort == .practice && $0.variant == .current }
+        let total = summaries.first { $0.cohort == .total && $0.variant == .current }
         #expect(current?.passes == 1)
         #expect(current?.dropped == 1)
-        #expect(current?.fields == 16)
+        #expect(current?.fields == 10)
         #expect(improved?.passes == 2)
         #expect(improved?.dropped == 2)
-        #expect(improved?.fields == 16)
+        #expect(improved?.fields == 10)
+        #expect(practice?.passes == 0)
+        #expect(practice?.fields == 0)
+        #expect(total?.passes == 1)
+        #expect(total?.fields == 10)
+        #expect(total?.dropped == 1)
         let csv = SpikeCSV.render(SpikeReport(rows: rows, summaries: summaries))
-        #expect(csv.contains("summary,current,1,16,1"))
-        #expect(csv.contains("summary,improved,2,16,2"))
+        #expect(csv.contains("summary,baseline,current,1,10,1"))
+        #expect(csv.contains("summary,baseline,improved,2,10,2"))
+        #expect(csv.contains("summary,practice,current,0,0,0"))
+        #expect(csv.contains("summary,total,current,1,10,1"))
     }
 
-    @Test func passIsMatchOrExpectedEmptyOnly() {
-        #expect(SpikeScore.isPass(.match))
-        #expect(SpikeScore.isPass(.expectedEmptyOK))
-        #expect(!SpikeScore.isPass(.mismatch))
-        #expect(!SpikeScore.isPass(.missing))
-        #expect(!SpikeScore.isPass(.unexpectedValue))
-        #expect(!SpikeScore.isPass(.overlong))
-    }
-
-    @Test func summaryCountsExpectedEmptyAsPass() {
+    @Test func summaryLeavesExpectedEmptyOutsideTheFraction() {
         var states: [AnamnesisField: FieldMatchState] = [:]
         for field in AnamnesisField.allCases {
             states[field] = .mismatch
@@ -170,34 +170,70 @@ struct ExtractionSpikeTests {
             readiness: "available",
             latency: 0
         )
-        let improved = SpikeScore.summarize([row]).first { $0.variant == .improved }
-        #expect(improved?.passes == 2)
-        #expect(improved?.fields == 8)
+        let improved = SpikeScore.summarize([row]).first { $0.cohort == .baseline && $0.variant == .improved }
+        #expect(improved?.passes == 1)
+        #expect(improved?.fields == 5)
         let csv = SpikeCSV.render(SpikeReport(rows: [row], summaries: SpikeScore.summarize([row])))
-        #expect(csv.contains("summary,improved,2,8,0"))
-        #expect(csv.contains("summary,current,0,0,0"))
+        #expect(csv.contains("summary,baseline,improved,1,5,0"))
+        #expect(csv.contains("summary,baseline,current,0,0,0"))
+        #expect(csv.contains("summary,practice,improved,0,0,0"))
+        #expect(csv.contains("summary,total,improved,1,5,0"))
     }
 
     @Test func summaryCountsOverlongAsFail() {
         let rows = [sampleRow("02", .current, chief: .overlong, dropped: 0)]
-        let current = SpikeScore.summarize(rows).first { $0.variant == .current }
+        let current = SpikeScore.summarize(rows).first { $0.cohort == .baseline && $0.variant == .current }
         #expect(current?.passes == 0)
-        #expect(current?.fields == 8)
+        #expect(current?.fields == 6)
+    }
+
+    @Test func summarySplitsAPracticeRowFromTheBaseline() {
+        let rows = [
+            sampleRow("01", .improved, chief: .match, dropped: 0),
+            sampleRow("13", .improved, chief: .match, dropped: 3)
+        ]
+        let summaries = SpikeScore.summarize(rows)
+        let baseline = summaries.first { $0.cohort == .baseline && $0.variant == .improved }
+        let practice = summaries.first { $0.cohort == .practice && $0.variant == .improved }
+        let total = summaries.first { $0.cohort == .total && $0.variant == .improved }
+        #expect(baseline?.passes == 1)
+        #expect(baseline?.fields == 5)
+        #expect(baseline?.dropped == 0)
+        #expect(practice?.passes == 1)
+        #expect(practice?.fields == 6)
+        #expect(practice?.dropped == 3)
+        #expect(total?.passes == 2)
+        #expect(total?.fields == 11)
+        #expect(total?.dropped == 3)
+        let csv = SpikeCSV.render(SpikeReport(rows: rows, summaries: summaries))
+        #expect(csv.contains("summary,baseline,improved,1,5,0"))
+        #expect(csv.contains("summary,practice,improved,1,6,3"))
+        #expect(csv.contains("summary,total,improved,2,11,3"))
     }
 
     @Test func unavailableModelSkipsTheCallAndStillReports() async {
         let fake = FakeSpikeModel(readinessValue: .appleIntelligenceOff)
         let report = await SpikeRunner.run(client: fake)
-        #expect(report.rows.count == 24)
+        #expect(report.rows.count == 40)
         #expect(fake.calls == 0)
         #expect(report.rows.allSatisfy { $0.readiness == "appleIntelligenceOff" })
-        #expect(report.summaries.allSatisfy { $0.passes == 26 && $0.dropped == 0 && $0.fields == 96 })
+        let baseline = report.summaries.first { $0.cohort == .baseline && $0.variant == .improved }
+        let practice = report.summaries.first { $0.cohort == .practice && $0.variant == .improved }
+        let total = report.summaries.first { $0.cohort == .total && $0.variant == .improved }
+        #expect(baseline?.passes == 0)
+        #expect(baseline?.fields == 70)
+        #expect(baseline?.dropped == 0)
+        #expect(practice?.passes == 0)
+        #expect(practice?.fields == 55)
+        #expect(total?.passes == 0)
+        #expect(total?.fields == 125)
+        #expect(total?.dropped == 0)
     }
 
     @Test func fakeModelFeedsTheMatcher() async {
         let fake = FakeSpikeModel(readinessValue: .available)
         let report = await SpikeRunner.run(client: fake)
-        #expect(fake.calls == 24)
+        #expect(fake.calls == 40)
         let first = report.rows.first { $0.sentenceID == "01" && $0.variant == .current }
         #expect(first?.raw.chiefComplaint.value == "stechenden Nackenschmerzen")
         #expect(first?.matchStates[.chiefComplaint] == .match)
