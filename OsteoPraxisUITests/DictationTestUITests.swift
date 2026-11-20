@@ -187,6 +187,48 @@ final class DictationTestUITests: XCTestCase {
         XCTAssertFalse(app.buttons["testset.open"].exists)
     }
 
+    func testPresentedToolsExportIsHittable() {
+        let app = launch(language: "de", locale: "de_DE", dictationRoot: false)
+        let open = app.buttons["practice.openDictation"]
+        XCTAssertTrue(open.waitForExistence(timeout: 30))
+        open.tap()
+
+        let trialExport = app.descendants(matching: .any)["trial.export"].firstMatch
+        XCTAssertTrue(trialExport.waitForExistence(timeout: 10))
+        let testSet = app.buttons["testset.open"]
+        XCTAssertTrue(testSet.waitForExistence(timeout: 5))
+        attach(app, name: "tools-presented-trial-de")
+
+        let spike = app.buttons["spike.open"]
+        XCTAssertTrue(spike.waitForExistence(timeout: 5))
+        spike.tap()
+        let run = app.buttons["spike.run"]
+        XCTAssertTrue(run.waitForExistence(timeout: 5))
+        run.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["spike.summary"].firstMatch.waitForExistence(timeout: 15))
+        let export = app.descendants(matching: .any)["spike.export"].firstMatch
+        XCTAssertTrue(export.waitForExistence(timeout: 5))
+        let spikeBack = app.buttons["spike.back"]
+        XCTAssertTrue(spikeBack.waitForExistence(timeout: 5))
+        attach(app, name: "tools-presented-spike-de")
+
+        assertHittable(trialExport, name: "trial.export", in: app)
+        assertHittable(export, name: "spike.export", in: app)
+        assertHittable(spikeBack, name: "spike.back", in: app)
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        assertHittable(export, name: "spike.export landscape", in: app)
+        assertHittable(app.descendants(matching: .any)["trial.export"].firstMatch, name: "trial.export landscape", in: app)
+        assertHittable(app.buttons["spike.back"], name: "spike.back landscape", in: app)
+
+        XCUIDevice.shared.orientation = .portrait
+        let close = app.buttons["practice.closeDictation"]
+        assertHittable(close, name: "practice.closeDictation", in: app)
+        close.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["patient.list"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(export.exists)
+    }
+
     func testExtractionSpikeInGerman() {
         openSpike(
             language: "de",
@@ -366,12 +408,33 @@ final class DictationTestUITests: XCTestCase {
         wait(for: [expectation], timeout: 5)
     }
 
+    private func assertHittable(_ element: XCUIElement, name: String, in app: XCUIApplication) {
+        XCTAssertTrue(element.waitForExistence(timeout: 5), name)
+        let hittable = NSPredicate(format: "isHittable == true")
+        let expectation = XCTNSPredicateExpectation(predicate: hittable, object: element)
+        let result = XCTWaiter().wait(for: [expectation], timeout: 3)
+        let window = app.windows.firstMatch.frame
+        let frame = element.frame
+        XCTAssertEqual(result, .completed, "\(name) frame \(frame) window \(window)")
+        XCTAssertGreaterThan(frame.width, 10, name)
+        XCTAssertGreaterThan(frame.height, 10, name)
+        XCTAssertGreaterThanOrEqual(frame.minX, window.minX - 1, name)
+        XCTAssertGreaterThanOrEqual(frame.minY, window.minY - 1, name)
+        XCTAssertLessThanOrEqual(frame.maxX, window.maxX + 1, name)
+        XCTAssertLessThanOrEqual(frame.maxY, window.maxY + 1, name)
+        let close = app.buttons["practice.closeDictation"]
+        if close.exists, element.identifier != "practice.closeDictation" {
+            XCTAssertFalse(frame.intersects(close.frame), "\(name) \(frame) overlaps close \(close.frame)")
+        }
+    }
+
     private func launch(
         language: String,
         locale: String,
         fixtures: Bool = true,
         unlocked: Bool = true,
         distribution: String = "internal",
+        dictationRoot: Bool = true,
         extra: [String] = []
     ) -> XCUIApplication {
         let app = XCUIApplication()
@@ -389,7 +452,9 @@ final class DictationTestUITests: XCTestCase {
         if unlocked {
             arguments.append("-uiTestUnlocked")
         }
-        arguments.append("-uiTestDictationRoot")
+        if dictationRoot {
+            arguments.append("-uiTestDictationRoot")
+        }
         arguments.append(contentsOf: extra)
         app.launchArguments = arguments
         XCUIDevice.shared.orientation = .portrait
