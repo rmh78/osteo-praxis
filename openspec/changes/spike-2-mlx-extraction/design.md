@@ -88,6 +88,12 @@ p95 sorts per-sentence `complete()` durations ascending. The index is `max(0, In
 
 On `targetEnvironment(simulator)`, the spike shows a German and English banner that MLX does not run in the Simulator and that any C figures are a stub. The MLX products still compile into the simulator app if they link. If the simulator link fails, the engine is wrapped in `#if !targetEnvironment(simulator)` with a stub that surfaces the same banner. The outcome of that link attempt belongs in this file after the build.
 
+**Link outcome:** the four mlx-swift-lm products linked for the iOS Simulator. The first simulator compile failed with a missing Metal Toolchain (`xcodebuild -downloadComponent metaltoolchain`, build 27B47). After that component was present, Debug tests and a Release `-O` build both linked Cmlx and MLXLLM/MLXVLM. The engine still throws `MLXEngineError.simulator` at download/load/generate time, so the banner is not covering a fake device run. The load and generate bodies stay behind `#if !targetEnvironment(simulator)` so the simulator does not call `LLMModelFactory` / `VLMModelFactory`.
+
+Ministral on device is loaded with `VLMModelFactory.shared.loadContainer` and `VLMRegistry.mistral3_3B_Instruct_4bit`. Qwen3 uses `LLMModelFactory.shared.loadContainer` and `LLMRegistry.qwen3_4b_4bit`.
+
+Command-line `xcodebuild` must pass `-skipMacroValidation` (or Trust & Enable `MLXHuggingFaceMacros` in Xcode). `ci_scripts/macros.json` records the 3.33.0 fingerprint `ca661dc6885f8603e911746838b60d312439a368` so Xcode Cloud can enable that macro without trusting every plugin.
+
 ### Entitlements and Release
 
 `OsteoPraxis.entitlements` adds:
