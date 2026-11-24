@@ -5,6 +5,7 @@ import SwiftData
 @MainActor
 enum AppModelContainer {
     static let uiTestFixturesArgument = "-uiTestFixtures"
+    static let uiTestMLXSpikeArgument = "-uiTestMLXSpike"
     static let schema = Schema([
         PersistenceProbe.self,
         DictationTrial.self,
