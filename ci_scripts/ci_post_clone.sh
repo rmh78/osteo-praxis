@@ -64,3 +64,6 @@ mv -f "$tmp" "${root}/Local.xcconfig"
 
 "$bin" generate
 test -d "${root}/OsteoPraxis.xcodeproj"
+
+mkdir -p "${HOME}/Library/org.swift.swiftpm/security"
+cp "${root}/ci_scripts/macros.json" "${HOME}/Library/org.swift.swiftpm/security/macros.json"
