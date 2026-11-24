@@ -40,6 +40,16 @@ struct ExtractionSpikeTests {
         #expect(ExtractionSelection.dictationVariant(channel: .hidden, usePreviousPrompt: false) == .improved)
         #expect(ExtractionSelection.dictationVariant(channel: .`internal`, usePreviousPrompt: false) == .improved)
         #expect(ExtractionSelection.dictationVariant(channel: .`internal`, usePreviousPrompt: true) == .current)
+        for channel in [DistributionChannel.hidden, .`internal`] {
+            for flag in [true, false] {
+                let variant = ExtractionSelection.dictationVariant(
+                    channel: channel,
+                    usePreviousPrompt: flag
+                )
+                #expect(variant.rawValue != "C-qwen3-4b")
+                #expect(variant.rawValue != "C-ministral-3b")
+            }
+        }
     }
 
     @Test @MainActor func extractorDefaultsToImproved() {
@@ -175,7 +185,7 @@ struct ExtractionSpikeTests {
         #expect(improved?.fields == 5)
         let csv = SpikeCSV.render(SpikeReport(rows: [row], summaries: SpikeScore.summarize([row])))
         #expect(csv.contains("summary,baseline,improved,1,5,0"))
-        #expect(csv.contains("summary,baseline,current,0,0,0"))
+        #expect(!csv.contains("summary,baseline,current,"))
         #expect(csv.contains("summary,practice,improved,0,0,0"))
         #expect(csv.contains("summary,total,improved,1,5,0"))
     }
