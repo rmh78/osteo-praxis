@@ -6,7 +6,7 @@
 
 ## 2. Package and entitlements
 
-- [ ] 2.1 Pin mlx-swift-lm 3.33.0 in `project.yml` and link `MLXLLM`, `MLXVLM`, `MLXLMCommon`, and `MLXHuggingFace` on the app target only. Add the HuggingFace and Tokenizers products the macros need. Set Release `SWIFT_OPTIMIZATION_LEVEL` to `-O`. Add the two memory entitlements. Verify with `xcodegen generate`.
+- [x] 2.1 Pin mlx-swift-lm 3.33.0 in `project.yml` and link `MLXLLM`, `MLXVLM`, `MLXLMCommon`, and `MLXHuggingFace` on the app target only. Add the HuggingFace and Tokenizers products the macros need. Set Release `SWIFT_OPTIMIZATION_LEVEL` to `-O`. Add the two memory entitlements. Verify with `xcodegen generate`.
 
 ## 3. Parser, metrics, and production path
 
