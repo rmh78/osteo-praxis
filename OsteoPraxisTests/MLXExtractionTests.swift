@@ -3,33 +3,39 @@ import Testing
 @testable import OsteoPraxis
 
 struct MLXExtractionTests {
-    @Test func mohrJSONParsesCorrectedSinceWhenThenSpanGuardDropsTheNoncontiguousSpan() throws {
+    @Test func mohrJSONKeepsContiguousCorrectionAndDropsStitchedSinceWhen() throws {
         let sentence = try #require(DictationTestSet.sentence(id: "14"))
         #expect(sentence.text.contains("seit zwei, nein drei Wochen"))
-        let text = """
-        <think>ignore this</think>
-        Here is the object:
-        ```json
-        {"chiefComplaint":"Nacken ziehe","chiefComplaintQuote":"Nacken ziehe","sinceWhen":"seit drei Wochen","sinceWhenQuote":"seit drei Wochen","trigger":"Schleppen eines Blumenkübels","triggerQuote":"Schleppen eines Blumenkübels","localisation":"Nacken","localisationQuote":"Nacken","painIntensity":null,"painIntensityQuote":null,"character":"dumpf","characterQuote":"dumpf","aggravatingFactors":null,"aggravatingFactorsQuote":null,"relievingFactors":"unter der warmen Dusche","relievingFactorsQuote":"unter der warmen Dusche"}
-        ```
-        """
-        let raw = MLXAnamnesisJSON.parse(text)
-        #expect(raw.sinceWhen.value == "seit drei Wochen")
-        #expect(raw.sinceWhen.quote == "seit drei Wochen")
-        let outcome = SpanGuard.apply(
+        #expect(sentence.expected.text(for: .sinceWhen) == "drei Wochen")
+        let kept = MLXAnamnesisJSON.parse(mohrJSON(sinceWhen: "drei Wochen"))
+        #expect(kept.sinceWhen.value == "drei Wochen")
+        #expect(kept.sinceWhen.quote == "drei Wochen")
+        let keptOutcome = SpanGuard.apply(
             transcript: sentence.text,
-            quoted: SchemaMapping.quoted(from: raw)
+            quoted: SchemaMapping.quoted(from: kept)
         )
-        #expect(outcome.fields.sinceWhen == nil)
-        #expect(outcome.droppedCount >= 1)
-        #expect(outcome.proposals[.sinceWhen]?.dropped == true)
-        let states = FieldMatcher.compare(
+        #expect(keptOutcome.fields.sinceWhen == "drei Wochen")
+        let keptStates = FieldMatcher.compare(
             expected: sentence.expected,
-            extracted: outcome.fields,
+            extracted: keptOutcome.fields,
             locale: Locale(identifier: "de-DE")
         )
-        #expect(states[.sinceWhen] == .missing)
-        #expect(sentence.expected.text(for: .sinceWhen) == "drei Wochen")
+        #expect(keptStates[.sinceWhen] == .match)
+
+        let stitched = MLXAnamnesisJSON.parse(mohrJSON(sinceWhen: "seit drei Wochen"))
+        #expect(stitched.sinceWhen.value == "seit drei Wochen")
+        let dropped = SpanGuard.apply(
+            transcript: sentence.text,
+            quoted: SchemaMapping.quoted(from: stitched)
+        )
+        #expect(dropped.fields.sinceWhen == nil)
+        #expect(dropped.proposals[.sinceWhen]?.dropped == true)
+        let droppedStates = FieldMatcher.compare(
+            expected: sentence.expected,
+            extracted: dropped.fields,
+            locale: Locale(identifier: "de-DE")
+        )
+        #expect(droppedStates[.sinceWhen] == .missing)
     }
 
     @Test func spanGuardDropsAValueThatIsNotATranscriptSpan() throws {
@@ -124,6 +130,8 @@ struct MLXExtractionTests {
         let ministral = ExtractionPrompt.instructions(for: .cMinistral3b)
         #expect(!improved.contains(ExtractionPrompt.jsonSuffix))
         #expect(!improved.contains("Return one JSON object"))
+        #expect(qwen.contains("drei Wochen"))
+        #expect(!qwen.contains("yields value and quote seit drei Wochen"))
         #expect(qwen.hasPrefix(improved))
         #expect(qwen.contains(ExtractionPrompt.jsonSuffix))
         #expect(ministral == qwen)
@@ -140,6 +148,16 @@ struct MLXExtractionTests {
                 == [.current, .improved, .cQwen3_4b, .cMinistral3b]
         )
     }
+}
+
+private func mohrJSON(sinceWhen: String) -> String {
+    """
+    <think>ignore this</think>
+    Here is the object:
+    ```json
+    {"chiefComplaint":"Nacken ziehe","chiefComplaintQuote":"Nacken ziehe","sinceWhen":"\(sinceWhen)","sinceWhenQuote":"\(sinceWhen)","trigger":"Schleppen eines Blumenkübels","triggerQuote":"Schleppen eines Blumenkübels","localisation":"Nacken","localisationQuote":"Nacken","painIntensity":null,"painIntensityQuote":null,"character":"dumpf","characterQuote":"dumpf","aggravatingFactors":null,"aggravatingFactorsQuote":null,"relievingFactors":"unter der warmen Dusche","relievingFactorsQuote":"unter der warmen Dusche"}
+    ```
+    """
 }
 
 private struct InventedSpanModel: AnamnesisModelClient {

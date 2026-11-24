@@ -79,9 +79,10 @@ enum ExtractionPrompt {
     aggravatingFactors, aggravatingFactorsQuote, relievingFactors, relievingFactorsQuote. \
     Each text field has a value and a quote. painIntensity is an integer from 0 to 10 or null. \
     Quotes are verbatim transcript spans. Do not invent. Do not diagnose. Do not add a red flag. \
-    Do not suggest a test or a treatment. When the speaker corrects mid-sentence, keep only the \
-    corrected span, and that span must itself occur in the transcript. \
-    Example: seit zwei, nein drei Wochen yields value and quote seit drei Wochen.
+    Do not suggest a test or a treatment. When the speaker corrects mid-sentence, drop the rejected \
+    words. The value and the quote are the corrected words that still sit next to each other in the \
+    transcript. Do not stitch words that the transcript separates. \
+    Example: seit zwei, nein drei Wochen yields value and quote drei Wochen.
     """
 
     static func instructions(for variant: ExtractionVariant) -> String {

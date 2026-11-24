@@ -13,7 +13,7 @@ struct ExtractionSpikeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            LazyVStack(alignment: .leading, spacing: 16) {
                 Text(verbatim: readiness.spikeLabel)
                     .font(.headline)
                     .accessibilityIdentifier("spike.availability")
@@ -81,7 +81,6 @@ struct ExtractionSpikeView: View {
                 candidateCard(candidate)
             }
         }
-        .accessibilityIdentifier("spike.mlx.section")
     }
 
     private func candidateCard(_ candidate: MLXCandidate) -> some View {
@@ -110,7 +109,6 @@ struct ExtractionSpikeView: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 12))
-        .accessibilityIdentifier("spike.mlx.\(candidate.rawValue)")
     }
 
     @ViewBuilder

@@ -46,8 +46,12 @@ App Swift SHALL NOT contain `URLSession`, `URLRequest`, `import Network`, `NWCon
 C SHALL use `ExtractionPrompt.instructions(for: .improved)` plus one JSON suffix. The B instruction string SHALL NOT change. `MLXAnamnesisJSON` SHALL strip `<think>...</think>` and markdown fences, take the outermost JSON object, and parse into `RawAnamnesis`. After that, the spike SHALL call `SchemaMapping.quoted`, then `SpanGuard.apply`, then `FieldMatcher.compare`. SpanGuard, FieldMatcher, GermanInflection, and the pass/drop arithmetic inside `SpikeScore.tally` SHALL NOT change.
 
 #### Scenario: Mohr correction parses
+- **WHEN** C JSON for the bundled Mohr sentence contains sinceWhen value and quote `drei Wochen`
+- **THEN** `MLXAnamnesisJSON` parses that sinceWhen value, SpanGuard keeps it, and FieldMatcher reports `match` against that sentence's expected sinceWhen field
+
+#### Scenario: Stitched correction is dropped
 - **WHEN** C JSON for the bundled Mohr sentence contains sinceWhen value and quote `seit drei Wochen`
-- **THEN** `MLXAnamnesisJSON` parses that sinceWhen value, and SpanGuard plus FieldMatcher run against that sentence's expected sinceWhen field
+- **THEN** SpanGuard drops that sinceWhen, because those words are not a contiguous span of the transcript
 
 #### Scenario: Unsupported span is dropped
 - **WHEN** a C value is not a transcript span
@@ -58,11 +62,11 @@ C SHALL use `ExtractionPrompt.instructions(for: .improved)` plus one JSON suffix
 - **THEN** the C row's guarded text is the output of SpanGuard
 
 ### Requirement: C JSON contract
-The C JSON suffix SHALL ask for one JSON object with the same keys as `OptionalAnamnesisGeneration`, quotes that are verbatim transcript spans, and `painIntensity` an Int or null. It SHALL forbid diagnosis, a red flag, and a treatment suggestion. On a mid-sentence correction, the value and quote SHALL be the corrected span that occurs in the transcript.
+The C JSON suffix SHALL ask for one JSON object with the same keys as `OptionalAnamnesisGeneration`, quotes that are verbatim transcript spans, and `painIntensity` an Int or null. It SHALL forbid diagnosis, a red flag, and a treatment suggestion. On a mid-sentence correction, the value and the quote SHALL be the corrected words that still occur next to each other in the transcript. The suffix SHALL NOT ask the model to stitch separated words.
 
 #### Scenario: Correction example
 - **WHEN** the speaker says `seit zwei, nein drei Wochen`
-- **THEN** the suffix tells the model to keep value and quote `seit drei Wochen`
+- **THEN** the suffix tells the model to keep value and quote `drei Wochen`
 
 ### Requirement: Spike run and skipped unrun C
 `SpikeRunner` SHALL run A and B always, and a C variant only when its weights are `.ready`, except the UI-test fixture which supplies C text with no download. `SpikeScore.summarize` SHALL skip a variant that has no rows. The tally body SHALL stay as it is.
