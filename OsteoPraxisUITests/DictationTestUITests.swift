@@ -480,19 +480,20 @@ final class DictationTestUITests: XCTestCase {
     }
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        XCTAssertTrue(element.waitForExistence(timeout: 10))
         let window = app.windows.firstMatch
         let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82))
         let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.18))
         for _ in 0..<24 {
-            let frame = element.frame
-            let bounds = window.frame
-            if frame.height > 0, frame.minY >= bounds.minY + 80, frame.maxY <= bounds.maxY - 24 {
-                return
+            if element.exists {
+                let frame = element.frame
+                let bounds = window.frame
+                if frame.height > 0, frame.minY >= bounds.minY + 80, frame.maxY <= bounds.maxY - 24 {
+                    return
+                }
             }
             start.press(forDuration: 0.02, thenDragTo: end)
         }
-        XCTAssertTrue(element.frame.height > 0)
+        XCTAssertTrue(element.waitForExistence(timeout: 2))
     }
 
     private func waitUntilEnabled(_ element: XCUIElement) {

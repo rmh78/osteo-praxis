@@ -53,7 +53,7 @@ App Swift must not contain `URLSession`, `URLRequest`, `import Network`, `NWConn
 
 ### Prompt and generation
 
-C uses `ExtractionPrompt.instructions(for: .improved)` plus one JSON suffix. The B instruction string does not change. The suffix asks for one JSON object and nothing else, with the same keys as `OptionalAnamnesisGeneration` (value and quote per field, `painIntensity` an Int or null). Quotes are verbatim transcript spans. The model must not invent, diagnose, add a red flag, or suggest treatment. On a mid-sentence correction, it keeps only the corrected span, and that span must itself occur in the transcript.
+C uses `ExtractionPrompt.instructions(for: .improved)` plus one JSON suffix. The B instruction string does not change. The suffix asks for one JSON object and nothing else, with the same keys as `OptionalAnamnesisGeneration` (value and quote per field, `painIntensity` an Int or null). Quotes are verbatim transcript spans. The model must not invent, diagnose, add a red flag, or suggest treatment. On a mid-sentence correction, the value and the quote are the corrected words that still sit next to each other in the transcript. `seit zwei, nein drei Wochen` yields `drei Wochen`. SpanGuard requires a contiguous token window, so the suffix does not ask for the stitched phrase `seit drei Wochen`. That phrase is not a window of the transcript, and sentence 14's Soll is `drei Wochen`.
 
 Generation uses temperature 0 and about 800 max tokens. The parser strips `<think>...</think>` and markdown fences, then takes the outermost JSON object. `MLXAnamnesisJSON` is the boundary parse into `RawAnamnesis`. After that, `SchemaMapping.quoted` → `SpanGuard.apply` → `FieldMatcher.compare` is unchanged.
 
