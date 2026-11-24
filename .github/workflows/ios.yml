@@ -112,6 +112,7 @@ jobs:
             -scheme OsteoPraxis \
             -destination "$DEST" \
             -derivedDataPath "$PWD/build/DerivedData" \
+            -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
 
@@ -128,6 +129,7 @@ jobs:
             -resultBundlePath "$PWD/build/OsteoPraxis.xcresult" \
             -only-testing:OsteoPraxisTests \
             -parallel-testing-enabled NO \
+            -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
 
@@ -146,6 +148,7 @@ jobs:
             -parallel-testing-enabled NO \
             -retry-tests-on-failure \
             -test-iterations 2 \
+            -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
 
@@ -159,6 +162,7 @@ jobs:
             -configuration Release \
             -destination "$DEST" \
             -derivedDataPath "$PWD/build/DerivedDataRelease" \
+            -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
 

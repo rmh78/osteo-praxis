@@ -64,3 +64,11 @@ mv -f "$tmp" "${root}/Local.xcconfig"
 
 "$bin" generate
 test -d "${root}/OsteoPraxis.xcodeproj"
+
+resolved_dir="${root}/OsteoPraxis.xcodeproj/project.xcworkspace/xcshareddata/swiftpm"
+mkdir -p "$resolved_dir"
+cp "${root}/ci_scripts/Package.resolved" "${resolved_dir}/Package.resolved"
+test -s "${resolved_dir}/Package.resolved"
+
+mkdir -p "${HOME}/Library/org.swift.swiftpm/security"
+cp "${root}/ci_scripts/macros.json" "${HOME}/Library/org.swift.swiftpm/security/macros.json"
