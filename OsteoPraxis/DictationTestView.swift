@@ -126,7 +126,7 @@ struct DictationTestView: View {
     @ViewBuilder
     private var idleDetail: some View {
         if showsTestTools && showSpike {
-            ExtractionSpikeView(client: SpikeComposition.makeClient()) {
+            ExtractionSpikeView(client: SpikeComposition.makeClient(), channel: gate.channel) {
                 showSpike = false
             }
         } else {
