@@ -92,7 +92,7 @@ On `targetEnvironment(simulator)`, the spike shows a German and English banner t
 
 Ministral on device is loaded with `VLMModelFactory.shared.loadContainer` and `VLMRegistry.mistral3_3B_Instruct_4bit`. Qwen3 uses `LLMModelFactory.shared.loadContainer` and `LLMRegistry.qwen3_4b_4bit`.
 
-Command-line `xcodebuild` must pass `-skipMacroValidation` (or Trust & Enable `MLXHuggingFaceMacros` in Xcode). `ci_scripts/macros.json` records the 3.33.0 fingerprint `ca661dc6885f8603e911746838b60d312439a368` so Xcode Cloud can enable that macro without trusting every plugin.
+Command-line `xcodebuild` must pass `-skipMacroValidation` (or Trust & Enable `MLXHuggingFaceMacros` in Xcode). `ci_scripts/macros.json` records the 3.33.0 fingerprint `ca661dc6885f8603e911746838b60d312439a368` so Xcode Cloud can enable that macro without trusting every plugin. Xcode Cloud does not resolve package versions. `ci_post_clone.sh` copies `ci_scripts/Package.resolved` into the generated project after `xcodegen generate`.
 
 ### Entitlements and Release
 
