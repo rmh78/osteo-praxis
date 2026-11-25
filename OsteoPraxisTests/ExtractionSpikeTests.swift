@@ -40,16 +40,6 @@ struct ExtractionSpikeTests {
         #expect(ExtractionSelection.dictationVariant(channel: .hidden, usePreviousPrompt: false) == .improved)
         #expect(ExtractionSelection.dictationVariant(channel: .`internal`, usePreviousPrompt: false) == .improved)
         #expect(ExtractionSelection.dictationVariant(channel: .`internal`, usePreviousPrompt: true) == .current)
-        for channel in [DistributionChannel.hidden, .`internal`] {
-            for flag in [true, false] {
-                let variant = ExtractionSelection.dictationVariant(
-                    channel: channel,
-                    usePreviousPrompt: flag
-                )
-                #expect(variant.rawValue != "C-qwen3-4b")
-                #expect(variant.rawValue != "C-ministral-3b")
-            }
-        }
     }
 
     @Test @MainActor func extractorDefaultsToImproved() {
@@ -248,6 +238,47 @@ struct ExtractionSpikeTests {
         #expect(first?.raw.chiefComplaint.value == "stechenden Nackenschmerzen")
         #expect(first?.matchStates[.chiefComplaint] == .match)
         #expect(first?.outcome.fields.chiefComplaint == "stechenden Nackenschmerzen")
+        let csv = SpikeCSV.render(report)
+        #expect(csv.contains("summary,baseline,current,"))
+        #expect(csv.contains("summary,baseline,improved,"))
+        #expect(csv.contains("summary,practice,current,"))
+        #expect(csv.contains("summary,practice,improved,"))
+        #expect(csv.contains("summary,total,current,"))
+        #expect(csv.contains("summary,total,improved,"))
+        #expect(csv.contains("metric,meanLatencySeconds,current,"))
+        #expect(csv.contains("metric,meanLatencySeconds,improved,"))
+        #expect(csv.contains("metric,p95LatencySeconds,improved,"))
+        #expect(csv.contains("metric,peakFootprintBytes,improved,"))
+        #expect(!csv.contains("loadSeconds"))
+        #expect(report.metrics.map(\.variant) == [.current, .improved])
+    }
+
+    @Test func latencyMetricsUseMeanAndP95() {
+        let latencies = [1.0, 2.0, 3.0, 4.0, 5.0]
+        let rows = latencies.enumerated().map { index, latency in
+            SpikeRow(
+                sentenceID: String(format: "%02d", index + 1),
+                variant: .improved,
+                raw: RawAnamnesis(),
+                outcome: ExtractionOutcome(fields: ExtractedAnamnesis(), proposals: [:], droppedCount: 0),
+                matchStates: [:],
+                readiness: "available",
+                latency: latency
+            )
+        }
+        let metrics = SpikeMetrics.make(rows: rows, peaks: [.improved: 1_234])
+        #expect(metrics.count == 1)
+        #expect(metrics[0].meanLatencySeconds == 3)
+        #expect(metrics[0].p95LatencySeconds == 5)
+        #expect(metrics[0].peakFootprintBytes == 1_234)
+        let csv = SpikeCSV.render(
+            SpikeReport(rows: rows, summaries: SpikeScore.summarize(rows), metrics: metrics)
+        )
+        #expect(csv.contains("metric,meanLatencySeconds,improved,3.000"))
+        #expect(csv.contains("metric,p95LatencySeconds,improved,5.000"))
+        #expect(csv.contains("metric,peakFootprintBytes,improved,1234"))
+        #expect(!csv.contains("loadSeconds"))
+        #expect(!csv.contains("summary,baseline,current,"))
     }
 
     private func sampleRow(

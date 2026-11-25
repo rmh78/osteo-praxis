@@ -4,12 +4,10 @@ import UniformTypeIdentifiers
 
 struct ExtractionSpikeView: View {
     var client: any AnamnesisModelClient
-    var channel: DistributionChannel
     var onClose: () -> Void
     @State private var readiness: ModelReadiness = .checking
     @State private var report: SpikeReport?
     @State private var running = false
-    @State private var weights = MLXWeightStore()
 
     var body: some View {
         ScrollView {
@@ -22,7 +20,6 @@ struct ExtractionSpikeView: View {
                     set: { ExtractionChoice.usePreviousPrompt = $0 }
                 ))
                 .accessibilityIdentifier("spike.usePrevious")
-                mlxSection
                 Button("spike.run") {
                     Task { await run() }
                 }
@@ -67,77 +64,6 @@ struct ExtractionSpikeView: View {
         }
     }
 
-    private var mlxSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("spike.mlx.section")
-                .font(.headline)
-            #if targetEnvironment(simulator)
-            Text("spike.mlx.simulator")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("spike.mlx.simulator")
-            #endif
-            ForEach(MLXCandidate.allCases) { candidate in
-                candidateCard(candidate)
-            }
-        }
-    }
-
-    private func candidateCard(_ candidate: MLXCandidate) -> some View {
-        let state = weights.state(of: candidate)
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(LocalizedStringKey(candidate.titleKey))
-                .font(.subheadline.weight(.semibold))
-            Text(verbatim: candidate.rawValue)
-                .font(.caption.monospaced())
-                .foregroundStyle(.secondary)
-            stateLabel(candidate, state)
-            HStack {
-                Button("spike.mlx.download") {
-                    Task { await weights.download(candidate, channel: channel) }
-                }
-                .disabled(!MLXDownloadGate.allows(channel: channel) || running)
-                .accessibilityIdentifier("spike.mlx.\(candidate.rawValue).download")
-                if state.isReady {
-                    Button("spike.mlx.delete", role: .destructive) {
-                        weights.delete(candidate)
-                    }
-                    .accessibilityIdentifier("spike.mlx.\(candidate.rawValue).delete")
-                }
-            }
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 12))
-    }
-
-    @ViewBuilder
-    private func stateLabel(_ candidate: MLXCandidate, _ state: MLXWeightState) -> some View {
-        switch state {
-        case .notDownloaded:
-            Text("spike.mlx.notDownloaded")
-            Text("spike.mlx.size")
-            Text(verbatim: byteText(candidate.advertisedBytes))
-                .accessibilityIdentifier("spike.mlx.\(candidate.rawValue).size")
-        case .downloading(let received, let expected):
-            let fraction = expected > 0 ? Double(received) / Double(expected) : 0
-            ProgressView(value: fraction)
-            Text("spike.mlx.progress")
-            Text(verbatim: "\(Int((fraction * 100).rounded()))% \(byteText(received)) / \(byteText(expected))")
-                .accessibilityIdentifier("spike.mlx.\(candidate.rawValue).progress")
-        case .ready(let bytes):
-            Text("spike.mlx.ready")
-            Text(verbatim: byteText(bytes))
-                .accessibilityIdentifier("spike.mlx.\(candidate.rawValue).ready")
-        case .failed(let message):
-            Text("spike.mlx.failed")
-            Text(verbatim: message)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("spike.mlx.\(candidate.rawValue).failed")
-        }
-    }
-
     private func summary(_ report: SpikeReport) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("spike.summary")
@@ -159,7 +85,6 @@ struct ExtractionSpikeView: View {
                     metricLine("spike.metric.meanLatency", TrialCSV.seconds(item.meanLatencySeconds) + "s", item, "meanLatency")
                     metricLine("spike.metric.p95Latency", TrialCSV.seconds(item.p95LatencySeconds) + "s", item, "p95Latency")
                     metricLine("spike.metric.peakMemory", byteText(item.peakFootprintBytes), item, "peakMemory")
-                    metricLine("spike.metric.loadTime", TrialCSV.seconds(item.loadSeconds) + "s", item, "loadTime")
                 }
             }
         }
@@ -236,32 +161,7 @@ struct ExtractionSpikeView: View {
 
     private func run() async {
         running = true
-        let variants = SpikeSelection.runtimeVariants { weights.isReady($0) }
-        var loadSeconds: [ExtractionVariant: Double] = [:]
-        var peaks: [ExtractionVariant: Int64] = [:]
-        let skipLoad: Bool = {
-            #if DEBUG
-            ProcessInfo.processInfo.arguments.contains(AppModelContainer.uiTestFixturesArgument)
-            #else
-            false
-            #endif
-        }()
-        if !skipLoad {
-            for variant in variants {
-                guard let candidate = variant.mlxCandidate else { continue }
-                peaks[variant] = ProcessFootprint.bytes()
-                let started = ContinuousClock.now
-                _ = try? await MLXEngine.shared.ensureLoaded(candidate)
-                loadSeconds[variant] = Elapsed.seconds(since: started)
-                peaks[variant] = max(peaks[variant] ?? 0, ProcessFootprint.bytes())
-            }
-        }
-        report = await SpikeRunner.run(
-            client: client,
-            variants: variants,
-            loadSeconds: loadSeconds,
-            initialPeaks: peaks
-        )
+        report = await SpikeRunner.run(client: client)
         readiness = client.readiness(for: Locale(identifier: "de-DE"))
         running = false
     }
