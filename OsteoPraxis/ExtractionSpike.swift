@@ -29,14 +29,16 @@ enum ExtractionPrompt {
     """
 
     static let fieldLines = """
-    chiefComplaint: the complaint in the speaker's words.
-    sinceWhen: only the time span or the onset time, for example seit zehn Tagen or vor vier Monaten. Put the starting event in trigger, even when the event is inside a seit phrase.
-    trigger: the event that started the complaint, for example a race, rowing practice, a birth, or lifting a crate, even when that event is inside a seit phrase.
-    localisation: the body region named in the sentence, including a region that is only part of a compound word, plus the side when the speaker states one. A temple headache names the temple. Tension in the upper abdomen names the upper abdomen. Do not invent a region the sentence does not name.
-    painIntensity: the spoken score from 0 to 10.
-    character: quality words only, for example stechend, ziehend, dumpf. Never schlimmer or besser.
-    aggravatingFactors: what makes it worse.
-    relievingFactors: what makes it better.
+    chiefComplaint: the complaint in the speaker's words. Copy it verbatim.
+    sinceWhen: only the time span or the onset time, the shortest one, for example seit zehn Tagen or vor vier Monaten. After nein, keep the corrected time and drop the earlier one. A phrase with no time word is not a time span. Put the starting event in trigger, even when the event is inside a seit phrase.
+    trigger: the event that started the complaint, the shortest span, for example a race, rowing practice, a birth, or lifting a crate, even when that event is inside a seit phrase. Copy it verbatim. Do not copy a time span, the complaint, or an activity that only makes it worse. Leave trigger empty when that event is already the whole sinceWhen phrase.
+    localisation: the body region named in the sentence, including a region that is only part of a compound word, plus the side when the speaker states one. A temple headache names the temple. Tension in the upper abdomen names the upper abdomen. Copy every letter. Do not invent a side. Do not copy the whole complaint. Do not invent a region the sentence does not name.
+    painIntensity: the spoken score from 0 to 10. When the speaker gives two scores with bis, use the lower score and quote the whole range.
+    character: quality words only, for example stechend, ziehend, dumpf, pochend, or brennend, and a quality noun such as Spannungsgefühl. Never schlimmer or besser. Copy the word verbatim when the speaker says one.
+    aggravatingFactors: what makes it worse, the shortest activity. Do not repeat the body region.
+    relievingFactors: what makes it better, the shortest activity.
+    Leave a field empty when the speaker did not state it. Empty is an empty string, never keine Angabe, nicht angegeben, unbekannt, or unklar.
+    Copy each value as a contiguous span of the transcript. Do not change an ending.
     """
 
     static let fewShot = """
@@ -63,6 +65,19 @@ enum ExtractionPrompt {
     localisation: linke Ferse
     aggravatingFactors: nach langem Stehen
     relievingFactors: Wärme
+
+    Example:
+    <transcript>
+    Die Testperson sagt, der rechte Unterschenkel brenne seit fünf, nein acht Stunden nach einem Tritt gegen die Stufe, so drei bis vier, schlimmer beim Heben, besser im Sitzen.
+    </transcript>
+    chiefComplaint: der rechte Unterschenkel brenne
+    sinceWhen: acht Stunden
+    trigger: Tritt gegen die Stufe
+    localisation: rechter Unterschenkel
+    character: brenne
+    aggravatingFactors: beim Heben
+    relievingFactors: im Sitzen
+    painIntensity: 3
     """
 
     static func instructions(for variant: ExtractionVariant) -> String {
@@ -196,52 +211,52 @@ enum SchemaMapping {
 
 @Generable
 struct OptionalAnamnesisGeneration {
-    @Guide(description: "Exact quote from the transcript for the complaint in the speaker's words.")
+    @Guide(description: "Exact contiguous quote for the complaint. Empty when unstated. Never a placeholder.")
     var chiefComplaintQuote: String?
 
-    @Guide(description: "The complaint in the speaker's words, copied from the quote.")
+    @Guide(description: "The complaint in the speaker's words, copied verbatim from the quote. Empty when unstated, never keine Angabe.")
     var chiefComplaint: String?
 
-    @Guide(description: "Exact quote for the time span or onset time only.")
+    @Guide(description: "Exact contiguous quote for the shortest time span only. Empty when no time was stated.")
     var sinceWhenQuote: String?
 
-    @Guide(description: "Only the time span or onset time, copied from the quote. The event belongs in trigger.")
+    @Guide(description: "Only the shortest time span or onset time, copied verbatim. After nein, keep the corrected time. Empty when no time was stated.")
     var sinceWhen: String?
 
-    @Guide(description: "Exact quote for the event, even when it is inside a seit phrase.")
+    @Guide(description: "Exact contiguous quote for the shortest starting event. Empty when there is no event, or when that event is already the whole sinceWhen phrase.")
     var triggerQuote: String?
 
-    @Guide(description: "The event that started the complaint, even inside a seit phrase, copied from the quote.")
+    @Guide(description: "The shortest event that started the complaint, copied verbatim. Not a time span, not the complaint, and not an activity that only makes it worse. Empty when unstated or already used as the whole sinceWhen phrase.")
     var trigger: String?
 
-    @Guide(description: "Exact quote for the body region, including a region inside a compound, plus the side if stated.")
+    @Guide(description: "Exact contiguous quote for the body region and side. Empty when unstated.")
     var localisationQuote: String?
 
-    @Guide(description: "The body region named in the sentence, including a region inside a compound, plus the side if stated. Do not invent a region. Copied from the quote.")
+    @Guide(description: "The body region and the side, copied verbatim. Include the region, not the side alone. Do not invent a side, clip a word, or copy the whole complaint. Empty when unstated.")
     var localisation: String?
 
-    @Guide(description: "Exact quote for the spoken score from 0 to 10.")
+    @Guide(description: "Exact quote for the spoken score. For a bis range, quote the whole range.")
     var painIntensityQuote: String?
 
-    @Guide(description: "The spoken score from 0 to 10.")
+    @Guide(description: "The spoken score from 0 to 10. For two scores with bis, use the lower number.")
     var painIntensity: Int?
 
-    @Guide(description: "Exact quote for quality words only. Never schlimmer or besser.")
+    @Guide(description: "Exact contiguous quote for the quality word. Empty when the speaker said none.")
     var characterQuote: String?
 
-    @Guide(description: "Quality words only, for example stechend, ziehend, dumpf. Never schlimmer or besser. Copied from the quote.")
+    @Guide(description: "The quality word copied verbatim, for example stechend, ziehend, dumpf, pochend, or brennend, or a quality noun such as Spannungsgefühl. Never schlimmer or besser. Empty only when no quality word was said.")
     var character: String?
 
-    @Guide(description: "Exact quote for what makes it worse.")
+    @Guide(description: "Exact contiguous quote for the shortest worsening activity. Empty when unstated.")
     var aggravatingFactorsQuote: String?
 
-    @Guide(description: "What makes it worse, copied from the quote.")
+    @Guide(description: "The shortest activity that makes it worse, copied verbatim. Do not repeat the body region. Empty when unstated, never a placeholder.")
     var aggravatingFactors: String?
 
-    @Guide(description: "Exact quote for what makes it better.")
+    @Guide(description: "Exact contiguous quote for what makes it better. Empty when unstated.")
     var relievingFactorsQuote: String?
 
-    @Guide(description: "What makes it better, copied from the quote.")
+    @Guide(description: "The shortest activity that makes it better, copied verbatim. Empty when unstated.")
     var relievingFactors: String?
 }
 
@@ -502,6 +517,7 @@ enum SpikeRunner {
     ) async -> SpikeRow {
         var raw = RawAnamnesis()
         var latency = 0.0
+        var modelReturned = false
         if readiness == .available {
             let started = ContinuousClock.now
             if let produced = try? await client.complete(
@@ -510,13 +526,16 @@ enum SpikeRunner {
                 variant: variant
             ) {
                 raw = produced
+                modelReturned = true
             }
             latency = Elapsed.seconds(since: started)
         }
-        let outcome = SpanGuard.apply(
+        let outcome = ExtractionPipeline.outcome(
             transcript: sentence.text,
-            quoted: SchemaMapping.quoted(from: raw),
-            locale: locale
+            raw: raw,
+            variant: variant,
+            locale: locale,
+            normalize: modelReturned
         )
         return SpikeRow(
             sentenceID: sentence.id,

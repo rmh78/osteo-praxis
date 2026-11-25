@@ -220,7 +220,7 @@ enum SpanGuard {
         if let pain = quoted.painIntensity {
             let scoreIsSupported = (0...10).contains(pain.score)
                 && supported(value: pain.quote, quote: pain.quote, transcript: transcript, locale: locale)
-                && SpokenIntensity.score(in: pain.quote, locale: locale) == pain.score
+                && SpokenIntensity.supports(score: pain.score, in: pain.quote, locale: locale)
             if scoreIsSupported {
                 fields.painIntensity = pain.score
             } else {
@@ -267,6 +267,31 @@ enum SpokenIntensity {
             return numbers[0]
         }
         return nil
+    }
+
+    static func supports(score: Int, in quote: String, locale: Locale = Locale(identifier: "de-DE")) -> Bool {
+        if self.score(in: quote, locale: locale) == score {
+            return true
+        }
+        guard let range = range(in: quote, locale: locale) else { return false }
+        return score == range.low || score == range.high
+    }
+
+    static func range(in quote: String, locale: Locale = Locale(identifier: "de-DE")) -> (low: Int, high: Int)? {
+        let tokens = TranscriptText.words(quote, locale: locale)
+        guard let bis = tokens.firstIndex(of: "bis"), bis > 0, tokens.index(after: bis) < tokens.endIndex else {
+            return nil
+        }
+        let highIndex = tokens.index(after: bis)
+        guard let low = wordValue(tokens[tokens.index(before: bis)], allowArticle: true),
+              let high = wordValue(tokens[highIndex], allowArticle: true),
+              (0...10).contains(low),
+              (0...10).contains(high),
+              low <= high,
+              !(high == 10 && low <= 1) else {
+            return nil
+        }
+        return (low, high)
     }
 
     private static func slashScore(in quote: String) -> Int? {

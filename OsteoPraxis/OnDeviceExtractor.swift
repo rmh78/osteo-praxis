@@ -64,7 +64,12 @@ struct OnDeviceExtractor: AnamnesisExtracting {
             locale: locale,
             variant: variant()
         )
-        return SpanGuard.apply(transcript: transcript, quoted: SchemaMapping.quoted(from: raw), locale: locale)
+        return ExtractionPipeline.outcome(
+            transcript: transcript,
+            raw: raw,
+            variant: variant(),
+            locale: locale
+        )
     }
 }
 

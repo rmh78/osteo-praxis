@@ -2,22 +2,22 @@ import Foundation
 
 enum NegatedPhrase {
     static func directlyNegates(value: String, in transcript: String, locale: Locale) -> Bool {
-        let valueTokens = TranscriptText.canonicalTokens(value, locale: locale)
-        guard !valueTokens.isEmpty else { return false }
-        if valueTokens.first == "kein" || valueTokens.first == "keine" {
+        let valueTokens = TranscriptWindow.tokenize(value, locale: locale)
+        guard let first = valueTokens.first else { return false }
+        if first.canonical == "kein" || first.canonical == "keine" {
             return true
         }
-        let tokens = TranscriptText.canonicalTokens(transcript, locale: locale)
-        guard valueTokens.count <= tokens.count else { return false }
-        let last = tokens.count - valueTokens.count
-        for start in 0...last {
-            guard Array(tokens[start..<(start + valueTokens.count)]) == valueTokens else { continue }
-            let from = max(0, start - 4)
-            let lookback = tokens[from..<start]
-            if lookback.contains(where: { $0 == "kein" || $0 == "keine" }) {
-                return true
-            }
+        let source = TranscriptWindow.tokenize(transcript, locale: locale)
+        guard let range = TranscriptWindow.find(valueTokens, in: source, inflection: false) else {
+            return false
         }
-        return false
+        let start = source[range.lowerBound].start
+        let before = transcript[..<start]
+        let separators: Set<Character> = [",", ".", ";", ":", "!", "?"]
+        let clauseStart = before.lastIndex(where: { separators.contains($0) })
+            .map { transcript.index(after: $0) } ?? transcript.startIndex
+        let clause = String(transcript[clauseStart..<start])
+        let clauseTokens = TranscriptText.canonicalTokens(clause, locale: locale)
+        return clauseTokens.contains("kein") || clauseTokens.contains("keine")
     }
 }
