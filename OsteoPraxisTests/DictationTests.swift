@@ -121,6 +121,19 @@ struct DictationTests {
         #expect(stated.fields.aggravatingFactors == "beim Bücken")
     }
 
+    @Test func negationStopsAtAClauseBoundary() {
+        let transcript = "Testperson Salbei hat brennende Schmerzen an der rechten Ferse seit zehn Tagen, sechs von zehn, kein Auslöser bekannt, schlimmer barfuß, besser im Schuh."
+        let outcome = SpanGuard.apply(
+            transcript: transcript,
+            quoted: QuotedAnamnesis(
+                aggravatingFactors: QuotedValue(value: "schlimmer barfuß", quote: "schlimmer barfuß")
+            )
+        )
+        #expect(outcome.fields.aggravatingFactors == "schlimmer barfuß")
+        #expect(outcome.droppedCount == 0)
+        #expect(!NegatedPhrase.directlyNegates(value: "barfuß", in: transcript, locale: Locale(identifier: "de-DE")))
+    }
+
     @Test func spanGuardKeepsAnEnglishPainScore() {
         let quoted = QuotedAnamnesis(
             painIntensity: QuotedPain(score: 6, quote: "six out of ten")
@@ -173,6 +186,12 @@ struct DictationTests {
         #expect(SpokenIntensity.score(in: "eine sechs") == 6)
         #expect(SpokenIntensity.score(in: "auf einer Skala von eins bis zehn bei sieben") == 7)
         #expect(SpokenIntensity.score(in: "sieben bis acht") == nil)
+        #expect(SpokenIntensity.range(in: "fünf bis sechs")?.low == 5)
+        #expect(SpokenIntensity.range(in: "fünf bis sechs")?.high == 6)
+        #expect(SpokenIntensity.range(in: "eins bis zehn") == nil)
+        #expect(SpokenIntensity.supports(score: 5, in: "fünf bis sechs"))
+        #expect(SpokenIntensity.supports(score: 6, in: "so fünf bis sechs"))
+        #expect(!SpokenIntensity.supports(score: 7, in: "fünf bis sechs"))
         #expect(SpokenIntensity.score(in: "ein von zehn") == 1)
         #expect(SpokenIntensity.score(in: "sechs von zehn") == 6)
     }
