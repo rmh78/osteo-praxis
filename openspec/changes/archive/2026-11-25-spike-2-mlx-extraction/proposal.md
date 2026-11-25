@@ -1,7 +1,5 @@
 # Proposal
 
-Superseded on 2026-11-25 by `remove-mlx-extraction`. These deltas were not merged into `openspec/specs/`. Do not apply them. The measured result is recorded on that change.
-
 ## Why
 
 Variant B on device is the current baseline. It scores 60/70 with 3 drops on the baseline set, 47/55 with 1 drop on the practice set, and 107/125 with 4 drops in total. Harald wants to measure whether on-device MLX Qwen3 4B 4-bit and Ministral 3B 4-bit extract the same 8 anamnesis fields better than that. The quality bar he will judge later is baseline at least 63/70 with at most 1 drop. This change wires that measurement. It does not claim that score.
