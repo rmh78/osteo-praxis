@@ -263,38 +263,6 @@ final class DictationTestUITests: XCTestCase {
         XCTFail("window \(frame)")
     }
 
-    func testExtractionSpikeMLXInGerman() {
-        let app = launch(language: "de", locale: "de_DE", extra: ["-uiTestMLXSpike"])
-        let open = app.buttons["spike.open"]
-        XCTAssertTrue(open.waitForExistence(timeout: 30))
-        open.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["spike.mlx.simulator"].firstMatch.waitForExistence(timeout: 5))
-        let qwenProgress = app.descendants(matching: .any)["spike.mlx.C-qwen3-4b.progress"].firstMatch
-        XCTAssertTrue(qwenProgress.waitForExistence(timeout: 5))
-        XCTAssertTrue(qwenProgress.label.contains("%"))
-        XCTAssertTrue(qwenProgress.label.contains("/"))
-        let ministralProgress = app.descendants(matching: .any)["spike.mlx.C-ministral-3b.progress"].firstMatch
-        XCTAssertTrue(ministralProgress.waitForExistence(timeout: 5))
-        XCTAssertTrue(ministralProgress.label.contains("%"))
-        attach(app, name: "spike-mlx-download-de")
-        app.buttons["spike.run"].tap()
-        let summary = app.descendants(matching: .any)["spike.summary"].firstMatch
-        XCTAssertTrue(summary.waitForExistence(timeout: 20))
-        XCTAssertTrue(summary.label.contains("current"))
-        XCTAssertTrue(summary.label.contains("improved"))
-        XCTAssertTrue(summary.label.contains("C-qwen3-4b"))
-        XCTAssertTrue(summary.label.contains("C-ministral-3b"))
-        XCTAssertTrue(summary.label.contains("/70"))
-        XCTAssertTrue(summary.label.contains("/55"))
-        XCTAssertTrue(summary.label.contains("/125"))
-        XCTAssertTrue(summary.label.contains("Mittlere Latenz"))
-        XCTAssertTrue(summary.label.contains("p95-Latenz"))
-        XCTAssertTrue(summary.label.contains("Spitzenspeicher"))
-        XCTAssertTrue(summary.label.contains("Ladezeit"))
-        XCTAssertTrue(app.descendants(matching: .any)["spike.export"].firstMatch.exists)
-        attach(app, name: "spike-mlx-summary-de")
-    }
-
     func testExtractionSpikeInGerman() {
         openSpike(
             language: "de",
@@ -367,11 +335,19 @@ final class DictationTestUITests: XCTestCase {
         XCTAssertTrue(availability.waitForExistence(timeout: 5))
         XCTAssertTrue(availability.label.contains("available"))
         XCTAssertTrue(app.descendants(matching: .any)["spike.usePrevious"].firstMatch.exists)
-        app.buttons["spike.run"].tap()
+        let run = app.buttons["spike.run"]
+        XCTAssertEqual(run.label, language == "de" ? "Beide Varianten starten" : "Run both variants")
+        run.tap()
         let summaryElement = app.descendants(matching: .any)["spike.summary"].firstMatch
         XCTAssertTrue(summaryElement.waitForExistence(timeout: 10))
         XCTAssertTrue(summaryElement.label.contains("current"))
         XCTAssertTrue(summaryElement.label.contains("improved"))
+        XCTAssertFalse(summaryElement.label.contains("C-qwen3-4b"))
+        XCTAssertFalse(summaryElement.label.contains("C-ministral-3b"))
+        XCTAssertTrue(summaryElement.label.contains(language == "de" ? "Mittlere Latenz" : "Mean latency"))
+        XCTAssertTrue(summaryElement.label.contains(language == "de" ? "p95-Latenz" : "p95 latency"))
+        XCTAssertTrue(summaryElement.label.contains(language == "de" ? "Spitzenspeicher" : "Peak memory"))
+        XCTAssertFalse(summaryElement.label.contains(language == "de" ? "Ladezeit" : "Load time"))
         XCTAssertTrue(summaryElement.label.contains(language == "de" ? "Bestanden" : "Passed"))
         XCTAssertTrue(summaryElement.label.contains(language == "de" ? "Bisheriger Satz" : "Baseline set"))
         XCTAssertTrue(summaryElement.label.contains(language == "de" ? "Neuer Satz" : "New set"))

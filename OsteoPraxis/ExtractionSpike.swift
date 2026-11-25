@@ -1,24 +1,17 @@
+import Darwin
 import Foundation
 import FoundationModels
 
 enum ExtractionVariant: String, CaseIterable, Identifiable, Sendable {
     case current
     case improved
-    case cQwen3_4b = "C-qwen3-4b"
-    case cMinistral3b = "C-ministral-3b"
-
-    static let foundation: [ExtractionVariant] = [.current, .improved]
 
     var id: String { rawValue }
-
-    var mlxCandidate: MLXCandidate? { MLXCandidate(rawValue: rawValue) }
 
     var titleKey: String {
         switch self {
         case .current: "spike.variant.current"
         case .improved: "spike.variant.improved"
-        case .cQwen3_4b: "spike.variant.qwen"
-        case .cMinistral3b: "spike.variant.ministral"
         }
     }
 }
@@ -72,27 +65,12 @@ enum ExtractionPrompt {
     relievingFactors: Wärme
     """
 
-    static let jsonSuffix = """
-    Return one JSON object and nothing else. Use these keys: \
-    chiefComplaint, chiefComplaintQuote, sinceWhen, sinceWhenQuote, trigger, triggerQuote, \
-    localisation, localisationQuote, painIntensity, painIntensityQuote, character, characterQuote, \
-    aggravatingFactors, aggravatingFactorsQuote, relievingFactors, relievingFactorsQuote. \
-    Each text field has a value and a quote. painIntensity is an integer from 0 to 10 or null. \
-    Quotes are verbatim transcript spans. Do not invent. Do not diagnose. Do not add a red flag. \
-    Do not suggest a test or a treatment. When the speaker corrects mid-sentence, drop the rejected \
-    words. The value and the quote are the corrected words that still sit next to each other in the \
-    transcript. Do not stitch words that the transcript separates. \
-    Example: seit zwei, nein drei Wochen yields value and quote drei Wochen.
-    """
-
     static func instructions(for variant: ExtractionVariant) -> String {
         switch variant {
         case .current:
             current
         case .improved:
             current + "\n" + localeLine + "\n" + fieldLines + "\n" + fewShot
-        case .cQwen3_4b, .cMinistral3b:
-            instructions(for: .improved) + "\n" + jsonSuffix
         }
     }
 }
@@ -102,7 +80,7 @@ enum ExtractionRequest {
         switch variant {
         case .current:
             GenerationOptions()
-        case .improved, .cQwen3_4b, .cMinistral3b:
+        case .improved:
             GenerationOptions(samplingMode: .greedy, temperature: 0)
         }
     }
@@ -336,8 +314,6 @@ struct SystemAnamnesisModel: AnamnesisModelClient {
                 options: options
             )
             return SchemaMapping.raw(from: response.content)
-        case .cQwen3_4b, .cMinistral3b:
-            throw ExtractionFailure.unavailable
         }
     }
 }
@@ -376,6 +352,63 @@ struct SpikeSummary: Equatable, Sendable, Identifiable {
     var dropped: Int
 
     var id: String { "\(cohort.rawValue).\(variant.rawValue)" }
+}
+
+enum ProcessFootprint {
+    static func bytes() -> Int64 {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(
+            MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size
+        )
+        let status = withUnsafeMutablePointer(to: &info) { pointer in
+            pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { rebound in
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), rebound, &count)
+            }
+        }
+        guard status == KERN_SUCCESS else { return 0 }
+        return Int64(info.phys_footprint)
+    }
+}
+
+struct SpikeVariantMetrics: Equatable, Sendable, Identifiable {
+    var variant: ExtractionVariant
+    var meanLatencySeconds: Double
+    var p95LatencySeconds: Double
+    var peakFootprintBytes: Int64
+
+    var id: String { variant.rawValue }
+}
+
+enum SpikeMetrics {
+    static func make(
+        rows: [SpikeRow],
+        peaks: [ExtractionVariant: Int64]
+    ) -> [SpikeVariantMetrics] {
+        let variants = ExtractionVariant.allCases.filter { variant in
+            rows.contains { $0.variant == variant }
+        }
+        return variants.map { variant in
+            let latencies = rows.filter { $0.variant == variant }.map(\.latency)
+            return SpikeVariantMetrics(
+                variant: variant,
+                meanLatencySeconds: mean(latencies),
+                p95LatencySeconds: p95(latencies),
+                peakFootprintBytes: peaks[variant] ?? 0
+            )
+        }
+    }
+
+    static func mean(_ values: [Double]) -> Double {
+        guard !values.isEmpty else { return 0 }
+        return values.reduce(0, +) / Double(values.count)
+    }
+
+    static func p95(_ values: [Double]) -> Double {
+        guard !values.isEmpty else { return 0 }
+        let sorted = values.sorted()
+        let index = max(0, Int((Double(sorted.count) * 0.95).rounded(.up)) - 1)
+        return sorted[index]
+    }
 }
 
 struct SpikeReport: Equatable, Sendable {
@@ -438,16 +471,14 @@ enum SpikeScore {
 enum SpikeRunner {
     static func run(
         client: any AnamnesisModelClient,
-        locale: Locale = Locale(identifier: "de-DE"),
-        variants: [ExtractionVariant] = ExtractionVariant.foundation,
-        loadSeconds: [ExtractionVariant: Double] = [:],
-        initialPeaks: [ExtractionVariant: Int64] = [:]
+        locale: Locale = Locale(identifier: "de-DE")
     ) async -> SpikeReport {
         let readiness = client.readiness(for: locale)
+        let variants = ExtractionVariant.allCases
         var rows: [SpikeRow] = []
-        var peaks = initialPeaks
+        var peaks: [ExtractionVariant: Int64] = [:]
         for variant in variants {
-            peaks[variant] = max(peaks[variant] ?? 0, ProcessFootprint.bytes())
+            peaks[variant] = ProcessFootprint.bytes()
         }
         for sentence in DictationTestSet.sentences {
             for variant in variants {
@@ -458,7 +489,7 @@ enum SpikeRunner {
         return SpikeReport(
             rows: rows,
             summaries: SpikeScore.summarize(rows),
-            metrics: SpikeMetrics.make(rows: rows, loadSeconds: loadSeconds, peaks: peaks)
+            metrics: SpikeMetrics.make(rows: rows, peaks: peaks)
         )
     }
 
@@ -541,7 +572,6 @@ enum SpikeCSV {
             lines.append(metric("meanLatencySeconds", item.variant, TrialCSV.seconds(item.meanLatencySeconds)))
             lines.append(metric("p95LatencySeconds", item.variant, TrialCSV.seconds(item.p95LatencySeconds)))
             lines.append(metric("peakFootprintBytes", item.variant, String(item.peakFootprintBytes)))
-            lines.append(metric("loadSeconds", item.variant, TrialCSV.seconds(item.loadSeconds)))
         }
         return "\u{FEFF}" + lines.joined(separator: "\r\n") + "\r\n"
     }
@@ -581,9 +611,6 @@ enum SpikeComposition {
             return FixtureSpikeModel()
         }
         #endif
-        return RoutingAnamnesisModel(
-            foundation: SystemAnamnesisModel(),
-            mlx: MLXAnamnesisModel()
-        )
+        return SystemAnamnesisModel()
     }
 }
