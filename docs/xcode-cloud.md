@@ -25,7 +25,6 @@ Use team 7H4A6PWSPS. Do not use team K7NUUHY6NB.
 4. It downloads XcodeGen 2.47.0 and checks the zip SHA-256.
 5. It writes `DEVELOPMENT_TEAM` and `CURRENT_PROJECT_VERSION` to `Local.xcconfig`.
 6. It runs `xcodegen generate`.
-7. It copies `ci_scripts/Package.resolved` into the generated project. Xcode Cloud does not resolve package versions on its own. The file pins mlx-swift-lm 3.33.0 and the Hugging Face packages that pin needs.
 
 `Signing.xcconfig` includes `Local.xcconfig` and sets automatic signing. The app target and both test targets use that file. `ITSAppUsesNonExemptEncryption` is NO. `PrivacyInfo.xcprivacy` is a resource of the app target. `TestFlight/WhatToTest.de-DE.txt` and `TestFlight/WhatToTest.en-US.txt` are the tester notes. They describe the fictional dictation test only.
 
