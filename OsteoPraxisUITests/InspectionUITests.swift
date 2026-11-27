@@ -31,6 +31,30 @@ final class InspectionUITests: XCTestCase {
             "frame \(sketch.frame) value \(sketch.value ?? "")"
         )
         XCTAssertTrue(row(in: app).waitForExistence(timeout: 5))
+        assertEditorRow(
+            in: app,
+            left: "Links",
+            right: "Rechts",
+            midline: "Mittellinie",
+            bilateral: "Beidseitig"
+        )
+
+        let pinID = rowPinID(in: app)
+        tapSide("bilateral", in: app)
+        assertFrontPair(pinID: pinID, in: app)
+        tapSide("left", in: app)
+        XCTAssertTrue(element("appointment.inspection.pin.\(pinID).stored", in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(element("appointment.inspection.pin.\(pinID).mirror", in: app).waitForExistence(timeout: 1))
+        tapSide("bilateral", in: app)
+        app.buttons["appointment.inspection.category.guardingMovement"].tap()
+        assertEditorRow(
+            in: app,
+            left: "Links",
+            right: "Rechts",
+            midline: "Mittellinie",
+            bilateral: "Beidseitig"
+        )
+        attach(app, name: "inspection-pin-layout-bilateral-de")
 
         app.buttons["appointment.inspection.view.side"].tap()
         let sketchAfter = app.descendants(matching: .any)["appointment.inspection.sketch"].firstMatch
@@ -40,8 +64,11 @@ final class InspectionUITests: XCTestCase {
         XCTAssertTrue(required.waitForExistence(timeout: 5))
         XCTAssertEqual(required.label, "Patientenseite wählen")
 
-        app.buttons["appointment.inspection.side.left"].tap()
+        tapSide("bilateral", in: app)
         XCTAssertFalse(required.waitForExistence(timeout: 1))
+        let sideID = rowPinID(in: app)
+        XCTAssertTrue(element("appointment.inspection.pin.\(sideID).badge", in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(element("appointment.inspection.pin.\(sideID).mirror", in: app).exists)
 
         type("ruhig", into: field("appointment.inspection.breathing", in: app), in: app)
         type("unauffällig", into: field("appointment.inspection.skin", in: app), in: app)
@@ -71,11 +98,35 @@ final class InspectionUITests: XCTestCase {
         XCTAssertTrue(sketch.waitForExistence(timeout: 5))
         tapSketch(sketch, x: 0.25, y: 0.4, in: app)
         XCTAssertTrue(row(in: app).waitForExistence(timeout: 5), app.debugDescription)
+        assertEditorRow(
+            in: app,
+            left: "Left",
+            right: "Right",
+            midline: "Midline",
+            bilateral: "Bilateral"
+        )
 
-        let patientSide = app.staticTexts["appointment.inspection.side.label"]
+        let patientSide = app.descendants(matching: .any)["appointment.inspection.side.label"].firstMatch
         reveal(patientSide, in: app)
         XCTAssertTrue(patientSide.waitForExistence(timeout: 5))
         XCTAssertEqual(patientSide.label, "Patient side")
+
+        let pinID = rowPinID(in: app)
+        tapSide("bilateral", in: app)
+        assertFrontPair(pinID: pinID, in: app)
+        tapSide("left", in: app)
+        XCTAssertTrue(element("appointment.inspection.pin.\(pinID).stored", in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(element("appointment.inspection.pin.\(pinID).mirror", in: app).waitForExistence(timeout: 1))
+        tapSide("bilateral", in: app)
+        app.buttons["appointment.inspection.category.guardingMovement"].tap()
+        assertEditorRow(
+            in: app,
+            left: "Left",
+            right: "Right",
+            midline: "Midline",
+            bilateral: "Bilateral"
+        )
+        attach(app, name: "inspection-pin-layout-bilateral-en")
 
         let breathing = field("appointment.inspection.breathing", in: app)
         reveal(breathing, in: app)
@@ -115,6 +166,111 @@ final class InspectionUITests: XCTestCase {
         app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier BEGINSWITH %@", "appointment.inspection.row.")
         ).firstMatch
+    }
+
+    private func rowPinID(in app: XCUIApplication) -> String {
+        let identifier = row(in: app).identifier
+        let prefix = "appointment.inspection.row."
+        XCTAssertTrue(identifier.hasPrefix(prefix), identifier)
+        return String(identifier.dropFirst(prefix.count))
+    }
+
+    private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        let matches = app.descendants(matching: .any).matching(identifier: identifier)
+        var best = matches.firstMatch
+        var bestArea = CGFloat.greatestFiniteMagnitude
+        for index in 0..<min(matches.count, 8) {
+            let item = matches.element(boundBy: index)
+            guard item.exists else { continue }
+            let area = item.frame.width * item.frame.height
+            if area > 1, area < bestArea {
+                best = item
+                bestArea = area
+            }
+        }
+        return best
+    }
+
+    private func editor(in app: XCUIApplication) -> XCUIElement {
+        element("appointment.inspection.editor.\(rowPinID(in: app))", in: app)
+    }
+
+    private func visible(_ identifier: String, in editor: XCUIElement, app: XCUIApplication) -> XCUIElement {
+        let matches = app.descendants(matching: .any).matching(identifier: identifier)
+        var fallback = matches.firstMatch
+        for index in 0..<min(matches.count, 12) {
+            let item = matches.element(boundBy: index)
+            guard item.exists else { continue }
+            let frame = item.frame
+            if frame.width > 1, frame.height > 1, editor.frame.intersects(frame) {
+                return item
+            }
+            if frame.width > fallback.frame.width {
+                fallback = item
+            }
+        }
+        return fallback
+    }
+
+    private func tapSide(_ rawValue: String, in app: XCUIApplication) {
+        let editor = editor(in: app)
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        visible("appointment.inspection.side.\(rawValue)", in: editor, app: app).tap()
+    }
+
+    private func assertEditorRow(
+        in app: XCUIApplication,
+        left: String,
+        right: String,
+        midline: String,
+        bilateral: String
+    ) {
+        let editor = editor(in: app)
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        XCTAssertLessThan(editor.frame.height, 56)
+
+        let menu = visible("appointment.inspection.category.menu", in: editor, app: app)
+        let leftButton = visible("appointment.inspection.side.left", in: editor, app: app)
+        let rightButton = visible("appointment.inspection.side.right", in: editor, app: app)
+        let midlineButton = visible("appointment.inspection.side.midline", in: editor, app: app)
+        let bilateralButton = visible("appointment.inspection.side.bilateral", in: editor, app: app)
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        XCTAssertTrue(leftButton.waitForExistence(timeout: 5))
+
+        let midYs = [menu, leftButton, rightButton, midlineButton, bilateralButton].map(\.frame.midY)
+        let spread = (midYs.max() ?? 0) - (midYs.min() ?? 0)
+        XCTAssertLessThanOrEqual(spread, 8, "midY \(midYs)")
+
+        XCTAssertGreaterThanOrEqual(menu.frame.minX, editor.frame.minX - 1)
+        XCTAssertLessThanOrEqual(bilateralButton.frame.maxX, editor.frame.maxX + 1)
+
+        XCTAssertEqual(leftButton.label, left)
+        XCTAssertEqual(rightButton.label, right)
+        XCTAssertEqual(midlineButton.label, midline)
+        XCTAssertEqual(bilateralButton.label, bilateral)
+        for button in [leftButton, rightButton, midlineButton, bilateralButton] {
+            XCTAssertFalse(button.label.contains("…"), button.label)
+            XCTAssertFalse(button.label.contains("..."), button.label)
+        }
+    }
+
+    private func assertFrontPair(pinID: String, in app: XCUIApplication) {
+        let stored = element("appointment.inspection.pin.\(pinID).stored", in: app)
+        let mirror = element("appointment.inspection.pin.\(pinID).mirror", in: app)
+        XCTAssertTrue(stored.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(mirror.waitForExistence(timeout: 5), app.debugDescription)
+        let sketch = element("appointment.inspection.sketch", in: app)
+        XCTAssertLessThan(
+            stored.frame.midX,
+            sketch.frame.midX,
+            "stored \(stored.frame) mirror \(mirror.frame) sketch \(sketch.frame)"
+        )
+        XCTAssertGreaterThan(
+            mirror.frame.midX,
+            sketch.frame.midX,
+            "stored \(stored.frame) mirror \(mirror.frame) sketch \(sketch.frame)"
+        )
+        XCTAssertLessThanOrEqual(abs(stored.frame.midY - mirror.frame.midY), 8)
     }
 
     private func openInspection(in app: XCUIApplication) {
@@ -169,15 +325,33 @@ final class InspectionUITests: XCTestCase {
 
     private func paste(_ text: String, into element: XCUIElement, in app: XCUIApplication) -> Bool {
         UIPasteboard.general.string = text
-        element.typeKey("a", modifierFlags: .command)
-        element.typeKey("v", modifierFlags: .command)
+        replaceSelection(in: element)
         if waitForValue(text, on: element, timeout: 4) { return true }
         let value = element.value as? String ?? ""
         if value == text { return true }
-        guard value == text + text else { return false }
+        if value == text + text {
+            replaceSelection(in: element)
+            return waitForValue(text, on: element, timeout: 3)
+        }
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 1.2)
+        for label in ["Paste", "Einsetzen"] {
+            let item = app.menuItems[label]
+            if item.waitForExistence(timeout: 1), item.isHittable {
+                item.tap()
+                return waitForValue(text, on: element, timeout: 1.5)
+            }
+            let button = app.buttons[label]
+            if button.exists, button.isHittable {
+                button.tap()
+                return waitForValue(text, on: element, timeout: 1.5)
+            }
+        }
+        return false
+    }
+
+    private func replaceSelection(in element: XCUIElement) {
         element.typeKey("a", modifierFlags: .command)
         element.typeKey("v", modifierFlags: .command)
-        return waitForValue(text, on: element, timeout: 3)
     }
 
     private func waitForValue(_ text: String, on element: XCUIElement, timeout: TimeInterval) -> Bool {
