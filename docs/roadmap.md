@@ -36,10 +36,11 @@ The target device is an iPad Air 11-inch (M3). The M4 simulator is the CI stand-
 | C04 | `appointment-dictation` | Dictate the anamnesis into the appointment on device. Empty fields take a kept extraction and show Dictated until edit or confirm. A typed field keeps its text and shows an offer. A nil outcome stores the transcript only. Audio is deleted after recognition. Archive replaces swipe delete. Confirmed patient delete states the appointment count. No diagnosis, no red-flag detection, no free-form summary, no body sketch, no iCloud. |
 |  | `extend-extraction-testset` | Eight fictional practice dictations. The spike summary and CSV keep the baseline score as matches over the 70 non-empty fields, and show the new set and the total with the same rule. Prompts stay as they are. |
 |  | `remove-mlx-extraction` | Spike 2 is withdrawn. Extraction stays on Apple Foundation Models. The spike still runs current and improved and exports mean latency, p95 latency, and peak memory. |
+|  | `inspection-body-sketch` | Step 2 shows a body sketch with six pin categories, Front, Back, and Side, patient side, inspection direction, an optional posture chip, breathing, skin, and the existing visual-findings note. Position tabs are not shown. The rest of C07 stays open. |
 |     | `calendar-local` | S5 day/week, create/move/cancel, overlap warning, kind default; no EventKit. |
 | C05 | `case-flow-shell` | S6 + S7 4-step stepper with school-point mapping as data, origin markers, exam-mode timer (default off), "Create appointment now" ≤ 2 taps (UI test), episodes, autosave ≤ 1 s, audit trail after done. |
 | C06 | `catalogs-and-templates` | Default school catalogs (tests, techniques incl. "custom", patterns, regions, safety items) as data, user templates/checklists CRUD, apply template test. |
-| C07 | `steps-1-3-findings-manual` | Anamnesis in school order + app-addition group, system review with examples, short summary; inspection pins, breathing, skin; exam system grid with quick test, leading system, symptom-area rows, radiating → neuro-tests block, mandatory laterality. |
+| C07 | `steps-1-3-findings-manual` | Anamnesis in school order and the app-addition group, system review with examples, short summary, and the exam system grid with a quick test, leading system, symptom-area rows, radiating to a neuro-tests block, and mandatory laterality. The Step 2 pin sketch, breathing, and skin are delivered by `inspection-body-sketch`. |
 | C08 | `safety-checklist-gate` | Step 4 locked until all answered; static identical hint; decision required; follow-up confirm unchanged; item text snapshot test. |
 | C09 | `working-hypothesis` | Required hypothesis (finish blocked when empty), dysfunction rows primary/secondary, static autocomplete, no prefill test. |
 | C10 | `treatment-and-closing` | Entry point + reason, technique rows with rank, retest linked to step-3 rows, comparison inspection, change assessment, closing conversation (next visit when + why required); "same as last time"; ≤ 90 s usability check. |
@@ -68,8 +69,7 @@ The target device is an iPad Air 11-inch (M3). The M4 simulator is the CI stand-
 ## Open questions (to clarify with the first user / Harald)
 1. **"Ausgleichstechniken" / "AGST":** what exactly is meant? Until clarified there is no such technique
    category, only a neutral "custom" chip.
-2. **Inspection drawing:** pins on a simple outline figure, or freehand Apple Pencil drawing for axes and
-   tilts (roughly doubles the effort of C07)?
+2. **Inspection drawing:** `inspection-body-sketch` uses pins on a simple outline (front, back, and one side). Freehand Apple Pencil drawing is not in that change.
 3. **Safe signs on follow-ups:** confirm "unchanged" by default, or re-answer every item each visit?
 4. Retention vs. erasure (§630f BGB vs. GDPR Art. 17) – needs a lawyer.
 5. iCloud end-to-end details (ADP dependency) before C16/C22.
