@@ -37,6 +37,7 @@ The target device is an iPad Air 11-inch (M3). The M4 simulator is the CI stand-
 |  | `extend-extraction-testset` | Eight fictional practice dictations. The spike summary and CSV keep the baseline score as matches over the 70 non-empty fields, and show the new set and the total with the same rule. Prompts stay as they are. |
 |  | `remove-mlx-extraction` | Spike 2 is withdrawn. Extraction stays on Apple Foundation Models. The spike still runs current and improved and exports mean latency, p95 latency, and peak memory. |
 |  | `inspection-body-sketch` | Step 2 shows a female or male body figure with six pin categories, Front, Back, and Side, patient side, inspection direction, an optional posture chip, breathing, skin, and the existing visual-findings note. Position tabs are not shown. The rest of C07 stays open. |
+|  | `inspection-pin-layout-bilateral` | Category menu and the four patient-side choices sit on one pin-editor row, and a bilateral Front or Back pin draws a mirrored mark. |
 |     | `calendar-local` | S5 day/week, create/move/cancel, overlap warning, kind default; no EventKit. |
 | C05 | `case-flow-shell` | S6 + S7 4-step stepper with school-point mapping as data, origin markers, exam-mode timer (default off), "Create appointment now" ≤ 2 taps (UI test), episodes, autosave ≤ 1 s, audit trail after done. |
 | C06 | `catalogs-and-templates` | Default school catalogs (tests, techniques incl. "custom", patterns, regions, safety items) as data, user templates/checklists CRUD, apply template test. |

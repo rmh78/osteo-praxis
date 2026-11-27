@@ -9,6 +9,7 @@ struct InspectionStep: View {
     @State private var selectedCategory: InspectionPinCategory = .postureAsymmetry
     @State private var selectedPinID: UUID?
     @State private var dragPinID: UUID?
+    @State private var dragMarkRole: InspectionSketchMarkRole = .stored
 
     var body: some View {
         Group {
@@ -209,9 +210,10 @@ struct InspectionStep: View {
 
     private var sketchCanvas: some View {
         GeometryReader { geo in
-            ZStack {
+            ZStack(alignment: .topLeading) {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(Color.secondary.opacity(0.06))
+                    .frame(width: geo.size.width, height: geo.size.height)
                 Image(appointment.inspectionFigure.assetName(for: activeView))
                     .renderingMode(.template)
                     .resizable()
@@ -219,40 +221,81 @@ struct InspectionStep: View {
                     .foregroundStyle(.primary)
                     .frame(width: geo.size.width, height: geo.size.height)
                     .accessibilityHidden(true)
-                ForEach(visiblePins) { pin in
-                    pinMark(pin)
-                        .position(
-                            x: CGFloat(pin.x) * geo.size.width,
-                            y: CGFloat(pin.y) * geo.size.height
-                        )
-                        .allowsHitTesting(false)
-                }
                 SketchHitView(
                     onTap: { point in handleTap(at: point, size: geo.size) },
                     onDrag: { point in
-                        if dragPinID == nil {
-                            dragPinID = hitPin(at: point, size: geo.size)?.id
+                        if dragPinID == nil, let hit = hitMark(at: point, size: geo.size) {
+                            dragPinID = hit.pin.id
+                            dragMarkRole = hit.mark.role
                         }
                         if let id = dragPinID {
-                            movePin(id: id, to: point, size: geo.size)
+                            movePin(id: id, role: dragMarkRole, to: point, size: geo.size)
                         }
                     },
-                    onDragEnd: { dragPinID = nil }
+                    onDragEnd: {
+                        dragPinID = nil
+                        dragMarkRole = .stored
+                    }
                 )
                 .frame(width: geo.size.width, height: geo.size.height)
+                .accessibilityHidden(true)
+                ForEach(visiblePins) { pin in
+                    ForEach(InspectionGeometry.marks(for: pin)) { mark in
+                        let style = InspectionCategoryRegistry.style(pin.category)
+                        pinMark(pin)
+                            .frame(width: 30, height: 30)
+                            .overlay {
+                                InspectionAccessibilityTarget(
+                                    identifier: "appointment.inspection.pin.\(pin.id.uuidString).\(mark.role.rawValue)",
+                                    label: Bundle.main.localizedString(forKey: style.titleKey, value: nil, table: nil),
+                                    selected: pin.id == selectedPinID
+                                )
+                            }
+                            .offset(
+                                x: CGFloat(mark.x) * geo.size.width - 15,
+                                y: CGFloat(mark.y) * geo.size.height - 15
+                            )
+                            .allowsHitTesting(false)
+                    }
+                    if InspectionGeometry.showsPairedBadge(for: pin),
+                       let stored = InspectionGeometry.marks(for: pin).first(where: { $0.role == .stored }) {
+                        pairedBadge(pin)
+                            .overlay {
+                                InspectionAccessibilityTarget(
+                                    identifier: "appointment.inspection.pin.\(pin.id.uuidString).badge",
+                                    label: Bundle.main.localizedString(
+                                        forKey: "appointment.inspection.side.bilateral",
+                                        value: nil,
+                                        table: nil
+                                    ),
+                                    selected: false
+                                )
+                            }
+                            .offset(
+                                x: CGFloat(stored.x) * geo.size.width + 7,
+                                y: CGFloat(stored.y) * geo.size.height - 22
+                            )
+                            .allowsHitTesting(false)
+                    }
+                }
             }
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
         }
         .frame(width: BodySketchCanvas.width, height: BodySketchCanvas.height)
         .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityIdentifier("appointment.inspection.sketch")
-        .accessibilityLabel(Text("appointment.inspection.sketch"))
-        .accessibilityValue(Text("\(appointment.inspectionPins.count)"))
+        .background {
+            Color.clear
+                .frame(width: BodySketchCanvas.width, height: BodySketchCanvas.height)
+                .accessibilityElement()
+                .accessibilityIdentifier("appointment.inspection.sketch")
+                .accessibilityLabel(Text("appointment.inspection.sketch"))
+                .accessibilityValue(Text("\(appointment.inspectionPins.count)"))
+        }
     }
 
     private func handleTap(at point: CGPoint, size: CGSize) {
-        if let pin = hitPin(at: point, size: size) {
-            selectPin(pin.id)
+        if let hit = hitMark(at: point, size: size) {
+            selectPin(hit.pin.id)
         } else {
             placePin(at: point, size: size)
         }
@@ -273,39 +316,25 @@ struct InspectionStep: View {
                 .frame(width: 22, height: 22)
                 .background(.thinMaterial, in: Circle())
         }
-        .accessibilityIdentifier("appointment.inspection.pin.\(pin.id.uuidString)")
-        .accessibilityLabel(Text(LocalizedStringKey(style.titleKey)))
-        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func pairedBadge(_ pin: InspectionPin) -> some View {
+        let style = InspectionCategoryRegistry.style(pin.category)
+        return ZStack {
+            Image(systemName: style.symbolName)
+                .offset(x: -4)
+            Image(systemName: style.symbolName)
+                .offset(x: 4)
+        }
+        .font(.system(size: 9, weight: .bold))
+        .foregroundStyle(style.color)
+        .frame(width: 22, height: 16)
+        .background(.thinMaterial, in: Capsule())
     }
 
     private func pinRow(_ pin: InspectionPin) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Picker("appointment.inspection.category", selection: categoryBinding(pin.id)) {
-                ForEach(InspectionPinCategory.allCases) { category in
-                    Text(LocalizedStringKey(InspectionCategoryRegistry.style(category).titleKey)).tag(category)
-                }
-            }
-            .pickerStyle(.menu)
-            Text("appointment.inspection.side.label")
-                .font(.subheadline.weight(.semibold))
-                .accessibilityIdentifier("appointment.inspection.side.label")
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
-                ForEach(PatientSide.allCases) { side in
-                    Button {
-                        updatePin(id: pin.id) { $0.side = side }
-                    } label: {
-                        Text(LocalizedStringKey(side.titleKey))
-                            .font(.caption.weight(.semibold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(pin.side == side ? Color.accentColor : Color.secondary)
-                    .accessibilityIdentifier("appointment.inspection.side.\(side.rawValue)")
-                    .accessibilityAddTraits(pin.side == side ? .isSelected : [])
-                }
-            }
+            pinEditorRow(pin)
             if pin.side == nil {
                 Text("appointment.inspection.side.required")
                     .font(.caption)
@@ -326,6 +355,67 @@ struct InspectionStep: View {
         )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("appointment.inspection.row.\(pin.id.uuidString)")
+    }
+
+    private func pinEditorRow(_ pin: InspectionPin) -> some View {
+        ViewThatFits(in: .horizontal) {
+            pinEditorControls(pin, font: .subheadline, horizontalPadding: 8)
+            pinEditorControls(pin, font: .caption, horizontalPadding: 6)
+            pinEditorControls(pin, font: .caption2, horizontalPadding: 4)
+            ScrollView(.horizontal, showsIndicators: false) {
+                pinEditorControls(pin, font: .caption2, horizontalPadding: 4)
+            }
+        }
+        .background {
+            Color.primary.opacity(0.001)
+                .accessibilityElement()
+                .accessibilityIdentifier("appointment.inspection.editor.\(pin.id.uuidString)")
+                .allowsHitTesting(false)
+        }
+    }
+
+    private func pinEditorControls(_ pin: InspectionPin, font: Font, horizontalPadding: CGFloat) -> some View {
+        HStack(spacing: 4) {
+            HStack(spacing: 0) {
+                Picker("appointment.inspection.category", selection: categoryBinding(pin.id)) {
+                    ForEach(InspectionPinCategory.allCases) { category in
+                        Text(LocalizedStringKey(InspectionCategoryRegistry.style(category).titleKey)).tag(category)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .font(font)
+                .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
+            }
+            .accessibilityIdentifier("appointment.inspection.category.menu")
+
+            HStack(spacing: 4) {
+                ForEach(PatientSide.editorCases) { side in
+                    Button {
+                        updatePin(id: pin.id) { $0.side = side }
+                    } label: {
+                        Text(LocalizedStringKey(side.titleKey))
+                            .font(font.weight(.semibold))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .padding(.horizontal, horizontalPadding)
+                            .padding(.vertical, 6)
+                            .background(
+                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .fill(pin.side == side ? Color.accentColor.opacity(0.22) : Color.secondary.opacity(0.10))
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("appointment.inspection.side.\(side.rawValue)")
+                    .accessibilityAddTraits(pin.side == side ? .isSelected : [])
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("appointment.inspection.side.label"))
+            .accessibilityIdentifier("appointment.inspection.side.label")
+        }
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private var globalFields: some View {
@@ -406,17 +496,18 @@ struct InspectionStep: View {
         appointment.inspectionPins.filter { $0.view == activeView }
     }
 
-    private func hitPin(at point: CGPoint, size: CGSize) -> InspectionPin? {
+    private func hitMark(at point: CGPoint, size: CGSize) -> (pin: InspectionPin, mark: InspectionSketchMark)? {
         let threshold: CGFloat = 28
         return visiblePins
-            .map { pin -> (InspectionPin, CGFloat) in
-                let dx = CGFloat(pin.x) * size.width - point.x
-                let dy = CGFloat(pin.y) * size.height - point.y
-                return (pin, hypot(dx, dy))
+            .flatMap { pin in InspectionGeometry.marks(for: pin).map { (pin, $0) } }
+            .map { pin, mark -> (InspectionPin, InspectionSketchMark, CGFloat) in
+                let dx = CGFloat(mark.x) * size.width - point.x
+                let dy = CGFloat(mark.y) * size.height - point.y
+                return (pin, mark, hypot(dx, dy))
             }
-            .filter { $0.1 <= threshold }
-            .min { $0.1 < $1.1 }?
-            .0
+            .filter { $0.2 <= threshold }
+            .min { $0.2 < $1.2 }
+            .map { ($0.0, $0.1) }
     }
 
     private func placePin(at point: CGPoint, size: CGSize) {
@@ -435,10 +526,10 @@ struct InspectionStep: View {
         selectPin(pin.id)
     }
 
-    private func movePin(id: UUID, to point: CGPoint, size: CGSize) {
+    private func movePin(id: UUID, role: InspectionSketchMarkRole, to point: CGPoint, size: CGSize) {
         guard size.width > 0, size.height > 0 else { return }
         updatePin(id: id) { pin in
-            pin.x = InspectionGeometry.clamp(Double(point.x / size.width))
+            pin.x = InspectionGeometry.storedX(forDrag: Double(point.x / size.width), role: role)
             pin.y = InspectionGeometry.clamp(Double(point.y / size.height))
         }
     }
@@ -493,6 +584,25 @@ private enum BodySketchCanvas {
     static let width: CGFloat = height * 310 / 814
 }
 
+private struct InspectionAccessibilityTarget: UIViewRepresentable {
+    var identifier: String
+    var label: String
+    var selected: Bool
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isAccessibilityElement = true
+        view.backgroundColor = .clear
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        view.accessibilityIdentifier = identifier
+        view.accessibilityLabel = label
+        view.accessibilityTraits = selected ? [.button, .selected] : .button
+    }
+}
+
 private struct SketchHitView: UIViewRepresentable {
     var onTap: (CGPoint) -> Void
     var onDrag: (CGPoint) -> Void
@@ -526,6 +636,7 @@ private final class SketchHitUIView: UIControl {
         isUserInteractionEnabled = true
         isMultipleTouchEnabled = false
         isAccessibilityElement = false
+        accessibilityElementsHidden = true
     }
 
     required init?(coder: NSCoder) {

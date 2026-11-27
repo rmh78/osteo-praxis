@@ -52,6 +52,8 @@ enum PatientSide: String, Codable, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
 
     var titleKey: String { "appointment.inspection.side.\(rawValue)" }
+
+    static let editorCases: [PatientSide] = [.left, .right, .midline, .bilateral]
 }
 
 enum InspectionDirection: String, Codable, CaseIterable, Identifiable, Sendable {
@@ -190,10 +192,56 @@ struct InspectionPin: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+enum InspectionSketchMarkRole: String, Equatable, Sendable {
+    case stored
+    case mirror
+}
+
+struct InspectionSketchMark: Equatable, Identifiable, Sendable {
+    var pinID: UUID
+    var x: Double
+    var y: Double
+    var role: InspectionSketchMarkRole
+
+    var id: String { "\(pinID.uuidString).\(role.rawValue)" }
+}
+
 enum InspectionGeometry {
     static func clamp(_ value: Double) -> Double {
         guard value.isFinite else { return 0 }
         return min(1, max(0, value))
+    }
+
+    static func marks(for pin: InspectionPin) -> [InspectionSketchMark] {
+        let x = clamp(pin.x)
+        let y = clamp(pin.y)
+        let stored = InspectionSketchMark(pinID: pin.id, x: x, y: y, role: .stored)
+        guard pin.side == .bilateral, pin.view == .front || pin.view == .back else {
+            return [stored]
+        }
+        let mirrored = 1 - x
+        guard mirrored != x else { return [stored] }
+        return [stored, InspectionSketchMark(pinID: pin.id, x: mirrored, y: y, role: .mirror)]
+    }
+
+    static func storedX(forDrag dragX: Double, role: InspectionSketchMarkRole) -> Double {
+        let clamped = clamp(dragX)
+        switch role {
+        case .stored:
+            return clamped
+        case .mirror:
+            return 1 - clamped
+        }
+    }
+
+    static func showsPairedBadge(for pin: InspectionPin) -> Bool {
+        guard pin.side == .bilateral else { return false }
+        switch pin.view {
+        case .side:
+            return true
+        case .front, .back:
+            return clamp(pin.x) == 0.5
+        }
     }
 
     static func suggestedSide(view: BodySketchView, x: Double) -> PatientSide? {
