@@ -11,6 +11,7 @@
 - [x] 2.1 Show the checklist in place of Step 4 until it is complete, in German and English.
 - [x] 2.2 Add the settings editor. New appointments use the saved list. Past appointments keep their snapshot.
 - [x] 2.3 Offer "Confirm unchanged" on a follow-up, unselected until the osteopath taps it.
+- [x] 2.4 Compile the fictional sample patient for Debug and the TestFlight configuration, and leave it out of Release.
 
 ## 3. Verification
 

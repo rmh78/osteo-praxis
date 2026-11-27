@@ -45,6 +45,12 @@ The checklist uses the full width under the stepper, the same pane Step 2 uses f
 
 Separate SwiftData models for the check, each answer, and the catalog would match the draft entity sketch and add a migration, a relationship, and a second writer for the same appointment. The JSON record already matches `priorAnamnesisJSON` and keeps the snapshot on the visit that owns it.
 
+## Sample patient
+
+`SAMPLE_PATIENT` is a Swift compilation condition. Debug and the `TestFlight` configuration define it on the app and the unit-test bundle. Release does not. The patient names and example notes sit inside that condition, so a Release binary does not contain them.
+
+Debug still installs the seed only when the process has `-uiTestPatientSeed`. A TestFlight launch installs it when the store is empty. `ci_post_clone.sh` selects the `TestFlight` configuration for the archive only when the workflow is `Release to TestFlight`. Any other archive, including an App Store archive, stays on Release.
+
 ## Persistence
 
 `safetyJSON` defaults to `""`. `StoreSchemaMark.current` stays `c03`. Existing rows open as not snapshotted and receive the current catalog the first time that appointment is shown.

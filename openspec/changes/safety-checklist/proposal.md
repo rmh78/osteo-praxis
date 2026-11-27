@@ -11,6 +11,7 @@ Step 4 can open before the osteopath has recorded the safe signs for this appoin
 - A follow-up shows the previous completed checklist read-only and offers "Confirm unchanged". That action is never pre-selected. It stores the prior appointment id, the confirmation time, and the frozen prior items, then unlocks Step 4.
 - Settings can add, edit, and remove items. Dictation of "nachts schlimmer" does not tick or propose an item.
 - The checklist header shows the app-addition marker.
+- TestFlight builds compile the fictional sample patient. The Release configuration does not, so an App Store archive cannot contain that fixture.
 
 ## Capabilities
 
@@ -23,6 +24,7 @@ None.
 - `safety-checklist`: The follow-up choice is explicit, the rationale is required with a yes, and the shipped list is the 12 named items.
 - `case-workflow`: Tapping Step 4 while the checklist is incomplete shows the checklist and keeps treatment locked. Completing the checklist unlocks Step 4 immediately.
 - `localization`: The new checklist and settings strings exist in German and English.
+- `patients`: The fictional sample patient is compiled for Debug and the TestFlight configuration, and omitted from Release.
 
 ## Impact
 

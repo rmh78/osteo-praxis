@@ -64,3 +64,18 @@ mv -f "$tmp" "${root}/Local.xcconfig"
 
 "$bin" generate
 test -d "${root}/OsteoPraxis.xcodeproj"
+
+if [ "${CI_WORKFLOW:-}" = "Release to TestFlight" ]; then
+  scheme="${root}/OsteoPraxis.xcodeproj/xcshareddata/xcschemes/OsteoPraxis.xcscheme"
+  python3 - "$scheme" <<'PY'
+import pathlib, sys
+path = pathlib.Path(sys.argv[1])
+text = path.read_text()
+needle = 'buildConfiguration = "Release"'
+archive = text.find("<ArchiveAction")
+if archive < 0 or needle not in text[archive:]:
+    sys.exit("ArchiveAction does not use the Release configuration")
+updated = text[:archive] + text[archive:].replace(needle, 'buildConfiguration = "TestFlight"', 1)
+path.write_text(updated)
+PY
+fi

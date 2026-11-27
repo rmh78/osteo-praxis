@@ -6,7 +6,17 @@ enum PracticeSeed {
 
     @MainActor
     static func installIfRequested(in context: ModelContext) throws {
+        #if SAMPLE_PATIENT
+        #if DEBUG
         guard ProcessInfo.processInfo.arguments.contains(argument) else { return }
+        #endif
+        try installSample(in: context)
+        #endif
+    }
+
+    #if SAMPLE_PATIENT
+    @MainActor
+    static func installSample(in context: ModelContext) throws {
         let existing = try context.fetchCount(FetchDescriptor<Patient>())
         guard existing == 0 else { return }
 
@@ -70,4 +80,5 @@ enum PracticeSeed {
         let components = DateComponents(year: year, month: month, day: day, hour: hour, minute: minute)
         return calendar.date(from: components) ?? Date(timeIntervalSince1970: 0)
     }
+    #endif
 }

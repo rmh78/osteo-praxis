@@ -36,6 +36,8 @@ The app icon is a designed asset, `OsteoPraxis/Assets.xcassets/AppIcon.appiconse
 
 The workflow `Release to TestFlight` archives the `OsteoPraxis` scheme when `main` changes. The environment is Xcode 27.2. The post-action deploys the archive to the TestFlight internal group `Intern`.
 
+`ci_post_clone.sh` points that archive at the `TestFlight` configuration. That configuration compiles the fictional sample patient. The scheme's archive configuration stays `Release` for every other workflow, and `Release` does not define `SAMPLE_PATIENT`, so an App Store archive does not contain the fixture.
+
 Xcode Cloud sets `CI_TEAM_ID` to a value that is not a 10-character Apple team id. A workflow cannot override a variable whose name starts with `CI_`. Leave `CI_TEAM_ID` as Xcode Cloud sets it. The script ignores it.
 
 ## PR Tests
