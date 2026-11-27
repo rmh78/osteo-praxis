@@ -15,6 +15,7 @@ struct PracticeRoot: View {
     @State private var selectedPatientID: UUID?
     @State private var columnVisibility = NavigationSplitViewVisibility.all
     @State private var appointmentPath = NavigationPath()
+    @State private var showSettings = false
 
     private var filtered: [Patient] {
         PatientListFilter.visible(patients: patients, query: query, showArchived: showArchived)
@@ -72,7 +73,9 @@ struct PracticeRoot: View {
                             .accessibilityIdentifier("practice.openDictation")
                     }
                 }
-                ToolbarItem(placement: .primaryAction) {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    Button("settings.open", systemImage: "gearshape") { showSettings = true }
+                        .accessibilityIdentifier("settings.open")
                     Button("patient.add", systemImage: "plus") {
                         editor = .create
                     }
@@ -108,6 +111,9 @@ struct PracticeRoot: View {
             if !appointmentPath.isEmpty {
                 appointmentPath = NavigationPath()
             }
+        }
+        .sheet(isPresented: $showSettings) {
+            SafetySettingsView()
         }
         .sheet(item: $editor) { route in
             PatientEditor(patient: route.patient)

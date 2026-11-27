@@ -210,6 +210,7 @@ final class Appointment {
     var examinationNote: String = ""
     var mainSymptom: String = ""
     var priorAnamnesisJSON: String = ""
+    var safetyJSON: String = ""
     var updateSinceLast: String = ""
     var isFollowUp: Bool = false
     var hypothesis: String = ""

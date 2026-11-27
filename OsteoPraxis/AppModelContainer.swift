@@ -44,6 +44,9 @@ enum AppModelContainer {
     static func makeForAppLaunch(protector: any FileProtecting = SystemFileProtection()) throws -> ModelContainer {
         #if DEBUG
         let inMemory = ProcessInfo.processInfo.arguments.contains(uiTestFixturesArgument)
+        if inMemory {
+            UserDefaults.standard.removeObject(forKey: SafetyCatalog.key)
+        }
         #else
         let inMemory = false
         #endif

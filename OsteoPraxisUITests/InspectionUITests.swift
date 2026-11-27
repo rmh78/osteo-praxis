@@ -326,9 +326,13 @@ final class InspectionUITests: XCTestCase {
     private func paste(_ text: String, into element: XCUIElement, in app: XCUIApplication) -> Bool {
         UIPasteboard.general.string = text
         replaceSelection(in: element)
-        if waitForValue(text, on: element, timeout: 1.5) { return true }
-        replaceSelection(in: element)
-        if waitForValue(text, on: element, timeout: 1.5) { return true }
+        if waitForValue(text, on: element, timeout: 4) { return true }
+        let value = element.value as? String ?? ""
+        if value == text { return true }
+        if value == text + text {
+            replaceSelection(in: element)
+            return waitForValue(text, on: element, timeout: 3)
+        }
         element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 1.2)
         for label in ["Paste", "Einsetzen"] {
             let item = app.menuItems[label]

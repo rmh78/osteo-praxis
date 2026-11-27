@@ -5,6 +5,10 @@ options:
     iOS: "27.0"
   developmentLanguage: de
   createIntermediateGroups: true
+configs:
+  Debug: debug
+  Release: release
+  TestFlight: release
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -26,6 +30,7 @@ targets:
     configFiles:
       Debug: Signing.xcconfig
       Release: Signing.xcconfig
+      TestFlight: Signing.xcconfig
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rmh78.osteopraxis
@@ -40,6 +45,11 @@ targets:
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
         TARGETED_DEVICE_FAMILY: "2"
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG SAMPLE_PATIENT
+        TestFlight:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: SAMPLE_PATIENT
     postBuildScripts:
       - name: Set CFBundleIconName
         basedOnDependencyAnalysis: true
@@ -72,6 +82,7 @@ targets:
     configFiles:
       Debug: Signing.xcconfig
       Release: Signing.xcconfig
+      TestFlight: Signing.xcconfig
     dependencies:
       - target: OsteoPraxis
     settings:
@@ -80,6 +91,11 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.rmh78.osteopraxis.tests
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/OsteoPraxis.app/OsteoPraxis"
         BUNDLE_LOADER: "$(TEST_HOST)"
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG SAMPLE_PATIENT
+        TestFlight:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: SAMPLE_PATIENT
   OsteoPraxisUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -88,6 +104,7 @@ targets:
     configFiles:
       Debug: Signing.xcconfig
       Release: Signing.xcconfig
+      TestFlight: Signing.xcconfig
     dependencies:
       - target: OsteoPraxis
     settings:
@@ -109,3 +126,5 @@ schemes:
       targets:
         - OsteoPraxisTests
         - OsteoPraxisUITests
+    archive:
+      config: Release
