@@ -169,22 +169,15 @@ final class InspectionUITests: XCTestCase {
 
     private func paste(_ text: String, into element: XCUIElement, in app: XCUIApplication) -> Bool {
         UIPasteboard.general.string = text
+        element.typeKey("a", modifierFlags: .command)
         element.typeKey("v", modifierFlags: .command)
-        if waitForValue(text, on: element, timeout: 1.5) { return true }
-        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 1.2)
-        for label in ["Paste", "Einsetzen"] {
-            let item = app.menuItems[label]
-            if item.waitForExistence(timeout: 1), item.isHittable {
-                item.tap()
-                return waitForValue(text, on: element, timeout: 1.5)
-            }
-            let button = app.buttons[label]
-            if button.exists, button.isHittable {
-                button.tap()
-                return waitForValue(text, on: element, timeout: 1.5)
-            }
-        }
-        return false
+        if waitForValue(text, on: element, timeout: 4) { return true }
+        let value = element.value as? String ?? ""
+        if value == text { return true }
+        guard value == text + text else { return false }
+        element.typeKey("a", modifierFlags: .command)
+        element.typeKey("v", modifierFlags: .command)
+        return waitForValue(text, on: element, timeout: 3)
     }
 
     private func waitForValue(_ text: String, on element: XCUIElement, timeout: TimeInterval) -> Bool {
