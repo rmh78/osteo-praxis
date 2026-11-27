@@ -21,19 +21,24 @@ struct InspectionStep: View {
                     .padding(16)
                 }
             } else {
-                HStack(alignment: .top, spacing: 20) {
-                    sketchChrome
-                        .frame(maxWidth: 230)
-                        .padding(.leading, 16)
-                        .padding(.vertical, 12)
-                    ScrollView {
-                        fields
-                            .padding(.trailing, 16)
-                            .padding(.vertical, 12)
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Spacer(minLength: 0)
+                        viewPicker.frame(maxWidth: 380)
+                        Spacer(minLength: 0)
                     }
-                    .layoutPriority(1)
-                    .scrollDismissesKeyboard(.immediately)
+                    categoryPicker
+                    HStack(alignment: .top, spacing: 20) {
+                        sketchWithEdges
+                        ScrollView {
+                            fields
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .scrollDismissesKeyboard(.immediately)
+                    }
                 }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
             }
         }
         .onChange(of: activeView) { _, view in
@@ -63,56 +68,84 @@ struct InspectionStep: View {
 
     private var viewPicker: some View {
         HStack(spacing: 0) {
-            ForEach(BodySketchView.allCases) { view in
+            ForEach(Array(BodySketchView.allCases.enumerated()), id: \.element.id) { index, view in
+                if index > 0 {
+                    Rectangle()
+                        .fill(Color.secondary.opacity(0.35))
+                        .frame(width: 1, height: 18)
+                }
                 Button {
                     activeView = view
                 } label: {
                     Text(LocalizedStringKey(view.titleKey))
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
-                        .background(activeView == view ? Color.accentColor.opacity(0.18) : Color.clear)
+                        .background(
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .fill(activeView == view ? Color.accentColor.opacity(0.22) : Color.clear)
+                                .padding(3)
+                        )
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("appointment.inspection.view.\(view.rawValue)")
                 .accessibilityAddTraits(activeView == view ? .isSelected : [])
             }
         }
-        .background(Color.secondary.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .stroke(Color.secondary.opacity(0.28), lineWidth: 1)
+        }
     }
 
     private var categoryPicker: some View {
-        HStack(spacing: 6) {
+        LazyVGrid(columns: categoryColumns, spacing: 8) {
             ForEach(InspectionPinCategory.allCases) { category in
                 let style = InspectionCategoryRegistry.style(category)
+                let selected = selectedCategory == category
                 Button {
                     selectedCategory = category
                     if let id = selectedPinID {
                         updatePin(id: id) { $0.category = category }
                     }
                 } label: {
-                    Image(systemName: style.symbolName)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(style.color)
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(style.color.opacity(selectedCategory == category ? 0.18 : 0.06))
-                        )
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .stroke(selectedCategory == category ? style.color : Color.clear, lineWidth: 2)
-                        }
+                    HStack(spacing: 6) {
+                        Image(systemName: style.symbolName)
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(style.color)
+                            .frame(width: 16)
+                        Text(LocalizedStringKey(style.titleKey))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(style.color.opacity(selected ? 0.18 : 0.07))
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .stroke(selected ? style.color : Color.secondary.opacity(0.28), lineWidth: selected ? 2 : 1)
+                    }
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("appointment.inspection.category.\(category.rawValue)")
                 .accessibilityLabel(Text(LocalizedStringKey(style.titleKey)))
-                .accessibilityAddTraits(selectedCategory == category ? .isSelected : [])
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
+    }
+
+    private var categoryColumns: [GridItem] {
+        let count = sizeClass == .compact ? 2 : 3
+        return Array(repeating: GridItem(.flexible(), spacing: 8), count: count)
     }
 
     private var sketchWithEdges: some View {
@@ -145,7 +178,11 @@ struct InspectionStep: View {
                 BodyOutline(view: activeView)
                     .fill(Color.secondary.opacity(0.1))
                 BodyOutline(view: activeView)
-                    .stroke(Color.primary.opacity(0.82), lineWidth: 2)
+                    .stroke(Color.primary.opacity(0.82), style: StrokeStyle(lineWidth: 2, lineJoin: .round))
+                if activeView == .back {
+                    BackMarks()
+                        .stroke(Color.primary.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                }
                 ForEach(visiblePins) { pin in
                     pinMark(pin)
                         .position(
@@ -169,8 +206,7 @@ struct InspectionStep: View {
                 .frame(width: geo.size.width, height: geo.size.height)
             }
         }
-        .frame(height: 400)
-        .frame(maxWidth: .infinity)
+        .frame(width: 320, height: 500)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityIdentifier("appointment.inspection.sketch")
@@ -420,49 +456,176 @@ private struct BodyOutline: Shape {
     var view: BodySketchView
 
     func path(in rect: CGRect) -> Path {
-        var path = Path()
-        func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect {
-            CGRect(
-                x: rect.minX + x * rect.width,
-                y: rect.minY + y * rect.height,
-                width: w * rect.width,
-                height: h * rect.height
-            )
-        }
-        func ellipse(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) {
-            path.addEllipse(in: box(x, y, w, h))
-        }
-        func round(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ radius: CGFloat) {
-            let r = radius * min(rect.width, rect.height)
-            path.addRoundedRect(in: box(x, y, w, h), cornerSize: CGSize(width: r, height: r))
-        }
-
         switch view {
         case .front, .back:
-            ellipse(0.38, 0.03, 0.24, 0.13)
-            round(0.46, 0.15, 0.08, 0.045, 0.02)
-            round(0.30, 0.185, 0.40, 0.30, 0.07)
-            round(0.15, 0.20, 0.14, 0.28, 0.06)
-            round(0.71, 0.20, 0.14, 0.28, 0.06)
-            ellipse(0.16, 0.46, 0.12, 0.055)
-            ellipse(0.72, 0.46, 0.12, 0.055)
-            round(0.34, 0.49, 0.13, 0.38, 0.055)
-            round(0.53, 0.49, 0.13, 0.38, 0.055)
-            ellipse(0.30, 0.855, 0.18, 0.055)
-            ellipse(0.52, 0.855, 0.18, 0.055)
-            if view == .back {
-                round(0.485, 0.22, 0.03, 0.24, 0.015)
-            }
+            return BodyFigure.smoothClosed(BodyFigure.front, in: BodyFigure.box(in: rect, aspect: 0.62))
         case .side:
-            ellipse(0.40, 0.03, 0.18, 0.13)
-            ellipse(0.55, 0.075, 0.07, 0.04)
-            round(0.44, 0.15, 0.09, 0.045, 0.02)
-            round(0.38, 0.19, 0.22, 0.30, 0.06)
-            round(0.54, 0.22, 0.09, 0.26, 0.04)
-            ellipse(0.56, 0.46, 0.09, 0.05)
-            round(0.40, 0.49, 0.14, 0.36, 0.05)
-            ellipse(0.46, 0.83, 0.20, 0.055)
+            let box = BodyFigure.box(in: rect, aspect: 0.48)
+            var path = BodyFigure.smoothClosed(BodyFigure.side, in: box)
+            path.addPath(BodyFigure.smoothClosed(BodyFigure.sideArm, in: box))
+            return path
         }
+    }
+}
+
+private struct BackMarks: Shape {
+    func path(in rect: CGRect) -> Path {
+        let box = BodyFigure.box(in: rect, aspect: 0.62)
+        var path = Path()
+        path.move(to: BodyFigure.point(0.50, 0.18, in: box))
+        path.addQuadCurve(
+            to: BodyFigure.point(0.50, 0.49, in: box),
+            control: BodyFigure.point(0.485, 0.33, in: box)
+        )
+        path.move(to: BodyFigure.point(0.42, 0.24, in: box))
+        path.addQuadCurve(
+            to: BodyFigure.point(0.40, 0.35, in: box),
+            control: BodyFigure.point(0.35, 0.28, in: box)
+        )
+        path.move(to: BodyFigure.point(0.58, 0.24, in: box))
+        path.addQuadCurve(
+            to: BodyFigure.point(0.60, 0.35, in: box),
+            control: BodyFigure.point(0.65, 0.28, in: box)
+        )
+        return path
+    }
+}
+
+private enum BodyFigure {
+    static let front: [CGPoint] = [
+        CGPoint(x: 0.50, y: 0.02),
+        CGPoint(x: 0.56, y: 0.04),
+        CGPoint(x: 0.59, y: 0.08),
+        CGPoint(x: 0.565, y: 0.12),
+        CGPoint(x: 0.53, y: 0.138),
+        CGPoint(x: 0.55, y: 0.165),
+        CGPoint(x: 0.66, y: 0.195),
+        CGPoint(x: 0.78, y: 0.22),
+        CGPoint(x: 0.83, y: 0.28),
+        CGPoint(x: 0.845, y: 0.38),
+        CGPoint(x: 0.83, y: 0.48),
+        CGPoint(x: 0.80, y: 0.53),
+        CGPoint(x: 0.75, y: 0.545),
+        CGPoint(x: 0.74, y: 0.50),
+        CGPoint(x: 0.755, y: 0.40),
+        CGPoint(x: 0.72, y: 0.30),
+        CGPoint(x: 0.66, y: 0.27),
+        CGPoint(x: 0.62, y: 0.34),
+        CGPoint(x: 0.59, y: 0.42),
+        CGPoint(x: 0.66, y: 0.51),
+        CGPoint(x: 0.64, y: 0.66),
+        CGPoint(x: 0.62, y: 0.80),
+        CGPoint(x: 0.61, y: 0.91),
+        CGPoint(x: 0.68, y: 0.965),
+        CGPoint(x: 0.55, y: 0.978),
+        CGPoint(x: 0.55, y: 0.92),
+        CGPoint(x: 0.56, y: 0.78),
+        CGPoint(x: 0.54, y: 0.62),
+        CGPoint(x: 0.515, y: 0.525),
+        CGPoint(x: 0.485, y: 0.525),
+        CGPoint(x: 0.46, y: 0.62),
+        CGPoint(x: 0.44, y: 0.78),
+        CGPoint(x: 0.45, y: 0.92),
+        CGPoint(x: 0.45, y: 0.978),
+        CGPoint(x: 0.32, y: 0.965),
+        CGPoint(x: 0.39, y: 0.91),
+        CGPoint(x: 0.38, y: 0.80),
+        CGPoint(x: 0.36, y: 0.66),
+        CGPoint(x: 0.34, y: 0.51),
+        CGPoint(x: 0.41, y: 0.42),
+        CGPoint(x: 0.38, y: 0.34),
+        CGPoint(x: 0.34, y: 0.27),
+        CGPoint(x: 0.28, y: 0.30),
+        CGPoint(x: 0.245, y: 0.40),
+        CGPoint(x: 0.26, y: 0.50),
+        CGPoint(x: 0.25, y: 0.545),
+        CGPoint(x: 0.20, y: 0.53),
+        CGPoint(x: 0.17, y: 0.48),
+        CGPoint(x: 0.155, y: 0.38),
+        CGPoint(x: 0.17, y: 0.28),
+        CGPoint(x: 0.22, y: 0.22),
+        CGPoint(x: 0.34, y: 0.195),
+        CGPoint(x: 0.45, y: 0.165),
+        CGPoint(x: 0.47, y: 0.138),
+        CGPoint(x: 0.435, y: 0.12),
+        CGPoint(x: 0.41, y: 0.08),
+        CGPoint(x: 0.44, y: 0.04)
+    ]
+
+    static let side: [CGPoint] = [
+        CGPoint(x: 0.48, y: 0.02),
+        CGPoint(x: 0.56, y: 0.045),
+        CGPoint(x: 0.60, y: 0.075),
+        CGPoint(x: 0.64, y: 0.10),
+        CGPoint(x: 0.56, y: 0.115),
+        CGPoint(x: 0.58, y: 0.132),
+        CGPoint(x: 0.52, y: 0.15),
+        CGPoint(x: 0.49, y: 0.175),
+        CGPoint(x: 0.54, y: 0.21),
+        CGPoint(x: 0.62, y: 0.30),
+        CGPoint(x: 0.58, y: 0.40),
+        CGPoint(x: 0.56, y: 0.50),
+        CGPoint(x: 0.55, y: 0.62),
+        CGPoint(x: 0.57, y: 0.76),
+        CGPoint(x: 0.54, y: 0.90),
+        CGPoint(x: 0.66, y: 0.965),
+        CGPoint(x: 0.42, y: 0.982),
+        CGPoint(x: 0.40, y: 0.93),
+        CGPoint(x: 0.44, y: 0.80),
+        CGPoint(x: 0.42, y: 0.66),
+        CGPoint(x: 0.38, y: 0.54),
+        CGPoint(x: 0.33, y: 0.48),
+        CGPoint(x: 0.36, y: 0.38),
+        CGPoint(x: 0.32, y: 0.28),
+        CGPoint(x: 0.35, y: 0.20),
+        CGPoint(x: 0.41, y: 0.15),
+        CGPoint(x: 0.40, y: 0.07)
+    ]
+
+    static let sideArm: [CGPoint] = [
+        CGPoint(x: 0.48, y: 0.23),
+        CGPoint(x: 0.58, y: 0.29),
+        CGPoint(x: 0.60, y: 0.40),
+        CGPoint(x: 0.56, y: 0.50),
+        CGPoint(x: 0.58, y: 0.555),
+        CGPoint(x: 0.50, y: 0.56),
+        CGPoint(x: 0.48, y: 0.50),
+        CGPoint(x: 0.45, y: 0.40),
+        CGPoint(x: 0.42, y: 0.30)
+    ]
+
+    static func box(in rect: CGRect, aspect: CGFloat) -> CGRect {
+        let width = min(rect.width * 0.94, rect.height * aspect)
+        let height = width / aspect
+        return CGRect(x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height)
+    }
+
+    static func point(_ x: CGFloat, _ y: CGFloat, in box: CGRect) -> CGPoint {
+        CGPoint(x: box.minX + x * box.width, y: box.minY + y * box.height)
+    }
+
+    static func smoothClosed(_ unit: [CGPoint], in box: CGRect) -> Path {
+        let points = unit.map { point($0.x, $0.y, in: box) }
+        var path = Path()
+        let count = points.count
+        guard count > 2 else { return path }
+        path.move(to: points[0])
+        for index in 0..<count {
+            let previous = points[(index - 1 + count) % count]
+            let current = points[index]
+            let next = points[(index + 1) % count]
+            let after = points[(index + 2) % count]
+            let control1 = CGPoint(
+                x: current.x + (next.x - previous.x) / 6,
+                y: current.y + (next.y - previous.y) / 6
+            )
+            let control2 = CGPoint(
+                x: next.x - (after.x - current.x) / 6,
+                y: next.y - (after.y - current.y) / 6
+            )
+            path.addCurve(to: next, control1: control1, control2: control2)
+        }
+        path.closeSubpath()
         return path
     }
 }

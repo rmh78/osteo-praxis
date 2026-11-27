@@ -40,7 +40,11 @@ New `Appointment` columns use SwiftData defaults. `StoreSchemaMark.current` stay
 
 `InspectionStep` replaces the placeholder. A regular width class puts the sketch on the leading side and the fields in a scroll view on the trailing side. A compact width stacks the sketch above the fields.
 
-The sketch is a `Shape` outline in the same 0...1 space as the pins. Front labels the left edge R and the right edge L. Back swaps those letters. Side draws one profile and no letters.
+The sketch is one smooth closed `Path` in a fixed aspect box, so the figure stays proportioned when the canvas widens. Front and Back share that outline. Back adds a spine and the shoulder blades as strokes. Side is a profile with the nose, a thoracic and lumbar curve, the pelvis, one arm, one leg, and one foot. Front labels the left edge R and the right edge L. Back swaps those letters. Side draws no letters.
+
+The six categories sit in a chip bar above the sketch. Each chip shows the color, the symbol, and the category name. The view control is a segmented bar with a divider between Front, Back, and Side.
+
+Opening an appointment hides the patient list (`NavigationSplitViewVisibility.detailOnly`). The sidebar button in the navigation bar brings it back. Leaving the appointment shows the patient list again.
 
 A tap on empty canvas creates a pin for the active view, using the selected category and the suggested side, then selects that pin. A tap on a pin selects it. A drag moves it and clamps the point. The row edits category, patient side, and note, and deletes the pin. Tapping the selected posture chip clears it. Direction stays unset until chosen.
 
