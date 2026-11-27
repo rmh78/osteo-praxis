@@ -40,6 +40,7 @@ enum PracticeSeed {
         first.changeAssessmentRaw = SessionChange.better.rawValue
         first.examinationNote = "Allgemeine Untersuchung ohne besonderen Befund"
         first.mainSymptom = "Nacken links"
+        first.safetyJSON = SafetyChecklist.json(answeredNo(SafetyChecklist.snapshot(definitions: SafetyChecklist.defaults)))
         context.insert(first)
 
         let followUp = AppointmentFactory.make(
@@ -50,8 +51,17 @@ enum PracticeSeed {
         )
         followUp.isFollowUp = true
         followUp.priorAnamnesisJSON = AnamnesisSnapshot(appointment: first).json()
+        followUp.safetyJSON = SafetyChecklist.json(
+            SafetyChecklist.snapshot(definitions: SafetyChecklist.defaults)
+        )
         context.insert(followUp)
         try context.save()
+    }
+
+    private static func answeredNo(_ record: SafetyRecord) -> SafetyRecord {
+        record.items.reduce(record) { current, item in
+            SafetyChecklist.answer(current, key: item.key, state: .no)
+        }
     }
 
     private static func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0, _ minute: Int = 0) -> Date {

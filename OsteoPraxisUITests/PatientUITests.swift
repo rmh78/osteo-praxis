@@ -76,6 +76,7 @@ final class PatientUITests: XCTestCase {
         let app = launch(language: "de", locale: "de_DE", seed: true)
         openFollowUp(in: app)
         let prior = app.descendants(matching: .any)["appointment.prior"].firstMatch
+        reveal(prior, in: app)
         XCTAssertTrue(prior.waitForExistence(timeout: 5))
         let update = app.descendants(matching: .any)["appointment.updateSinceLast"].firstMatch
         reveal(update, in: app)
@@ -94,7 +95,9 @@ final class PatientUITests: XCTestCase {
         attach(app, name: "appointment-examination-de")
 
         app.buttons["appointment.step.therapy"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["appointment.phase.treatment"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["safety.checklist"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["appointment.step.therapy.locked"].firstMatch.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["appointment.phase.treatment"].firstMatch.exists)
         attach(app, name: "appointment-therapy-de")
 
         app.buttons["appointment.step.anamnesis"].tap()
