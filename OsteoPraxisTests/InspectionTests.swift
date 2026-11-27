@@ -41,6 +41,97 @@ struct InspectionGeometryTests {
         #expect(pin.side == nil)
         #expect(pin.note.isEmpty)
     }
+
+    @Test func frontBilateralPairMirrorsAcrossTheMidline() {
+        let pin = markPin(view: .front, x: 0.25, side: .bilateral)
+        let marks = InspectionGeometry.marks(for: pin)
+        #expect(marks.count == 2)
+        #expect(stored(marks)?.x == 0.25)
+        #expect(stored(marks)?.y == 0.4)
+        #expect(mirror(marks)?.x == 0.75)
+        #expect(mirror(marks)?.y == 0.4)
+        #expect(!InspectionGeometry.showsPairedBadge(for: pin))
+    }
+
+    @Test func backBilateralPairUsesTheSameMirrorFormula() {
+        let pin = markPin(view: .back, x: 0.25, side: .bilateral)
+        let marks = InspectionGeometry.marks(for: pin)
+        #expect(stored(marks)?.x == 0.25)
+        #expect(mirror(marks)?.x == 0.75)
+        #expect(mirror(marks)?.y == stored(marks)?.y)
+        #expect(!InspectionGeometry.showsPairedBadge(for: pin))
+    }
+
+    @Test func marksClampBeforeMirroring() {
+        let low = InspectionGeometry.marks(for: markPin(view: .front, x: -0.2, side: .bilateral))
+        #expect(stored(low)?.x == 0)
+        #expect(mirror(low)?.x == 1)
+
+        let high = InspectionGeometry.marks(for: markPin(view: .front, x: 1.4, side: .bilateral))
+        #expect(stored(high)?.x == 1)
+        #expect(mirror(high)?.x == 0)
+
+        let nan = InspectionGeometry.marks(for: markPin(view: .front, x: .nan, side: .bilateral))
+        #expect(stored(nan)?.x == 0)
+        #expect(mirror(nan)?.x == 1)
+    }
+
+    @Test func midlineBilateralCollapsesToOneMarkAndABadge() {
+        let pin = markPin(view: .front, x: 0.5, side: .bilateral)
+        let marks = InspectionGeometry.marks(for: pin)
+        #expect(marks.count == 1)
+        #expect(marks[0].role == .stored)
+        #expect(marks[0].x == 0.5)
+        #expect(InspectionGeometry.showsPairedBadge(for: pin))
+    }
+
+    @Test func sideBilateralIsOneMarkWithABadge() {
+        let pin = markPin(view: .side, x: 0.25, side: .bilateral)
+        let marks = InspectionGeometry.marks(for: pin)
+        #expect(marks.count == 1)
+        #expect(marks[0].role == .stored)
+        #expect(marks[0].x == 0.25)
+        #expect(mirror(marks) == nil)
+        #expect(InspectionGeometry.showsPairedBadge(for: pin))
+    }
+
+    @Test func unmirroredSidesDrawOneMarkWithoutABadge() {
+        for side: PatientSide? in [nil, .left, .right, .midline] {
+            let pin = markPin(view: .front, x: 0.25, side: side)
+            let marks = InspectionGeometry.marks(for: pin)
+            #expect(marks.count == 1)
+            #expect(marks[0].role == .stored)
+            #expect(marks[0].x == 0.25)
+            #expect(!InspectionGeometry.showsPairedBadge(for: pin))
+        }
+    }
+
+    @Test func storedXMapsADragThroughTheGrabbedRole() {
+        #expect(abs(InspectionGeometry.storedX(forDrag: 0.8, role: .mirror) - 0.2) < 1e-10)
+        #expect(InspectionGeometry.storedX(forDrag: 1.2, role: .mirror) == 0)
+        #expect(InspectionGeometry.storedX(forDrag: -0.1, role: .stored) == 0)
+    }
+
+    private func markPin(view: BodySketchView, x: Double, side: PatientSide?) -> InspectionPin {
+        var pin = InspectionPin(
+            id: UUID(uuidString: "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE")!,
+            view: view,
+            x: 0,
+            y: 0.4,
+            category: .scar,
+            side: side
+        )
+        pin.x = x
+        return pin
+    }
+
+    private func stored(_ marks: [InspectionSketchMark]) -> InspectionSketchMark? {
+        marks.first { $0.role == .stored }
+    }
+
+    private func mirror(_ marks: [InspectionSketchMark]) -> InspectionSketchMark? {
+        marks.first { $0.role == .mirror }
+    }
 }
 
 struct InspectionPinsCodecTests {
