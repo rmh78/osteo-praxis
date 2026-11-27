@@ -86,7 +86,7 @@ final class PatientUITests: XCTestCase {
         attach(app, name: "appointment-followup-de")
 
         app.buttons["appointment.step.visual"].tap()
-        XCTAssertTrue(app.staticTexts["appointment.visual.placeholder"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["appointment.inspection.sketch"].firstMatch.waitForExistence(timeout: 5))
         attach(app, name: "appointment-visual-de")
 
         app.buttons["appointment.step.examination"].tap()

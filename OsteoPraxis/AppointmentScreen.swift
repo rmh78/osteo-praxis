@@ -1,6 +1,5 @@
 import SwiftData
 import SwiftUI
-import UIKit
 
 struct AppointmentScreen: View {
     @Bindable var appointment: Appointment
@@ -12,34 +11,44 @@ struct AppointmentScreen: View {
     @State private var confirmDelete = false
 
     var body: some View {
-        Form {
-            Section {
-                DatePicker("appointment.date", selection: $appointment.startsAt)
-                    .accessibilityIdentifier("appointment.date")
-                Picker("appointment.status", selection: statusBinding) {
-                    ForEach(AppointmentStatus.allCases) { status in
-                        Text(LocalizedStringKey(status.titleKey)).tag(status)
+        VStack(spacing: 0) {
+            Form {
+                Section {
+                    DatePicker("appointment.date", selection: $appointment.startsAt)
+                        .accessibilityIdentifier("appointment.date")
+                    Picker("appointment.status", selection: statusBinding) {
+                        ForEach(AppointmentStatus.allCases) { status in
+                            Text(LocalizedStringKey(status.titleKey)).tag(status)
+                        }
+                    }
+                    .accessibilityIdentifier("appointment.status")
+                    Text(LocalizedStringKey(appointment.isFollowUp ? "appointment.followUp" : "appointment.first"))
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier(appointment.isFollowUp ? "appointment.kind.followUp" : "appointment.kind.first")
+                }
+                Section {
+                    stepPicker
+                    Text(LocalizedStringKey(step.titleKey))
+                        .font(.title3.weight(.semibold))
+                        .accessibilityIdentifier("appointment.stepTitle")
+                }
+                if hypothesisMissing {
+                    Section {
+                        Text("appointment.hypothesisMissing")
+                            .foregroundStyle(.red)
+                            .accessibilityIdentifier("appointment.hypothesisMissing")
                     }
                 }
-                .accessibilityIdentifier("appointment.status")
-                Text(LocalizedStringKey(appointment.isFollowUp ? "appointment.followUp" : "appointment.first"))
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier(appointment.isFollowUp ? "appointment.kind.followUp" : "appointment.kind.first")
-            }
-            Section {
-                stepPicker
-                Text(LocalizedStringKey(step.titleKey))
-                    .font(.title3.weight(.semibold))
-                    .accessibilityIdentifier("appointment.stepTitle")
-            }
-            if hypothesisMissing {
-                Section {
-                    Text("appointment.hypothesisMissing")
-                        .foregroundStyle(.red)
-                        .accessibilityIdentifier("appointment.hypothesisMissing")
+                if step != .visualFindings {
+                    stepContent
                 }
             }
-            stepContent
+            .frame(maxHeight: step == .visualFindings ? 340 : .infinity)
+            .accessibilityIdentifier("appointment.screen")
+            if step == .visualFindings {
+                InspectionStep(appointment: appointment)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
         .navigationTitle(Text(appointment.startsAt, format: .dateTime.day().month().year().hour().minute()))
         .navigationBarTitleDisplayMode(.inline)
@@ -75,7 +84,6 @@ struct AppointmentScreen: View {
             appointment.updatedAt = Date()
         }
         .onDisappear { try? modelContext.save() }
-        .accessibilityIdentifier("appointment.screen")
     }
 
     private var statusBinding: Binding<AppointmentStatus> {
@@ -108,7 +116,7 @@ struct AppointmentScreen: View {
         case .anamnesis:
             anamnesis
         case .visualFindings:
-            visual
+            EmptyView()
         case .examination:
             examination
         case .therapy:
@@ -273,19 +281,6 @@ struct AppointmentScreen: View {
                 }
                 .accessibilityIdentifier("appointment.offer.dismiss.updateSinceLast")
             }
-        }
-    }
-
-    private var visual: some View {
-        Section {
-            Text("appointment.phase.anamnesis")
-                .font(.headline)
-            Text("appointment.visual.placeholder")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("appointment.visual.placeholder")
-            TextField("appointment.visual", text: $appointment.visualFindingsNote, axis: .vertical)
-                .accessibilityIdentifier("appointment.visual")
         }
     }
 

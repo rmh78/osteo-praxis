@@ -68,49 +68,49 @@ enum InspectionCategoryRegistry {
             InspectionCategoryStyle(
                 titleKey: "appointment.inspection.category.postureAsymmetry",
                 symbolName: "figure.stand",
-                red: 0x00 / 255.0,
-                green: 0x72 / 255.0,
-                blue: 0xB2 / 255.0
+                red: 0,
+                green: 114.0 / 255,
+                blue: 178.0 / 255
             )
         case .scar:
             InspectionCategoryStyle(
                 titleKey: "appointment.inspection.category.scar",
                 symbolName: "bandage.fill",
-                red: 0xE6 / 255.0,
-                green: 0x9F / 255.0,
-                blue: 0x00 / 255.0
+                red: 230.0 / 255,
+                green: 159.0 / 255,
+                blue: 0
             )
         case .skinChange:
             InspectionCategoryStyle(
                 titleKey: "appointment.inspection.category.skinChange",
                 symbolName: "circle.hexagongrid.fill",
-                red: 0xCC / 255.0,
-                green: 0x79 / 255.0,
-                blue: 0xA7 / 255.0
+                red: 204.0 / 255,
+                green: 121.0 / 255,
+                blue: 167.0 / 255
             )
         case .swellingEdema:
             InspectionCategoryStyle(
                 titleKey: "appointment.inspection.category.swellingEdema",
                 symbolName: "drop.fill",
-                red: 0x56 / 255.0,
-                green: 0xB4 / 255.0,
-                blue: 0xE9 / 255.0
+                red: 86.0 / 255,
+                green: 180.0 / 255,
+                blue: 233.0 / 255
             )
         case .tissueRelief:
             InspectionCategoryStyle(
                 titleKey: "appointment.inspection.category.tissueRelief",
                 symbolName: "square.stack.3d.up.fill",
-                red: 0xD5 / 255.0,
-                green: 0x5E / 255.0,
-                blue: 0x00 / 255.0
+                red: 213.0 / 255,
+                green: 94.0 / 255,
+                blue: 0
             )
         case .guardingMovement:
             InspectionCategoryStyle(
                 titleKey: "appointment.inspection.category.guardingMovement",
                 symbolName: "figure.walk",
-                red: 0x00 / 255.0,
-                green: 0x9E / 255.0,
-                blue: 0x73 / 255.0
+                red: 0,
+                green: 158.0 / 255,
+                blue: 115.0 / 255
             )
         }
     }
@@ -141,6 +141,21 @@ struct InspectionPin: Codable, Equatable, Identifiable, Sendable {
         self.category = category
         self.side = side
         self.note = note
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, view, x, y, category, side, note
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(view, forKey: .view)
+        try container.encode(x, forKey: .x)
+        try container.encode(y, forKey: .y)
+        try container.encode(category, forKey: .category)
+        try container.encodeIfPresent(side, forKey: .side)
+        try container.encode(note, forKey: .note)
     }
 
     init(from decoder: Decoder) throws {
