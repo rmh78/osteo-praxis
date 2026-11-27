@@ -39,15 +39,20 @@ struct AppointmentScreen: View {
                             .accessibilityIdentifier("appointment.hypothesisMissing")
                     }
                 }
-                if step != .visualFindings {
+                if step != .visualFindings, !showsLockedSafety {
                     stepContent
                 }
             }
-            .frame(maxHeight: step == .visualFindings ? 340 : .infinity)
+            .frame(maxHeight: step == .visualFindings || showsLockedSafety ? 340 : .infinity)
             .accessibilityIdentifier("appointment.screen")
             if step == .visualFindings {
                 InspectionStep(appointment: appointment)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if showsLockedSafety {
+                Form {
+                    safetyChecklist
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .navigationTitle(Text(appointment.startsAt, format: .dateTime.day().month().year().hour().minute()))
@@ -69,6 +74,7 @@ struct AppointmentScreen: View {
             .accessibilityIdentifier("appointment.delete.confirm.action")
             Button("patient.cancel", role: .cancel) {}
         }
+        .onAppear { ensureSafetySnapshot() }
         .task {
             dictation.target = appointment
             await dictation.refresh()
@@ -106,6 +112,16 @@ struct AppointmentScreen: View {
                 .tint(step == item ? Color.accentColor : Color.secondary)
                 .accessibilityIdentifier(item.accessibilityID)
                 .accessibilityAddTraits(step == item ? .isSelected : [])
+                .overlay(alignment: .trailing) {
+                    if item == .therapy, !safetyComplete {
+                        Image(systemName: "lock.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .padding(.trailing, 8)
+                            .allowsHitTesting(false)
+                            .accessibilityIdentifier("appointment.step.therapy.locked")
+                    }
+                }
             }
         }
     }
@@ -120,7 +136,9 @@ struct AppointmentScreen: View {
         case .examination:
             examination
         case .therapy:
-            therapy
+            if safetyComplete {
+                therapy
+            }
         }
     }
 
@@ -176,6 +194,7 @@ struct AppointmentScreen: View {
             TextField("appointment.anamnesisNote", text: $appointment.anamnesisNote, axis: .vertical)
                 .accessibilityIdentifier("appointment.anamnesisNote")
         }
+        safetyChecklist
     }
 
     @ViewBuilder
@@ -312,6 +331,10 @@ struct AppointmentScreen: View {
             Text("appointment.phase.treatment")
                 .font(.headline)
                 .accessibilityIdentifier("appointment.phase.treatment")
+            if safetyRecord.confirmation != nil {
+                Text("safety.confirmed")
+                    .accessibilityIdentifier("safety.confirmed")
+            }
             TextField("appointment.treatment", text: $appointment.treatmentNote, axis: .vertical)
                 .accessibilityIdentifier("appointment.treatment")
             Picker("appointment.change", selection: changeBinding) {
@@ -323,6 +346,53 @@ struct AppointmentScreen: View {
             .accessibilityIdentifier("appointment.change")
             TextField("appointment.changeNote", text: $appointment.changeNote, axis: .vertical)
                 .accessibilityIdentifier("appointment.changeNote")
+        }
+    }
+
+    private var safetyChecklist: some View {
+        SafetyChecklistView(
+            record: safetyRecord,
+            prior: appointment.isFollowUp ? priorAppointment : nil,
+            onChange: persistSafety
+        )
+    }
+
+    private var safetyRecord: SafetyRecord {
+        SafetyChecklist.record(from: appointment.safetyJSON)
+    }
+
+    private var safetyComplete: Bool {
+        SafetyChecklist.isComplete(safetyRecord)
+    }
+
+    private var showsLockedSafety: Bool {
+        step == .therapy && !safetyComplete
+    }
+
+    private var priorAppointment: Appointment? {
+        appointment.patient?.appointments
+            .filter { $0.appointmentID != appointment.appointmentID }
+            .max { $0.startsAt < $1.startsAt }
+    }
+
+    private func persistSafety(_ record: SafetyRecord) {
+        let previous = SafetyChecklist.record(from: appointment.safetyJSON)
+        appointment.safetyJSON = SafetyChecklist.json(record)
+        appointment.updatedAt = Date()
+        let rationaleOnly = previous.items == record.items
+            && previous.decision == record.decision
+            && previous.confirmation == record.confirmation
+            && previous.rationale != record.rationale
+        if !rationaleOnly {
+            try? modelContext.save()
+        }
+    }
+
+    private func ensureSafetySnapshot() {
+        let current = SafetyChecklist.record(from: appointment.safetyJSON)
+        let next = SafetyChecklist.ensureSnapshot(current, definitions: SafetyCatalog.load(.standard))
+        if !current.snapshotted {
+            persistSafety(next)
         }
     }
 
