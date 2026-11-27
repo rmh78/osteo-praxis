@@ -7,7 +7,7 @@ Step 2 still stores visual findings as one text field and tells the osteopath th
 ## What Changes
 
 - Replace the Step 2 placeholder with an iPad layout. The body sketch leads, or sits on top when the width is compact. Finding rows and the global inspection fields follow.
-- Draw three outline views, Front, Back, and Side. Front and Back label the patient-side edges. Side is one neutral profile and has no R or L edge labels.
+- Show three views, Front, Back, and Side, on a female or male clinical figure. The figure defaults to female. Switching it keeps the pins. Front and Back label the patient-side edges. Side is one neutral profile and has no R or L edge labels.
 - Place a pin by tapping the active view. Each pin stores the view, normalized coordinates, one of six categories, patient side, and an optional note. Dragging moves the pin. The row can edit or delete it.
 - On Front and Back, suggest patient side from the horizontal position. On Side, leave patient side unset until the osteopath chooses it.
 - Add inspection direction, an optional posture chip, breathing, and skin. Keep the existing visual-findings note.

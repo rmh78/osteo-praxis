@@ -13,3 +13,7 @@
 ## 3. Specs
 
 - [x] 3.1 Add the change `inspection-body-sketch` and record it on the roadmap. Verify with `OPENSPEC_TELEMETRY=0 npx -y @fission-ai/openspec@2.1.0 validate --all --strict` and `sh scripts/check-network.sh`.
+
+## 4. Clinical figures
+
+- [x] 4.1 Replace the drawn outline with the six template images and a female or male choice stored on the appointment. An empty value stays female, and pins keep their coordinates. Verify with `InspectionStoreTests`, `assetNameResolvesEveryFigureAndView`, and `InspectionUITests`.

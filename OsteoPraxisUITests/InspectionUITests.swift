@@ -11,6 +11,10 @@ final class InspectionUITests: XCTestCase {
         let app = launch(language: "de", locale: "de_DE")
         openInspection(in: app)
 
+        let female = app.buttons["appointment.inspection.figure.female"]
+        XCTAssertTrue(female.waitForExistence(timeout: 5))
+        XCTAssertEqual(female.label, "Frau")
+
         let sketch = app.descendants(matching: .any)["appointment.inspection.sketch"].firstMatch
         XCTAssertTrue(sketch.waitForExistence(timeout: 5))
         let edgeR = app.staticTexts["appointment.inspection.edge.r"]
@@ -57,6 +61,11 @@ final class InspectionUITests: XCTestCase {
         let front = app.buttons["appointment.inspection.view.front"]
         XCTAssertTrue(front.waitForExistence(timeout: 5))
         XCTAssertEqual(front.label, "Front")
+
+        let male = app.buttons["appointment.inspection.figure.male"]
+        XCTAssertTrue(male.waitForExistence(timeout: 5))
+        XCTAssertEqual(male.label, "Male")
+        male.tap()
 
         let sketch = app.descendants(matching: .any)["appointment.inspection.sketch"].firstMatch
         XCTAssertTrue(sketch.waitForExistence(timeout: 5))
@@ -138,21 +147,18 @@ final class InspectionUITests: XCTestCase {
 
     private func type(_ text: String, into element: XCUIElement, in app: XCUIApplication) {
         focus(element, in: app)
-        if !paste(text, into: element, in: app) {
-            replaceByTyping(text, into: element)
-        }
-        XCTAssertEqual(element.value as? String, text)
+        XCTAssertTrue(paste(text, into: element, in: app), "value \(element.value ?? "")")
         dismissKeyboard(in: app)
     }
 
     private func focus(_ element: XCUIElement, in app: XCUIApplication) {
         dismissKeyboard(in: app)
         let window = app.windows.firstMatch
-        let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.72))
-        let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.38))
-        for _ in 0..<6 {
+        let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.55))
+        let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.28))
+        for _ in 0..<8 {
             if element.exists, element.isHittable,
-               element.frame.midY > 140, element.frame.midY < window.frame.height * 0.62 {
+               element.frame.midY > 180, element.frame.midY < window.frame.height * 0.40 {
                 break
             }
             start.press(forDuration: 0.02, thenDragTo: end)
@@ -166,54 +172,19 @@ final class InspectionUITests: XCTestCase {
         element.typeKey("v", modifierFlags: .command)
         if waitForValue(text, on: element, timeout: 1.5) { return true }
         element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 1.2)
-        let labels = ["Paste", "Einsetzen"]
-        for label in labels {
+        for label in ["Paste", "Einsetzen"] {
             let item = app.menuItems[label]
-            if item.waitForExistence(timeout: 1) {
+            if item.waitForExistence(timeout: 1), item.isHittable {
                 item.tap()
                 return waitForValue(text, on: element, timeout: 1.5)
             }
             let button = app.buttons[label]
-            if button.exists {
+            if button.exists, button.isHittable {
                 button.tap()
                 return waitForValue(text, on: element, timeout: 1.5)
             }
         }
         return false
-    }
-
-    private func replaceByTyping(_ text: String, into element: XCUIElement) {
-        clear(element)
-        var expected = ""
-        for character in text {
-            expected.append(character)
-            element.typeText(String(character))
-            let deadline = Date().addingTimeInterval(0.8)
-            while Date() < deadline {
-                let current = element.value as? String ?? ""
-                if current == expected { break }
-                if current.hasPrefix(expected) {
-                    var extras = current.count - expected.count
-                    while extras > 0 {
-                        element.typeText(XCUIKeyboardKey.delete.rawValue)
-                        extras -= 1
-                        if element.value as? String == expected { break }
-                    }
-                }
-                if element.value as? String == expected { break }
-                Thread.sleep(forTimeInterval: 0.05)
-            }
-        }
-    }
-
-    private func clear(_ element: XCUIElement) {
-        element.typeKey("a", modifierFlags: .command)
-        element.typeText(XCUIKeyboardKey.delete.rawValue)
-        for _ in 0..<24 {
-            let current = element.value as? String ?? ""
-            if current.isEmpty { return }
-            element.typeText(XCUIKeyboardKey.delete.rawValue)
-        }
     }
 
     private func waitForValue(_ text: String, on element: XCUIElement, timeout: TimeInterval) -> Bool {

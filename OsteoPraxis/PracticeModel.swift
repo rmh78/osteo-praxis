@@ -204,6 +204,7 @@ final class Appointment {
     var breathing: String = ""
     var skin: String = ""
     var inspectionDirectionRaw: String = ""
+    var inspectionFigureRaw: String = ""
     var postureTypeRaw: String = ""
     var inspectionPinsJSON: String = "[]"
     var examinationNote: String = ""
@@ -242,6 +243,11 @@ final class Appointment {
     var inspectionDirection: InspectionDirection? {
         get { InspectionDirection(rawValue: inspectionDirectionRaw) }
         set { inspectionDirectionRaw = newValue?.rawValue ?? "" }
+    }
+
+    var inspectionFigure: InspectionBodyFigure {
+        get { InspectionBodyFigure(rawValue: inspectionFigureRaw) ?? .female }
+        set { inspectionFigureRaw = newValue.rawValue }
     }
 
     var postureType: PostureType? {

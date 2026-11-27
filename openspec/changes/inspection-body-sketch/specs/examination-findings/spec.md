@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Inspection
-Step 2 SHALL record inspection on a body sketch with three views, Front, Back, and Side. Front and Back SHALL label the patient-side edges. On Front the left edge is the patient's right and the right edge is the patient's left. On Back those edges are swapped. Side SHALL be one neutral profile and SHALL NOT show R or L edge labels.
+Step 2 SHALL record inspection on a body sketch with three views, Front, Back, and Side, and a figure of female or male. The figure SHALL default to female when none is stored. Switching the figure SHALL keep every pin at its normalized coordinates. Front and Back SHALL label the patient-side edges. On Front the left edge is the patient's right and the right edge is the patient's left. On Back those edges are swapped. Side SHALL be one neutral profile and SHALL NOT show R or L edge labels.
 
 A pin SHALL store an id, the active view, normalized coordinates in the closed range 0 to 1, one category, patient side, and an optional note. The categories SHALL be posture and asymmetry, scar, skin change, swelling and edema, tissue and relief, and guarding and movement. Each category SHALL have its own color and symbol.
 
@@ -30,7 +30,7 @@ Step 2 SHALL offer an inspection direction of feet to head or head to feet, the 
 ## ADDED Requirements
 
 ### Requirement: Older visual findings stay intact
-Loading an appointment that already has a visual-findings note SHALL keep that note unchanged and SHALL start with no pins and empty breathing, skin, direction, and posture.
+Loading an appointment that already has a visual-findings note SHALL keep that note unchanged and SHALL start with no pins, empty breathing, skin, direction, and posture, and the female figure.
 
 #### Scenario: Existing note
 - **WHEN** an appointment is loaded that stored only a visual-findings note

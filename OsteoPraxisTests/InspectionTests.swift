@@ -94,6 +94,27 @@ struct InspectionPinsCodecTests {
         #expect(pins[0].side == nil)
     }
 
+    @Test func assetNameResolvesEveryFigureAndView() {
+        let expected: [InspectionBodyFigure: [BodySketchView: String]] = [
+            .female: [
+                .front: "BodySketchFemaleFront",
+                .back: "BodySketchFemaleBack",
+                .side: "BodySketchFemaleSide"
+            ],
+            .male: [
+                .front: "BodySketchMaleFront",
+                .back: "BodySketchMaleBack",
+                .side: "BodySketchMaleSide"
+            ]
+        ]
+        for figure in InspectionBodyFigure.allCases {
+            for view in BodySketchView.allCases {
+                #expect(figure.assetName(for: view) == expected[figure]?[view])
+            }
+        }
+        #expect(InspectionBodyFigure.allCases.count * BodySketchView.allCases.count == 6)
+    }
+
     @Test func invalidJSONDecodesToAnEmptyPinList() {
         #expect(InspectionPins.decode("").isEmpty)
         #expect(InspectionPins.decode("not json").isEmpty)
@@ -139,6 +160,14 @@ struct InspectionStoreTests {
         #expect(row.breathing == "ruhig")
         #expect(row.skin == "unauffaellig")
         #expect(row.inspectionDirection == .feetToHead)
+        #expect(row.inspectionFigure == .female)
+        appointment.inspectionFigure = .male
+        let pinsBefore = appointment.inspectionPins
+        try context.save()
+        let maleRow = try #require(try context.fetch(FetchDescriptor<Appointment>()).first)
+        #expect(maleRow.inspectionFigure == .male)
+        #expect(maleRow.inspectionFigureRaw == "male")
+        #expect(maleRow.inspectionPins == pinsBefore)
         #expect(row.postureType == .anterior)
         #expect(row.inspectionPins.count == 1)
         #expect(row.inspectionPins[0].id == pinID)
@@ -173,5 +202,9 @@ struct InspectionStoreTests {
         #expect(row.inspectionDirection == nil)
         #expect(row.postureType == nil)
         #expect(row.inspectionPinsJSON == "[]")
+        #expect(row.inspectionFigureRaw.isEmpty)
+        #expect(row.inspectionFigure == .female)
+        row.inspectionFigureRaw = "other"
+        #expect(row.inspectionFigure == .female)
     }
 }

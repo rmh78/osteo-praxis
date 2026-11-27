@@ -10,6 +10,26 @@ enum BodySketchView: String, Codable, CaseIterable, Identifiable, Sendable {
     var titleKey: String { "appointment.inspection.view.\(rawValue)" }
 }
 
+enum InspectionBodyFigure: String, Codable, CaseIterable, Identifiable, Sendable {
+    case female
+    case male
+
+    var id: String { rawValue }
+
+    var titleKey: String { "appointment.inspection.figure.\(rawValue)" }
+
+    func assetName(for view: BodySketchView) -> String {
+        switch (self, view) {
+        case (.female, .front): "BodySketchFemaleFront"
+        case (.female, .back): "BodySketchFemaleBack"
+        case (.female, .side): "BodySketchFemaleSide"
+        case (.male, .front): "BodySketchMaleFront"
+        case (.male, .back): "BodySketchMaleBack"
+        case (.male, .side): "BodySketchMaleSide"
+        }
+    }
+}
+
 enum InspectionPinCategory: String, Codable, CaseIterable, Identifiable, Sendable {
     case postureAsymmetry
     case scar

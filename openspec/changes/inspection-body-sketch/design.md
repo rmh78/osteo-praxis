@@ -31,6 +31,7 @@ New `Appointment` columns use SwiftData defaults. `StoreSchemaMark.current` stay
 
 - `breathing` and `skin`, default `""`
 - `inspectionDirectionRaw`, default `""`, read as `feetToHead`, `headToFeet`, or unset
+- `inspectionFigureRaw`, default `""`. An empty or unknown value is female. Stored values are `female` and `male`.
 - `postureTypeRaw`, default `""`, read as `unremarkable`, `anterior`, `posterior`, or unset
 - `inspectionPinsJSON`, default `"[]"`
 
@@ -40,9 +41,9 @@ New `Appointment` columns use SwiftData defaults. `StoreSchemaMark.current` stay
 
 `InspectionStep` replaces the placeholder. A regular width class puts the sketch on the leading side and the fields in a scroll view on the trailing side. A compact width stacks the sketch above the fields.
 
-The sketch is one smooth closed `Path` in a fixed aspect box, so the figure stays proportioned when the canvas widens. Front and Back share that outline. Back adds a spine and the shoulder blades as strokes. Side is a profile with the nose, a thoracic and lumbar curve, the pelvis, one arm, one leg, and one foot. Front labels the left edge R and the right edge L. Back swaps those letters. Side draws no letters.
+The sketch draws one template image for the selected figure and view. The six images are female and male, each with Front, Back, and Side. They share one canvas aspect, so a pin keeps its normalized point when the figure changes. Patient sex is not stored on the patient record, so a new or older appointment starts on the female figure. Front labels the left edge R and the right edge L. Back swaps those letters. Side draws no letters.
 
-The six categories sit in a chip bar above the sketch. Each chip shows the color, the symbol, and the category name. The view control is a segmented bar with a divider between Front, Back, and Side.
+The six categories sit in a chip bar above the sketch. Each chip shows the color, the symbol, and the category name. The figure control is a segmented bar for Frau and Mann, or Female and Male. The view control is a separate segmented bar with a divider between Front, Back, and Side.
 
 Opening an appointment hides the patient list (`NavigationSplitViewVisibility.detailOnly`). The sidebar button in the navigation bar brings it back. Leaving the appointment shows the patient list again.
 

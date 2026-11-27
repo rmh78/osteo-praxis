@@ -22,9 +22,10 @@ struct InspectionStep: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack {
+                    HStack(spacing: 16) {
                         Spacer(minLength: 0)
-                        viewPicker.frame(maxWidth: 380)
+                        figurePicker.frame(maxWidth: 220)
+                        viewPicker.frame(maxWidth: 360)
                         Spacer(minLength: 0)
                     }
                     categoryPicker
@@ -60,9 +61,45 @@ struct InspectionStep: View {
 
     private var sketchChrome: some View {
         VStack(alignment: .leading, spacing: 10) {
+            figurePicker
             viewPicker
             categoryPicker
             sketchWithEdges
+        }
+    }
+
+    private var figurePicker: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(InspectionBodyFigure.allCases.enumerated()), id: \.element.id) { index, figure in
+                if index > 0 {
+                    Rectangle()
+                        .fill(Color.secondary.opacity(0.35))
+                        .frame(width: 1, height: 18)
+                }
+                Button {
+                    appointment.inspectionFigure = figure
+                } label: {
+                    Text(LocalizedStringKey(figure.titleKey))
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .fill(appointment.inspectionFigure == figure ? Color.accentColor.opacity(0.22) : Color.clear)
+                                .padding(3)
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("appointment.inspection.figure.\(figure.rawValue)")
+                .accessibilityAddTraits(appointment.inspectionFigure == figure ? .isSelected : [])
+            }
+        }
+        .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .stroke(Color.secondary.opacity(0.28), lineWidth: 1)
         }
     }
 
@@ -175,14 +212,13 @@ struct InspectionStep: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(Color.secondary.opacity(0.06))
-                BodyOutline(view: activeView)
-                    .fill(Color.secondary.opacity(0.1))
-                BodyOutline(view: activeView)
-                    .stroke(Color.primary.opacity(0.82), style: StrokeStyle(lineWidth: 2, lineJoin: .round))
-                if activeView == .back {
-                    BackMarks()
-                        .stroke(Color.primary.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-                }
+                Image(appointment.inspectionFigure.assetName(for: activeView))
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundStyle(.primary)
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .accessibilityHidden(true)
                 ForEach(visiblePins) { pin in
                     pinMark(pin)
                         .position(
@@ -206,7 +242,7 @@ struct InspectionStep: View {
                 .frame(width: geo.size.width, height: geo.size.height)
             }
         }
-        .frame(width: 320, height: 500)
+        .frame(width: BodySketchCanvas.width, height: BodySketchCanvas.height)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityIdentifier("appointment.inspection.sketch")
@@ -452,182 +488,9 @@ struct InspectionStep: View {
     }
 }
 
-private struct BodyOutline: Shape {
-    var view: BodySketchView
-
-    func path(in rect: CGRect) -> Path {
-        switch view {
-        case .front, .back:
-            return BodyFigure.smoothClosed(BodyFigure.front, in: BodyFigure.box(in: rect, aspect: 0.62))
-        case .side:
-            let box = BodyFigure.box(in: rect, aspect: 0.48)
-            var path = BodyFigure.smoothClosed(BodyFigure.side, in: box)
-            path.addPath(BodyFigure.smoothClosed(BodyFigure.sideArm, in: box))
-            return path
-        }
-    }
-}
-
-private struct BackMarks: Shape {
-    func path(in rect: CGRect) -> Path {
-        let box = BodyFigure.box(in: rect, aspect: 0.62)
-        var path = Path()
-        path.move(to: BodyFigure.point(0.50, 0.18, in: box))
-        path.addQuadCurve(
-            to: BodyFigure.point(0.50, 0.49, in: box),
-            control: BodyFigure.point(0.485, 0.33, in: box)
-        )
-        path.move(to: BodyFigure.point(0.42, 0.24, in: box))
-        path.addQuadCurve(
-            to: BodyFigure.point(0.40, 0.35, in: box),
-            control: BodyFigure.point(0.35, 0.28, in: box)
-        )
-        path.move(to: BodyFigure.point(0.58, 0.24, in: box))
-        path.addQuadCurve(
-            to: BodyFigure.point(0.60, 0.35, in: box),
-            control: BodyFigure.point(0.65, 0.28, in: box)
-        )
-        return path
-    }
-}
-
-private enum BodyFigure {
-    static let front: [CGPoint] = [
-        CGPoint(x: 0.50, y: 0.02),
-        CGPoint(x: 0.56, y: 0.04),
-        CGPoint(x: 0.59, y: 0.08),
-        CGPoint(x: 0.565, y: 0.12),
-        CGPoint(x: 0.53, y: 0.138),
-        CGPoint(x: 0.55, y: 0.165),
-        CGPoint(x: 0.66, y: 0.195),
-        CGPoint(x: 0.78, y: 0.22),
-        CGPoint(x: 0.83, y: 0.28),
-        CGPoint(x: 0.845, y: 0.38),
-        CGPoint(x: 0.83, y: 0.48),
-        CGPoint(x: 0.80, y: 0.53),
-        CGPoint(x: 0.75, y: 0.545),
-        CGPoint(x: 0.74, y: 0.50),
-        CGPoint(x: 0.755, y: 0.40),
-        CGPoint(x: 0.72, y: 0.30),
-        CGPoint(x: 0.66, y: 0.27),
-        CGPoint(x: 0.62, y: 0.34),
-        CGPoint(x: 0.59, y: 0.42),
-        CGPoint(x: 0.66, y: 0.51),
-        CGPoint(x: 0.64, y: 0.66),
-        CGPoint(x: 0.62, y: 0.80),
-        CGPoint(x: 0.61, y: 0.91),
-        CGPoint(x: 0.68, y: 0.965),
-        CGPoint(x: 0.55, y: 0.978),
-        CGPoint(x: 0.55, y: 0.92),
-        CGPoint(x: 0.56, y: 0.78),
-        CGPoint(x: 0.54, y: 0.62),
-        CGPoint(x: 0.515, y: 0.525),
-        CGPoint(x: 0.485, y: 0.525),
-        CGPoint(x: 0.46, y: 0.62),
-        CGPoint(x: 0.44, y: 0.78),
-        CGPoint(x: 0.45, y: 0.92),
-        CGPoint(x: 0.45, y: 0.978),
-        CGPoint(x: 0.32, y: 0.965),
-        CGPoint(x: 0.39, y: 0.91),
-        CGPoint(x: 0.38, y: 0.80),
-        CGPoint(x: 0.36, y: 0.66),
-        CGPoint(x: 0.34, y: 0.51),
-        CGPoint(x: 0.41, y: 0.42),
-        CGPoint(x: 0.38, y: 0.34),
-        CGPoint(x: 0.34, y: 0.27),
-        CGPoint(x: 0.28, y: 0.30),
-        CGPoint(x: 0.245, y: 0.40),
-        CGPoint(x: 0.26, y: 0.50),
-        CGPoint(x: 0.25, y: 0.545),
-        CGPoint(x: 0.20, y: 0.53),
-        CGPoint(x: 0.17, y: 0.48),
-        CGPoint(x: 0.155, y: 0.38),
-        CGPoint(x: 0.17, y: 0.28),
-        CGPoint(x: 0.22, y: 0.22),
-        CGPoint(x: 0.34, y: 0.195),
-        CGPoint(x: 0.45, y: 0.165),
-        CGPoint(x: 0.47, y: 0.138),
-        CGPoint(x: 0.435, y: 0.12),
-        CGPoint(x: 0.41, y: 0.08),
-        CGPoint(x: 0.44, y: 0.04)
-    ]
-
-    static let side: [CGPoint] = [
-        CGPoint(x: 0.48, y: 0.02),
-        CGPoint(x: 0.56, y: 0.045),
-        CGPoint(x: 0.60, y: 0.075),
-        CGPoint(x: 0.64, y: 0.10),
-        CGPoint(x: 0.56, y: 0.115),
-        CGPoint(x: 0.58, y: 0.132),
-        CGPoint(x: 0.52, y: 0.15),
-        CGPoint(x: 0.49, y: 0.175),
-        CGPoint(x: 0.54, y: 0.21),
-        CGPoint(x: 0.62, y: 0.30),
-        CGPoint(x: 0.58, y: 0.40),
-        CGPoint(x: 0.56, y: 0.50),
-        CGPoint(x: 0.55, y: 0.62),
-        CGPoint(x: 0.57, y: 0.76),
-        CGPoint(x: 0.54, y: 0.90),
-        CGPoint(x: 0.66, y: 0.965),
-        CGPoint(x: 0.42, y: 0.982),
-        CGPoint(x: 0.40, y: 0.93),
-        CGPoint(x: 0.44, y: 0.80),
-        CGPoint(x: 0.42, y: 0.66),
-        CGPoint(x: 0.38, y: 0.54),
-        CGPoint(x: 0.33, y: 0.48),
-        CGPoint(x: 0.36, y: 0.38),
-        CGPoint(x: 0.32, y: 0.28),
-        CGPoint(x: 0.35, y: 0.20),
-        CGPoint(x: 0.41, y: 0.15),
-        CGPoint(x: 0.40, y: 0.07)
-    ]
-
-    static let sideArm: [CGPoint] = [
-        CGPoint(x: 0.48, y: 0.23),
-        CGPoint(x: 0.58, y: 0.29),
-        CGPoint(x: 0.60, y: 0.40),
-        CGPoint(x: 0.56, y: 0.50),
-        CGPoint(x: 0.58, y: 0.555),
-        CGPoint(x: 0.50, y: 0.56),
-        CGPoint(x: 0.48, y: 0.50),
-        CGPoint(x: 0.45, y: 0.40),
-        CGPoint(x: 0.42, y: 0.30)
-    ]
-
-    static func box(in rect: CGRect, aspect: CGFloat) -> CGRect {
-        let width = min(rect.width * 0.94, rect.height * aspect)
-        let height = width / aspect
-        return CGRect(x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height)
-    }
-
-    static func point(_ x: CGFloat, _ y: CGFloat, in box: CGRect) -> CGPoint {
-        CGPoint(x: box.minX + x * box.width, y: box.minY + y * box.height)
-    }
-
-    static func smoothClosed(_ unit: [CGPoint], in box: CGRect) -> Path {
-        let points = unit.map { point($0.x, $0.y, in: box) }
-        var path = Path()
-        let count = points.count
-        guard count > 2 else { return path }
-        path.move(to: points[0])
-        for index in 0..<count {
-            let previous = points[(index - 1 + count) % count]
-            let current = points[index]
-            let next = points[(index + 1) % count]
-            let after = points[(index + 2) % count]
-            let control1 = CGPoint(
-                x: current.x + (next.x - previous.x) / 6,
-                y: current.y + (next.y - previous.y) / 6
-            )
-            let control2 = CGPoint(
-                x: next.x - (after.x - current.x) / 6,
-                y: next.y - (after.y - current.y) / 6
-            )
-            path.addCurve(to: next, control1: control1, control2: control2)
-        }
-        path.closeSubpath()
-        return path
-    }
+private enum BodySketchCanvas {
+    static let height: CGFloat = 540
+    static let width: CGFloat = height * 310 / 814
 }
 
 private struct SketchHitView: UIViewRepresentable {

@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Inspection strings
-Every string added for the body sketch, the six pin categories, patient side, inspection direction, the posture chip, breathing, skin, and pin editing SHALL have German and English text in the string catalog.
+Every string added for the body sketch, the female and male figures, the six pin categories, patient side, inspection direction, the posture chip, breathing, skin, and pin editing SHALL have German and English text in the string catalog.
 
 #### Scenario: Catalog check
 - **WHEN** the string catalog check runs
