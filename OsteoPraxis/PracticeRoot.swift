@@ -13,13 +13,15 @@ struct PracticeRoot: View {
     @State private var showDictation = false
     @State private var showArchived = false
     @State private var selectedPatientID: UUID?
+    @State private var columnVisibility = NavigationSplitViewVisibility.all
+    @State private var appointmentPath = NavigationPath()
 
     private var filtered: [Patient] {
         PatientListFilter.visible(patients: patients, query: query, showArchived: showArchived)
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             List(selection: $selectedPatientID) {
                 Section {
                     TextField("patient.search", text: $query)
@@ -87,17 +89,26 @@ struct PracticeRoot: View {
             }
             .accessibilityIdentifier("patient.list")
         } detail: {
-            if let selectedPatientID, let patient = patients.first(where: { $0.patientID == selectedPatientID }) {
-                NavigationStack {
-                    PatientDetail(patient: patient, dictation: dictation)
+            NavigationStack(path: $appointmentPath) {
+                if let selectedPatientID, let patient = patients.first(where: { $0.patientID == selectedPatientID }) {
+                    PatientDetail(patient: patient, dictation: dictation, path: $appointmentPath)
+                } else {
+                    Text("patient.detail.placeholder")
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("patient.detail.placeholder")
                 }
-            } else {
-                Text("patient.detail.placeholder")
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("patient.detail.placeholder")
             }
         }
         .navigationSplitViewStyle(.balanced)
+        .navigationSplitViewColumnWidth(min: 260, ideal: 320, max: 380)
+        .onChange(of: appointmentPath.count) { _, count in
+            columnVisibility = count == 0 ? .all : .detailOnly
+        }
+        .onChange(of: selectedPatientID) { _, _ in
+            if !appointmentPath.isEmpty {
+                appointmentPath = NavigationPath()
+            }
+        }
         .sheet(item: $editor) { route in
             PatientEditor(patient: route.patient)
         }
@@ -150,10 +161,10 @@ private enum EditorRoute: Identifiable {
 struct PatientDetail: View {
     @Bindable var patient: Patient
     @Bindable var dictation: AppointmentDictation
+    @Binding var path: NavigationPath
     @Environment(\.modelContext) private var modelContext
     @State private var editor: EditorRoute?
     @State private var planning = false
-    @State private var opened: AppointmentRoute?
     @State private var confirmDelete = false
 
     private var appointments: [Appointment] {
@@ -223,9 +234,6 @@ struct PatientDetail: View {
         .navigationDestination(for: AppointmentRoute.self) { route in
             appointmentScreen(route)
         }
-        .navigationDestination(item: $opened) { route in
-            appointmentScreen(route)
-        }
         .sheet(isPresented: $planning) {
             PlanAppointmentSheet(patient: patient)
         }
@@ -260,7 +268,7 @@ struct PatientDetail: View {
         modelContext.insert(appointment)
         patient.updatedAt = Date()
         try? modelContext.save()
-        opened = AppointmentRoute(id: appointment.appointmentID)
+        path.append(AppointmentRoute(id: appointment.appointmentID))
     }
 }
 

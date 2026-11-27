@@ -201,6 +201,12 @@ final class Appointment {
     var relievingFactors: String = ""
     var anamnesisNote: String = ""
     var visualFindingsNote: String = ""
+    var breathing: String = ""
+    var skin: String = ""
+    var inspectionDirectionRaw: String = ""
+    var inspectionFigureRaw: String = ""
+    var postureTypeRaw: String = ""
+    var inspectionPinsJSON: String = "[]"
     var examinationNote: String = ""
     var mainSymptom: String = ""
     var priorAnamnesisJSON: String = ""
@@ -232,6 +238,26 @@ final class Appointment {
     var changeAssessment: SessionChange? {
         get { SessionChange(rawValue: changeAssessmentRaw) }
         set { changeAssessmentRaw = newValue?.rawValue ?? "" }
+    }
+
+    var inspectionDirection: InspectionDirection? {
+        get { InspectionDirection(rawValue: inspectionDirectionRaw) }
+        set { inspectionDirectionRaw = newValue?.rawValue ?? "" }
+    }
+
+    var inspectionFigure: InspectionBodyFigure {
+        get { InspectionBodyFigure(rawValue: inspectionFigureRaw) ?? .female }
+        set { inspectionFigureRaw = newValue.rawValue }
+    }
+
+    var postureType: PostureType? {
+        get { PostureType(rawValue: postureTypeRaw) }
+        set { postureTypeRaw = newValue?.rawValue ?? "" }
+    }
+
+    var inspectionPins: [InspectionPin] {
+        get { InspectionPins.decode(inspectionPinsJSON) }
+        set { inspectionPinsJSON = InspectionPins.encode(newValue) }
     }
 
     subscript(field: AnamnesisField) -> String {
