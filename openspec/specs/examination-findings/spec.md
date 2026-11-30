@@ -55,12 +55,11 @@ Position tabs (standing / sitting / supine) SHALL be optional and marked "app ad
 - **THEN** fields "Atmung / Breathing" and "Haut / Skin" SHALL be present with the "school flow" marker
 
 ### Requirement: Palpation and tests per system
-Step 3 SHALL start with a check "inspection reviewed", then show a grid of all systems, each with state, a
-quick-test field and a note. A system without a documented quick test SHALL be shown as open.
+Step 3 SHALL start with "Inspektion überprüft / Inspection reviewed", off by default. It SHALL then show these systems in order: craniosacral, parietal, visceral-abdominal-urogenital, venolymphatic, immune, endocrine, psycho-emotional, neurovegetative, metabolic, and cardiopulmonary. Each system SHALL offer not assessed, unremarkable, and finding, a quick-test field, and a note. A new case SHALL start not assessed with empty text. An empty quick test SHALL show the system as open.
 
-#### Scenario: No system forgotten
-- **WHEN** the user tries to leave step 3 with a system lacking a quick test
-- **THEN** the stepper SHALL mark step 3 "in progress" and list the open systems, without blocking navigation
+#### Scenario: Nothing pre-filled
+- **WHEN** step 3 opens on a new case
+- **THEN** inspection reviewed SHALL be off, every system SHALL be not assessed with an empty quick test and note, and no test, chip, leading system, or dysfunction SHALL be present
 
 ### Requirement: Named symptom areas tested
 Every symptom area the user documented in step 1 SHALL appear in step 3 as a row to test (region, test, side,
@@ -71,8 +70,7 @@ result). The row list SHALL come only from the user's own entries.
 - **THEN** step 3 SHALL contain an empty test row for "LWS" marked "aus Anamnese / from anamnesis"
 
 ### Requirement: Leading system by inhibition test
-Step 3 SHALL offer a field "Führendes System (Inhibitionstest) / Leading system (inhibition test)" with system
-picker and note. The app SHALL NOT pre-select a system.
+Step 3 SHALL offer "Führendes System (Inhibitionstest) / Leading system (inhibition test)" with a system picker, an explicit empty choice, and a note. The app SHALL NOT pre-select a system.
 
 #### Scenario: Empty by default
 - **WHEN** step 3 opens
@@ -92,20 +90,18 @@ specific tests.
 - **THEN** the block SHALL NOT appear
 
 ### Requirement: Test rows with laterality
-Each test/finding row SHALL have system, region, test name from the user's catalog, mandatory side, and result
-(positive / negative / restricted + text).
+Each test row SHALL have system, region, a free-text test name, patient side, and result (positive / negative / restricted, plus text). Side is mandatory. The test name is free text until the osteopath's catalog exists.
 
 #### Scenario: Laterality mandatory
 - **WHEN** the user saves a test row without side
 - **THEN** the row SHALL be flagged incomplete and step 3 SHALL NOT be marked done
 
 ### Requirement: Spinal notation
-Step 3 SHALL offer structured spinal/pelvic notation (segment, type NSR/FRS/ERS, side) rendered in short form,
-for example "L4 FRS re". The notation is an app addition from regional coursework, catalog configurable.
+Step 3 SHALL offer structured spinal notation (segment, type NSR/FRS/ERS, side) rendered as a short chip and marked "app addition". German side tokens are li, re, bds, and med. English side tokens are L, R, B, and M. The motion code SHALL stay NSR, FRS, or ERS in both languages. The chip SHALL be stored as segment, type, and side.
 
 #### Scenario: Notation rendered
-- **WHEN** the user selects L4, FRS, right
-- **THEN** the chip "L4 FRS re" SHALL be shown and stored as segment, type and side
+- **WHEN** the user selects L4, FRS, and right
+- **THEN** the German chip "L4 FRS re" or the English chip "L4 FRS R" SHALL be shown, and the stored value SHALL keep segment, type, and side
 
 ### Requirement: User-defined templates and checklists
 The user SHALL be able to create, edit and order her own templates (sets of fields/tests) and checklists, and

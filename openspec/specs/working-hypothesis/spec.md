@@ -7,38 +7,33 @@ primary versus secondary. Required before a case can be finished; never generate
 ## Requirements
 
 ### Requirement: Required working hypothesis
-Step 3 SHALL end with a working-hypothesis section marked "school flow". A case SHALL NOT be finished while its
-hypothesis text is empty. Follow-ups SHALL show the previous hypothesis read-only and require at least a
-confirmation or an update.
+Step 3 SHALL end with a working-hypothesis section marked "school flow". A case SHALL NOT be finished while its hypothesis text is empty. Follow-ups SHALL show the previous hypothesis read-only and require at least a confirmation or an update.
 
 #### Scenario: Required
-- **WHEN** the hypothesis is empty and the user taps "Finish session"
-- **THEN** finishing SHALL be blocked with "Arbeitshypothese fehlt / Working hypothesis missing"
+- **WHEN** the hypothesis is empty and the user taps "Termin abschließen" or "Complete appointment"
+- **THEN** finishing SHALL be blocked, the case SHALL stay open, and the screen SHALL show "Arbeitshypothese fehlt" or "Working hypothesis missing" at the hypothesis field
 
 #### Scenario: Follow-up confirmation
 - **WHEN** the user taps "unverändert / unchanged" on the previous hypothesis in a follow-up
 - **THEN** the case SHALL store the confirmation with reference to the previous case and count as filled
 
 ### Requirement: Content structure
-The hypothesis SHALL have: free text linking dysfunctions and symptoms in the user's own words (required),
-dysfunction rows each marked primary (leading) or secondary, and an optional field for the time order of symptoms.
+The hypothesis SHALL have required free text, dysfunction rows each ranked primary or secondary, and an optional time-order field. A new row SHALL NOT start with a rank selected.
 
 #### Scenario: Primary and secondary
-- **WHEN** the user adds "L4 FRS re" as primary and "Zwerchfell re" as secondary
-- **THEN** both SHALL be stored with their rank and shown in step 4 for linking treatments
+- **WHEN** the user adds one dysfunction as primary and another as secondary
+- **THEN** both SHALL be stored with the rank the user chose
 
 ### Requirement: Dysfunction notation
-Dysfunction rows SHALL use structured notation (system, structure, pattern, side/direction) from a
-school-configurable catalog plus the user's custom patterns; autocomplete SHALL draw only on that catalog.
+Autocomplete for structure and pattern SHALL offer only the static catalog and custom entries the user saved. It SHALL NOT offer text taken from a case.
 
 #### Scenario: Static autocomplete
 - **WHEN** the user types "FR" in the pattern field
-- **THEN** autocomplete SHALL offer only catalog and custom entries, never values derived from patient data
+- **THEN** autocomplete SHALL offer "FRS" from the catalog and SHALL NOT offer a sentence that exists only in a case
 
 ### Requirement: No generated hypothesis
-The app and its AI SHALL NOT propose, rank or pre-fill a hypothesis or dysfunctions. Dictated text MAY be
-extracted verbatim per ai-structuring with source span and per-field review.
+The app SHALL NOT propose, rank, or pre-fill a hypothesis or a dysfunction.
 
 #### Scenario: Empty by default
 - **WHEN** the hypothesis section opens for a new case
-- **THEN** no text and no dysfunction SHALL be pre-filled
+- **THEN** the text SHALL be empty and no dysfunction row SHALL be present

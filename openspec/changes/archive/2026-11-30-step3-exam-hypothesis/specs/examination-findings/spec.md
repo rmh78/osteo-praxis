@@ -3,11 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Palpation and tests per system
-Step 3 SHALL start with a check "Inspektion überprüft / Inspection reviewed", off by default. It SHALL then show these ten systems in order: craniosacral, parietal, visceral-abdominal-urogenital, venolymphatic, immune, endocrine, psycho-emotional, neurovegetative, metabolic, and cardiopulmonary. Each system SHALL offer the states not assessed, unremarkable, and finding, a quick-test field, and a note. A new case SHALL start with not assessed and empty text. A system with an empty quick test SHALL be shown as open. Once the osteopath edits Step 3, the stepper SHALL mark it in progress and list the open systems. The list SHALL NOT block navigation.
-
-#### Scenario: No system forgotten
-- **WHEN** the user leaves step 3 while a system has no quick test
-- **THEN** the stepper SHALL mark step 3 in progress, list the open systems, and still open the other steps
+Step 3 SHALL start with "Inspektion überprüft / Inspection reviewed", off by default. It SHALL then show these systems in order: craniosacral, parietal, visceral-abdominal-urogenital, venolymphatic, immune, endocrine, psycho-emotional, neurovegetative, metabolic, and cardiopulmonary. Each system SHALL offer not assessed, unremarkable, and finding, a quick-test field, and a note. A new case SHALL start not assessed with empty text. An empty quick test SHALL show the system as open.
 
 #### Scenario: Nothing pre-filled
 - **WHEN** step 3 opens on a new case
