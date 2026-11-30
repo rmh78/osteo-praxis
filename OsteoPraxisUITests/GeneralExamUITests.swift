@@ -314,7 +314,8 @@ final class GeneralExamUITests: XCTestCase {
             "-uiTestDistribution", "hidden",
             "-uiTestFixtures",
             "-uiTestUnlocked",
-            "-uiTestPatientSeed"
+            "-uiTestPatientSeed",
+            "-uiTestReduceMotion"
         ]
         XCUIDevice.shared.orientation = .portrait
         app.launch()

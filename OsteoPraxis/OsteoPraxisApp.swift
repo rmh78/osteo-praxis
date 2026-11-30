@@ -13,7 +13,7 @@ struct OsteoPraxisApp: App {
 
     init() {
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains(AppModelContainer.uiTestFixturesArgument) {
+        if ProcessInfo.processInfo.arguments.contains("-uiTestReduceMotion") {
             UIView.setAnimationsEnabled(false)
         }
         if ProcessInfo.processInfo.arguments.contains("-uiTestStoreFailure") {
@@ -81,7 +81,7 @@ private struct RootView: View {
             }
         }
         .transaction { transaction in
-            if ProcessInfo.processInfo.arguments.contains(AppModelContainer.uiTestFixturesArgument) {
+            if ProcessInfo.processInfo.arguments.contains("-uiTestReduceMotion") {
                 transaction.disablesAnimations = true
             }
         }

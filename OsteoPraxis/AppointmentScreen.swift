@@ -228,12 +228,6 @@ struct AppointmentScreen: View {
             anamnesisField(.trigger, title: "field.trigger", text: $appointment.trigger)
             anamnesisField(.localisation, title: "field.localisation", text: $appointment.localisation)
             anamnesisField(.painIntensity, title: "field.painIntensity", text: $appointment.painText, axis: false)
-            if case .needsCorrection = PainEntry(text: appointment.painText) {
-                Text("appointment.painNeedsCorrection")
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .accessibilityIdentifier("appointment.painNeedsCorrection")
-            }
             anamnesisField(.character, title: "field.character", text: $appointment.character)
             anamnesisField(.aggravatingFactors, title: "field.aggravatingFactors", text: $appointment.aggravatingFactors)
             anamnesisField(.relievingFactors, title: "field.relievingFactors", text: $appointment.relievingFactors)
@@ -455,6 +449,12 @@ struct AppointmentScreen: View {
                     .accessibilityIdentifier("appointment.entry.\(field.rawValue)")
             }
             fieldInput(title, text: text, field: field, axis: axis)
+            if field == .painIntensity, case .needsCorrection = PainEntry(text: text.wrappedValue) {
+                Text("appointment.painNeedsCorrection")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .accessibilityIdentifier("appointment.painNeedsCorrection")
+            }
             if note.dictated.contains(field) {
                 HStack {
                     Text("appointment.dictated")
