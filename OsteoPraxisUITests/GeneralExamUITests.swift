@@ -242,39 +242,36 @@ final class GeneralExamUITests: XCTestCase {
     }
 
     private func type(_ text: String, into element: XCUIElement, in app: XCUIApplication) {
+        XCTAssertTrue(element.waitForExistence(timeout: 5), element.identifier)
         dismissKeyboard(in: app)
-        reveal(element, in: app)
-        element.tap()
-        let landed = paste(text, into: element, in: app)
-        let value = element.value as? String ?? ""
-        XCTAssertTrue(landed, "Expected \(text) in \(element.identifier), value \(value)")
-    }
-
-    private func paste(_ text: String, into element: XCUIElement, in app: XCUIApplication) -> Bool {
+        focus(element, in: app)
         UIPasteboard.general.string = text
-        replaceSelection(in: element)
-        if waitForValue(text, on: element, timeout: 4) { return true }
-        let value = element.value as? String ?? ""
-        if value == text { return true }
-        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 1.2)
-        for label in ["Paste", "Einsetzen"] {
-            let item = app.menuItems[label]
-            if item.waitForExistence(timeout: 1), item.isHittable {
-                item.tap()
-                return waitForValue(text, on: element, timeout: 2)
-            }
-            let button = app.buttons[label]
-            if button.exists, button.isHittable {
-                button.tap()
-                return waitForValue(text, on: element, timeout: 2)
-            }
+        app.typeKey("v", modifierFlags: .command)
+        if waitForValue(text, on: element, timeout: 2) {
+            dismissKeyboard(in: app)
+            return
         }
-        return false
+        dismissKeyboard(in: app)
+        focus(element, in: app)
+        app.typeKey("v", modifierFlags: .command)
+        let landed = waitForValue(text, on: element, timeout: 2)
+        dismissKeyboard(in: app)
+        if landed { return }
+        let value = element.value as? String ?? ""
+        XCTFail("Expected \(text) in \(element.identifier), value \(value)")
     }
 
-    private func replaceSelection(in element: XCUIElement) {
-        element.typeKey("a", modifierFlags: .command)
-        element.typeKey("v", modifierFlags: .command)
+    private func focus(_ element: XCUIElement, in app: XCUIApplication) {
+        let window = app.windows.firstMatch
+        let height = max(window.frame.height, 1)
+        let outside = !element.exists || !element.isHittable || element.frame.midY < 120 || element.frame.midY > height * 0.62
+        if outside {
+            let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.62))
+            let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.38))
+            start.press(forDuration: 0.02, thenDragTo: end)
+        }
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 2)
     }
 
     private func waitForValue(_ text: String, on element: XCUIElement, timeout: TimeInterval) -> Bool {
@@ -289,22 +286,12 @@ final class GeneralExamUITests: XCTestCase {
         let window = app.windows.firstMatch
         let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.72))
         let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.42))
-        for _ in 0..<3 {
-            if element.exists, element.isHittable { return }
-            start.press(forDuration: 0.02, thenDragTo: end)
-        }
+        if element.exists, element.isHittable { return }
+        start.press(forDuration: 0.02, thenDragTo: end)
     }
 
     private func showHypothesisSentence(in app: XCUIApplication) {
         dismissKeyboard(in: app)
-        let sentence = field("appointment.hypothesis", in: app)
-        let window = app.windows.firstMatch
-        let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.55))
-        let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.72))
-        for _ in 0..<4 {
-            if sentence.exists, sentence.isHittable { return }
-            start.press(forDuration: 0.02, thenDragTo: end)
-        }
     }
 
     private func dismissKeyboard(in app: XCUIApplication) {
