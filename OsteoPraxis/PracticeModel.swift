@@ -83,8 +83,21 @@ enum PatientSearch {
 }
 
 enum AppointmentCompletion {
+    struct FinishResult: Equatable, Sendable {
+        var completes: Bool
+        var showsMissingHypothesis: Bool
+        var focusesHypothesis: Bool
+    }
+
     static func canComplete(hypothesis: String) -> Bool {
         !hypothesis.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    static func finish(hypothesis: String) -> FinishResult {
+        if canComplete(hypothesis: hypothesis) {
+            return FinishResult(completes: true, showsMissingHypothesis: false, focusesHypothesis: false)
+        }
+        return FinishResult(completes: false, showsMissingHypothesis: true, focusesHypothesis: true)
     }
 
     static func statusAfterHypothesisEdit(hypothesis: String, status: AppointmentStatus) -> AppointmentStatus {
@@ -214,6 +227,7 @@ final class Appointment {
     var updateSinceLast: String = ""
     var isFollowUp: Bool = false
     var hypothesis: String = ""
+    var examJSON: String = ""
     var treatmentNote: String = ""
     var changeAssessmentRaw: String = ""
     var changeNote: String = ""
@@ -259,6 +273,11 @@ final class Appointment {
     var inspectionPins: [InspectionPin] {
         get { InspectionPins.decode(inspectionPinsJSON) }
         set { inspectionPinsJSON = InspectionPins.encode(newValue) }
+    }
+
+    var generalExam: GeneralExam {
+        get { GeneralExam.decode(examJSON) }
+        set { examJSON = GeneralExam.encode(newValue) }
     }
 
     subscript(field: AnamnesisField) -> String {

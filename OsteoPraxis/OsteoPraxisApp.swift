@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import UIKit
 
 @main
 struct OsteoPraxisApp: App {
@@ -12,6 +13,9 @@ struct OsteoPraxisApp: App {
 
     init() {
         #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-uiTestReduceMotion") {
+            UIView.setAnimationsEnabled(false)
+        }
         if ProcessInfo.processInfo.arguments.contains("-uiTestStoreFailure") {
             launch = .storeFailed("debug")
             return
@@ -74,6 +78,11 @@ private struct RootView: View {
             }
             if lock.coverVisible {
                 PrivacyCover()
+            }
+        }
+        .transaction { transaction in
+            if ProcessInfo.processInfo.arguments.contains("-uiTestReduceMotion") {
+                transaction.disablesAnimations = true
             }
         }
         .onChange(of: scenePhase) { _, phase in

@@ -8,6 +8,7 @@ struct AppointmentScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var step: AppointmentStep = .anamnesis
     @State private var hypothesisMissing = false
+    @FocusState private var hypothesisFocused: Bool
     @State private var confirmDelete = false
 
     var body: some View {
@@ -43,11 +44,20 @@ struct AppointmentScreen: View {
                     stepContent
                 }
             }
-            .frame(maxHeight: step == .visualFindings || showsLockedSafety ? 340 : .infinity)
+            .frame(maxHeight: step == .visualFindings || step == .examination || showsLockedSafety ? 340 : .infinity)
+            .layoutPriority(0)
             .accessibilityIdentifier("appointment.screen")
+            openSystemBar
             if step == .visualFindings {
                 InspectionStep(appointment: appointment)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if step == .examination {
+                GeneralExamStep(
+                    appointment: appointment,
+                    hypothesisMissing: hypothesisMissing,
+                    hypothesisFocused: $hypothesisFocused
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if showsLockedSafety {
                 Form {
                     safetyChecklist
@@ -100,6 +110,40 @@ struct AppointmentScreen: View {
     }
 
     private var stepPicker: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            stepGrid
+            Text(LocalizedStringKey(examMark.titleKey))
+                .font(.caption.weight(.semibold))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("appointment.step.examination.status")
+        }
+    }
+
+    @ViewBuilder
+    private var openSystemBar: some View {
+        let open = ExamProgress.openSystems(appointment.generalExam)
+        if examMark != .done, !open.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("exam.openSystems")
+                    .font(.caption.weight(.semibold))
+                OpenSystemWrap(spacing: 6) {
+                    ForEach(open) { system in
+                        Text(LocalizedStringKey(system.titleKey))
+                            .font(.caption)
+                            .fixedSize(horizontal: true, vertical: true)
+                            .accessibilityIdentifier("exam.open.\(system.rawValue)")
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(1)
+            .accessibilityElement(children: .contain)
+        }
+    }
+
+    private var stepGrid: some View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
             ForEach(AppointmentStep.allCases) { item in
                 Button {
@@ -126,15 +170,17 @@ struct AppointmentScreen: View {
         }
     }
 
+    private var examMark: ExamStepMark {
+        ExamProgress.mark(appointment.generalExam, hypothesis: appointment.hypothesis)
+    }
+
     @ViewBuilder
     private var stepContent: some View {
         switch step {
         case .anamnesis:
             anamnesis
-        case .visualFindings:
+        case .visualFindings, .examination:
             EmptyView()
-        case .examination:
-            examination
         case .therapy:
             if safetyComplete {
                 therapy
@@ -182,12 +228,6 @@ struct AppointmentScreen: View {
             anamnesisField(.trigger, title: "field.trigger", text: $appointment.trigger)
             anamnesisField(.localisation, title: "field.localisation", text: $appointment.localisation)
             anamnesisField(.painIntensity, title: "field.painIntensity", text: $appointment.painText, axis: false)
-            if case .needsCorrection = PainEntry(text: appointment.painText) {
-                Text("appointment.painNeedsCorrection")
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .accessibilityIdentifier("appointment.painNeedsCorrection")
-            }
             anamnesisField(.character, title: "field.character", text: $appointment.character)
             anamnesisField(.aggravatingFactors, title: "field.aggravatingFactors", text: $appointment.aggravatingFactors)
             anamnesisField(.relievingFactors, title: "field.relievingFactors", text: $appointment.relievingFactors)
@@ -303,29 +343,6 @@ struct AppointmentScreen: View {
         }
     }
 
-    private var examination: some View {
-        Group {
-            Section {
-                Text("appointment.phase.anamnesis")
-                    .font(.headline)
-                TextField("appointment.examination", text: $appointment.examinationNote, axis: .vertical)
-                    .accessibilityIdentifier("appointment.examination")
-                TextField("appointment.mainSymptom", text: $appointment.mainSymptom, axis: .vertical)
-                    .accessibilityIdentifier("appointment.mainSymptom")
-            }
-            Section {
-                Text("appointment.phase.hypothesis")
-                    .font(.headline)
-                    .accessibilityIdentifier("appointment.phase.hypothesis")
-                Text("appointment.hypothesis.hint")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                TextField("appointment.hypothesis", text: $appointment.hypothesis, axis: .vertical)
-                    .accessibilityIdentifier("appointment.hypothesis")
-            }
-        }
-    }
-
     private var therapy: some View {
         Section {
             Text("appointment.phase.treatment")
@@ -432,6 +449,12 @@ struct AppointmentScreen: View {
                     .accessibilityIdentifier("appointment.entry.\(field.rawValue)")
             }
             fieldInput(title, text: text, field: field, axis: axis)
+            if field == .painIntensity, case .needsCorrection = PainEntry(text: text.wrappedValue) {
+                Text("appointment.painNeedsCorrection")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .accessibilityIdentifier("appointment.painNeedsCorrection")
+            }
             if note.dictated.contains(field) {
                 HStack {
                     Text("appointment.dictated")
@@ -519,16 +542,76 @@ struct AppointmentScreen: View {
 
     private func complete() {
         appointment.updatedAt = Date()
-        if AppointmentCompletion.canComplete(hypothesis: appointment.hypothesis) {
+        let outcome = AppointmentCompletion.finish(hypothesis: appointment.hypothesis)
+        hypothesisMissing = outcome.showsMissingHypothesis
+        hypothesisFocused = outcome.focusesHypothesis
+        if outcome.completes {
             appointment.status = .completed
-            hypothesisMissing = false
             try? modelContext.save()
         } else {
-            hypothesisMissing = true
             step = .examination
             if appointment.status == .completed {
                 appointment.status = .inProgress
             }
         }
+    }
+}
+
+private struct OpenSystemWrap: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .greatestFiniteMagnitude
+        let lines = lines(maxWidth: width, subviews: subviews)
+        let height = lines.map(\.height).reduce(0, +) + spacing * CGFloat(max(lines.count - 1, 0))
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for line in lines(maxWidth: bounds.width, subviews: subviews) {
+            var x = bounds.minX
+            for item in line.items {
+                item.subview.place(
+                    at: CGPoint(x: x, y: y),
+                    anchor: .topLeading,
+                    proposal: ProposedViewSize(width: item.size.width, height: item.size.height)
+                )
+                x += item.size.width + spacing
+            }
+            y += line.height + spacing
+        }
+    }
+
+    private struct Item {
+        var subview: LayoutSubview
+        var size: CGSize
+    }
+
+    private struct Line {
+        var items: [Item] = []
+        var height: CGFloat = 0
+    }
+
+    private func lines(maxWidth: CGFloat, subviews: Subviews) -> [Line] {
+        var result: [Line] = []
+        var current = Line()
+        var used: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            let width = min(size.width, maxWidth)
+            if !current.items.isEmpty, used + width > maxWidth {
+                result.append(current)
+                current = Line()
+                used = 0
+            }
+            current.items.append(Item(subview: subview, size: CGSize(width: width, height: size.height)))
+            current.height = max(current.height, size.height)
+            used += width + spacing
+        }
+        if !current.items.isEmpty {
+            result.append(current)
+        }
+        return result
     }
 }
