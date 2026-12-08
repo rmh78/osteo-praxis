@@ -42,17 +42,36 @@ missed. Leaving it empty SHALL show a non-blocking completeness hint, never a bl
 - **THEN** the stepper SHALL show step 1 as "in progress" with the hint "Kurze Zusammenfassung fehlt / Short summary missing"
 
 ### Requirement: Inspection
-Step 2 SHALL record inspection highlights on a body sketch (front, back, side) with pins, marker type and
-mandatory side, a direction choice (feet → head or head → feet), and school-flow fields for breathing and skin.
-Position tabs (standing / sitting / supine) SHALL be optional and marked "app addition".
+Step 2 SHALL record inspection on a body sketch with Front, Back, and Side, and a female or male figure. The figure SHALL default to female. Switching the figure SHALL keep every pin. Front and Back SHALL label the patient-side edges. On Front the left edge is the patient's right. On Back those edges are swapped. Side SHALL be one neutral profile and SHALL NOT show R or L labels.
+
+#### Scenario: Default figure
+- **WHEN** no figure is stored
+- **THEN** the sketch shows the female figure
+
+### Requirement: Inspection pin
+A pin SHALL store an id, the active view, normalized coordinates from 0 to 1, one category, patient side, and an optional note. The categories SHALL be posture and asymmetry, scar, skin change, swelling and edema, tissue and relief, and guarding and movement. Each category SHALL have its own color and symbol.
 
 #### Scenario: Pin with side
-- **WHEN** the user places a pin on the front view
-- **THEN** a finding row SHALL be created with marker type and mandatory side (left/right/bilateral/midline) labelled as patient side
+- **WHEN** the user places a pin on the left half of the front view
+- **THEN** a finding row SHALL be created with a category and patient side set to right
+
+### Requirement: Inspection pin editing
+Tapping the sketch SHALL create a pin and select its row. The osteopath SHALL be able to move, edit, and delete that pin. On Front and Back the app SHALL suggest patient side from the horizontal position, and a center band SHALL suggest midline. On Side the app SHALL NOT suggest left or right, and SHALL require a choice of left, right, bilateral, or midline.
+
+#### Scenario: Side view asks for patient side
+- **WHEN** the user places a pin on the side view
+- **THEN** patient side SHALL be unset and the row SHALL show a prompt to choose the patient side
+
+### Requirement: Inspection fields
+Step 2 SHALL offer a direction of feet to head or head to feet, the school-flow fields breathing and skin, an optional posture chip that can be cleared, and the visual-findings note. Position tabs SHALL NOT be shown. The screen SHALL NOT score, interpret, or suggest a finding.
 
 #### Scenario: Breathing and skin
 - **WHEN** the user opens step 2
-- **THEN** fields "Atmung / Breathing" and "Haut / Skin" SHALL be present with the "school flow" marker
+- **THEN** the fields "Atmung" or "Breathing", and "Haut" or "Skin", SHALL be present with the school-flow caption
+
+#### Scenario: No position tabs
+- **WHEN** the user opens step 2
+- **THEN** standing, sitting, and supine tabs SHALL NOT be shown
 
 ### Requirement: Palpation and tests per system
 Step 3 SHALL start with "Inspektion überprüft / Inspection reviewed", off by default. It SHALL then show these systems in order: craniosacral, parietal, visceral-abdominal-urogenital, venolymphatic, immune, endocrine, psycho-emotional, neurovegetative, metabolic, and cardiopulmonary. Each system SHALL offer not assessed, unremarkable, and finding, a quick-test field, and a note. A new case SHALL start not assessed with empty text. An empty quick test SHALL show the system as open.
@@ -126,3 +145,71 @@ part of the school scheme.
 #### Scenario: Enable NRS
 - **WHEN** the user enables NRS in Settings
 - **THEN** an NRS slider (0–10, integer) SHALL appear in steps 1 and 4
+
+### Requirement: C03 anamnesis fields stay editable
+Step 1 SHALL show chief complaint, since when, trigger, localisation, pain intensity, character, aggravating factors, relieving factors, and a free-text anamnesis note. Each field SHALL be editable in place.
+
+#### Scenario: Edit a dictated field
+- **WHEN** a field already contains text
+- **THEN** the user SHALL be able to change that text without recording again
+
+### Requirement: Visual findings text
+Step 2 SHALL keep an editable visual-findings note together with the body sketch.
+
+#### Scenario: Note field
+- **WHEN** the user opens step 2
+- **THEN** the visual-findings note is editable and the body sketch is on the same step
+
+### Requirement: Older visual findings stay intact
+Loading an appointment that already has a visual-findings note SHALL keep that note unchanged and SHALL start with no pins, empty breathing, skin, direction, and posture, and the female figure.
+
+#### Scenario: Existing note
+- **WHEN** an appointment is loaded that stored only a visual-findings note
+- **THEN** that note SHALL be shown unchanged and the sketch SHALL have no pins
+
+### Requirement: Inspection pin editor row
+The pin editor SHALL place the category menu and the four patient-side choices on one horizontal row. The order SHALL be left, right, midline, then bilateral. German and English SHALL show the full words. The row SHALL NOT ellipsize or clip those words on iPad. The patient-side heading SHALL NOT take a separate row, and it SHALL remain available to VoiceOver.
+
+#### Scenario: One row in German
+- **WHEN** a pin row is visible on iPad in German
+- **THEN** the category menu and Links, Rechts, Mittellinie, and Beidseitig SHALL sit on one row and each word SHALL be complete
+
+#### Scenario: One row in English
+- **WHEN** a pin row is visible on iPad in English
+- **THEN** the category menu and Left, Right, Midline, and Bilateral SHALL sit on one row and each word SHALL be complete
+
+### Requirement: Bilateral front and back marks
+A bilateral pin on Front or Back SHALL draw the category icon at the stored point and at the horizontal mirror. The mirror x SHALL be one minus the clamped stored x, and y SHALL be unchanged. Choosing left, right, or midline SHALL draw one icon.
+
+#### Scenario: Front pair
+- **WHEN** the user sets a front pin at x 0.25 to bilateral
+- **THEN** the sketch SHALL show the icon at x 0.25 and at x 0.75 with the same y
+
+#### Scenario: Return to one icon
+- **WHEN** the user changes that pin from bilateral to left, right, or midline
+- **THEN** the sketch SHALL show one icon
+
+### Requirement: Bilateral drag and selection
+Dragging either icon of a bilateral Front or Back pin SHALL move both icons so the grabbed icon stays under the finger and the other stays mirrored. Tapping either icon SHALL select that pin.
+
+#### Scenario: Drag the mirror
+- **WHEN** the user drags the mirrored icon of a front bilateral pin to x 0.8
+- **THEN** the stored x SHALL be 0.2 and the mirrored icon SHALL stay under the finger
+
+### Requirement: Bilateral badge when the pair is not two bodies
+When the clamped stored x is 0.5, Front and Back SHALL draw one icon plus a paired badge. On Side, bilateral SHALL draw one icon plus the paired badge and SHALL NOT mirror x.
+
+#### Scenario: Midline collapse
+- **WHEN** a bilateral front pin has clamped x 0.5
+- **THEN** the sketch SHALL show one icon and the paired badge
+
+#### Scenario: Side badge
+- **WHEN** the user sets a side pin to bilateral
+- **THEN** the sketch SHALL show one icon and the paired badge, and SHALL NOT show a mirrored icon
+
+### Requirement: Bilateral coordinates are clamped
+A coordinate outside 0 to 1, and a non-finite coordinate, SHALL be clamped before the mirror is computed. The screen SHALL NOT score, interpret, or suggest a finding.
+
+#### Scenario: Clamp then mirror
+- **WHEN** a bilateral front pin is stored with x above 1
+- **THEN** the stored mark SHALL be at x 1 and the mirror SHALL be at x 0

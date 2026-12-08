@@ -43,7 +43,11 @@ The marker SHALL be visible in the step and explained in a legend.
 - **THEN** both SHALL show the "app addition" marker and SHALL NOT show the "school flow" marker
 
 ### Requirement: Gates before treatment and completion
-Step 4 SHALL stay locked until this case's safety checklist is complete (see safety-checklist). An incomplete checklist SHALL show in place of the treatment fields. Completing it SHALL unlock Step 4 at once. The case SHALL NOT finish until the working hypothesis is filled (see working-hypothesis). Both gates SHALL check completeness only and SHALL NOT evaluate content.
+Step 4 SHALL stay locked until the safety checklist of this case is complete (see safety-checklist). Tapping
+Step 4 while that checklist is incomplete SHALL show the checklist in place and SHALL keep the treatment
+fields hidden. Completing the checklist SHALL unlock Step 4 immediately. The case SHALL NOT be finished until
+the working hypothesis is filled (see working-hypothesis). Both gates SHALL check completeness only and SHALL
+NOT evaluate content.
 
 #### Scenario: Finish blocked without hypothesis
 - **WHEN** the user taps "Termin abschließen" or "Complete appointment" while the working hypothesis is empty
@@ -117,3 +121,25 @@ base search (later). The app SHALL NOT generate diagnosis, red-flag, test or tre
 #### Scenario: No system suggestions
 - **WHEN** findings are entered in any step
 - **THEN** no UI element SHALL propose a diagnosis, red flag, test or technique that the user did not select, dictate or define in her own template (verified by a UI inventory test per screen)
+
+### Requirement: Appointment owns the documentation
+Every documentation field for a visit SHALL belong to one appointment of one patient. The user SHALL open a visit only by selecting a patient and then an appointment, or by tapping "Create appointment now". That action SHALL set the start to the current date and time and the status to in progress. A planned appointment SHALL keep the status planned until the user changes it. Status values SHALL be planned, in progress, and completed.
+
+#### Scenario: Create appointment now
+- **WHEN** the user taps "Create appointment now" for a patient with no appointment
+- **THEN** an in-progress appointment starting now SHALL open on step 1, and it SHALL be marked as a first appointment
+
+#### Scenario: Delete patient
+- **WHEN** the user deletes a patient who has appointments
+- **THEN** those appointments SHALL be deleted with the patient
+
+#### Scenario: Delete appointment
+- **WHEN** the user deletes one appointment
+- **THEN** the patient and the other appointments SHALL remain
+
+### Requirement: Four steps, three phases
+The appointment screen SHALL show four steps. Step 1 SHALL show the phase 1 label. The working hypothesis on step 3 SHALL show the phase 2 label. Step 4 SHALL show the phase 3 label. The user SHALL be able to move between the steps. Step 2 SHALL be the body sketch, together with the visual-findings note.
+
+#### Scenario: Move to therapy
+- **WHEN** the user taps step 4
+- **THEN** the treatment text and the change assessment SHALL be visible
