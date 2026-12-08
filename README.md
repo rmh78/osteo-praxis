@@ -90,4 +90,6 @@ Speech and Foundation Models are limited in the Simulator. Dictation tests launc
 
 Version 0.1.0. The documentation flow above is in the app. Calendar, charts, PDF export, optional iCloud sync, a knowledge base, and invoices come later. See [`docs/roadmap.md`](docs/roadmap.md).
 
-Reuse terms are unset until a `LICENSE` file lands. Copyright stays with the author.
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
