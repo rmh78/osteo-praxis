@@ -5,7 +5,7 @@ Show per-patient trends of values the user documented (optional NRS/ROM, retests
 
 ## Requirements
 
-### Requirement: Descriptive trends per patient
+### Requirement: Descriptive trends per patient (planned)
 The app SHALL chart documented values per patient over cases (x = case date): NRS (if enabled), ROM per movement/side,
 retest results (improved/unchanged/worse), count of documented dysfunctions per region. Only documented values;
 no forecasts, thresholds, scores or interpretations.
@@ -18,7 +18,7 @@ no forecasts, thresholds, scores or interpretations.
 - **WHEN** trends are displayed
 - **THEN** no text like "improving"/"worsening", trend lines or colors implying assessment SHALL be generated
 
-### Requirement: Empty state
+### Requirement: Empty state (planned)
 With < 2 data points the chart SHALL show "Noch zu wenig Daten" / "Not enough data yet".
 
 #### Scenario: One value

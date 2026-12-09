@@ -5,7 +5,7 @@ A local appointment calendar that the therapist maintains on the iPad, with no s
 
 ## Requirements
 
-### Requirement: Appointments
+### Requirement: Appointments (planned)
 The app SHALL let the user create, move, resize and cancel appointments (patient, start, duration default 60 min,
 type first visit/follow-up, status planned/done/cancelled/no-show, note) in day and week views.
 
@@ -17,7 +17,7 @@ type first visit/follow-up, status planned/done/cancelled/no-show, note) in day 
 - **WHEN** a new appointment overlaps an existing one
 - **THEN** the app SHALL show a non-blocking warning and still allow saving
 
-### Requirement: Appointment type derived
+### Requirement: Appointment type derived (planned)
 New appointments SHALL default to "first visit" when the patient has no documented case in an open episode,
 otherwise to "follow-up"; the user can change it.
 
@@ -25,7 +25,7 @@ otherwise to "follow-up"; the user can change it.
 - **WHEN** creating an appointment for a patient with an open episode
 - **THEN** the type SHALL default to follow-up
 
-### Requirement: Local only
+### Requirement: Local only (planned)
 The calendar SHALL NOT write to the system calendar (EventKit) or any server in v1.
 
 #### Scenario: No EventKit

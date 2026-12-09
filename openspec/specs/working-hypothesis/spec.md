@@ -6,15 +6,11 @@ primary versus secondary. Required before a case can be finished; never generate
 
 ## Requirements
 
-### Requirement: Required working hypothesis
-Step 3 SHALL end with a working-hypothesis section marked "school flow". A case SHALL NOT be finished while its hypothesis text is empty. Follow-ups SHALL show the previous hypothesis read-only and require at least a confirmation or an update.
-
-#### Scenario: Required
-- **WHEN** the hypothesis is empty and the user taps "Termin abschließen" or "Complete appointment"
-- **THEN** finishing SHALL be blocked, the case SHALL stay open, and the screen SHALL show "Arbeitshypothese fehlt" or "Working hypothesis missing" at the hypothesis field
+### Requirement: Follow-up hypothesis confirmation (planned)
+Follow-ups SHALL show the previous hypothesis read-only and require at least a confirmation or an update.
 
 #### Scenario: Follow-up confirmation
-- **WHEN** the user taps "unverändert / unchanged" on the previous hypothesis in a follow-up
+- **WHEN** the user taps "unverändert" or "unchanged" on the previous hypothesis in a follow-up
 - **THEN** the case SHALL store the confirmation with reference to the previous case and count as filled
 
 ### Requirement: Content structure
@@ -37,3 +33,21 @@ The app SHALL NOT propose, rank, or pre-fill a hypothesis or a dysfunction.
 #### Scenario: Empty by default
 - **WHEN** the hypothesis section opens for a new case
 - **THEN** the text SHALL be empty and no dysfunction row SHALL be present
+
+### Requirement: Hypothesis required before completion
+Step 3 SHALL end with a working hypothesis. The appointment SHALL NOT become completed while that text is empty. The hypothesis SHALL be text the user types or dictates. The app SHALL NOT propose, rank, or pre-fill a diagnosis or a hypothesis. The empty state of a new appointment SHALL show no hypothesis.
+
+#### Scenario: Finish blocked
+- **WHEN** the user taps "Termin abschließen" or "Complete appointment" while the hypothesis is empty
+- **THEN** the appointment stays open, Step 3 SHALL be shown at the hypothesis field, and the screen SHALL show "Arbeitshypothese fehlt" or "Working hypothesis missing"
+
+#### Scenario: Finish allowed
+- **WHEN** the hypothesis contains the user's own text and the user taps "Complete appointment"
+- **THEN** the status SHALL become completed
+
+### Requirement: Follow-up shows the previous anamnesis
+A follow-up appointment SHALL copy the previous appointment's anamnesis into a read-only reference and SHALL show an editable "update since last time" field. The copy SHALL NOT be written into the editable anamnesis fields.
+
+#### Scenario: Second appointment
+- **WHEN** the user creates an appointment for a patient who already has one
+- **THEN** the new appointment SHALL show the previous chief complaint as read-only text, the update field SHALL be empty, and the editable chief complaint SHALL be empty

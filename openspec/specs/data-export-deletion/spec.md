@@ -5,7 +5,7 @@ Let the user export a case or a patient's data and delete a patient, in line wit
 
 ## Requirements
 
-### Requirement: PDF per case
+### Requirement: PDF per case (planned)
 The app SHALL export a case as PDF (DE or EN): patient master data, date, the 4 steps incl. working hypothesis and closing conversation, safety checklist with decisions,
 techniques, result, audit summary, therapist name. Shared only via the system share sheet on user action.
 
@@ -13,7 +13,7 @@ techniques, result, audit summary, therapist name. Shared only via the system sh
 - **WHEN** the user taps Export PDF on a done case
 - **THEN** a PDF ≤ 2 MB SHALL be generated in ≤ 3 s and the share sheet SHALL open; the temp file SHALL be deleted after sharing
 
-### Requirement: Full export (Art. 15/20)
+### Requirement: Full export (Art. 15/20) (planned)
 The app SHALL export one patient (PDF + JSON) and the whole database (encrypted ZIP with user-set password, JSON
 schema versioned) for backup/portability.
 
@@ -21,7 +21,7 @@ schema versioned) for backup/portability.
 - **WHEN** a full export is imported into an empty install (DEBUG test)
 - **THEN** all entities SHALL be restored identically
 
-### Requirement: Deletion (Art. 17) with retention check
+### Requirement: Deletion (Art. 17) with retention check (planned)
 Deleting a patient SHALL require confirmation and SHALL remove all related data (cases, transcripts, audio, PDFs,
 consent) locally and from CloudKit. If the latest case is younger than the configured retention period
 (default 10 years, open item), the app SHALL warn and require explicit override with reason.
