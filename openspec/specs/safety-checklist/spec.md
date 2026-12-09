@@ -34,8 +34,8 @@ On a follow-up whose previous checklist is complete, the app SHALL show those an
 ### Requirement: Default items
 The app SHALL ship an editable default list [school-configurable] of these 12 items: night pain, progressive
 pain, constant pain, immediate load pain, unexplained weight loss, tumour history, systemic disease, suspected
-fracture, osteoporosis, cortisone use, painkiller use, and paresthesia. Further items SHALL appear only when
-the user adds them. The app SHALL NOT add items from the body region.
+fracture, osteoporosis, cortisone use, painkiller use, and paresthesia, plus region-specific optional items.
+Further items SHALL appear only when the user adds them. A region-specific item SHALL stay optional.
 
 #### Scenario: New default items present
 - **WHEN** a new case opens with the default list

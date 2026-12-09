@@ -6,35 +6,7 @@ Manage patient master data and the GDPR Art. 9 consent record, and give a read-o
 ## Requirements
 
 ### Requirement: Patient record
-The app SHALL let the user create, edit, search and archive patients. Each patient SHALL have one name, a date of birth, and an optional contact note.
-
-#### Scenario: Create patient
-- **WHEN** the user enters a name and a date of birth and saves
-- **THEN** the patient SHALL appear in the patient list
-
-#### Scenario: Search
-- **WHEN** the user types a query
-- **THEN** the list SHALL match the start of the name or the start of a word, ignoring case and diacritics
-
-### Requirement: Consent record (GDPR Art. 9)
-Each patient SHALL have a consent record (date, version of consent text, how obtained: paper/signature on iPad,
-optional scanned/signed PDF). Starting a case for a patient without valid consent SHALL show a blocking
-prompt offering "Record consent now".
-
-#### Scenario: Missing consent
-- **WHEN** the user starts a case for a patient without consent
-- **THEN** the app SHALL show the consent prompt before step 1 opens
-
-### Requirement: Patient overview
-The patient detail SHALL show: master data, consent status, episodes, appointment history (newest first),
-last documented findings/techniques (read-only), and a link to trends.
-
-#### Scenario: Prior documentation visible
-- **WHEN** the user opens a patient with previous cases
-- **THEN** the last case's working hypothesis and techniques SHALL be shown as read-only summary with date
-
-### Requirement: C03 patient record
-The app SHALL let the user create, edit, and search patients with a name, a date of birth, an optional contact note, and created and updated timestamps. The list SHALL show an empty state when there are no patients. Search SHALL be case-insensitive and diacritic-insensitive, and a query SHALL match the start of the name or the start of a word in the name.
+The app SHALL let the user create, edit, search, and archive patients. Each patient SHALL have one name, a date of birth, an optional contact note, and created and updated timestamps. The list SHALL show an empty state when there are no patients. Search SHALL be case-insensitive and diacritic-insensitive, and a query SHALL match the start of the name or the start of a word in the name.
 
 #### Scenario: Create patient
 - **WHEN** the user enters a name and a date of birth and taps Save
@@ -47,6 +19,23 @@ The app SHALL let the user create, edit, and search patients with a name, a date
 #### Scenario: Empty list
 - **WHEN** the store has no patients
 - **THEN** the list SHALL show the empty state in the system language
+
+### Requirement: Consent record (GDPR Art. 9) (planned)
+Each patient SHALL have a consent record (date, version of consent text, how obtained: paper/signature on iPad,
+optional scanned/signed PDF). Starting a case for a patient without valid consent SHALL show a blocking
+prompt offering "Record consent now".
+
+#### Scenario: Missing consent
+- **WHEN** the user starts a case for a patient without consent
+- **THEN** the app SHALL show the consent prompt before step 1 opens
+
+### Requirement: Patient overview (planned)
+The patient detail SHALL show: master data, consent status, episodes, appointment history (newest first),
+last documented findings/techniques (read-only), and a link to trends.
+
+#### Scenario: Prior documentation visible
+- **WHEN** the user opens a patient with previous cases
+- **THEN** the last case's working hypothesis and techniques SHALL be shown as read-only summary with date
 
 ### Requirement: Archive instead of swipe delete
 The patient list SHALL NOT delete a patient from a destructive full swipe. Trailing swipe SHALL archive the patient. Archive MAY complete as a full swipe because it is reversible. A toolbar toggle SHALL switch the list to archived patients.

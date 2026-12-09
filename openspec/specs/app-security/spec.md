@@ -21,7 +21,7 @@ The app SHALL store all data in a SwiftData store whose files use Data Protectio
 - **THEN** the unit test fails
 
 ### Requirement: App lock
-The app SHALL require device-owner authentication on launch and after a background longer than the timeout (default 60 s, also 0 s or 5 min). The lock screen SHALL name the available biometry or the device passcode. With no passcode the app SHALL stay locked and SHALL offer Settings. Trial text SHALL stay hidden until authentication succeeds.
+The app SHALL require device-owner authentication on launch and after a background longer than the timeout (default 60 s, also 0 s or 5 min). The lock screen SHALL name the available biometry or the device passcode. With no passcode the app SHALL stay locked and SHALL offer Settings. Patient data SHALL stay hidden until authentication succeeds.
 
 #### Scenario: Touch ID
 - **WHEN** `biometryType` is Touch ID and the device has a passcode
@@ -37,11 +37,11 @@ The app SHALL require device-owner authentication on launch and after a backgrou
 
 #### Scenario: No passcode
 - **WHEN** the device has no passcode
-- **THEN** the app SHALL stay locked, SHALL explain that a passcode is required, SHALL offer a button that opens Settings, and trial text SHALL stay hidden
+- **THEN** the app SHALL stay locked, SHALL explain that a passcode is required, SHALL offer a button that opens Settings, and patient data SHALL stay hidden
 
 #### Scenario: Lock after background
 - **WHEN** the app is backgrounded for longer than the timeout and reopened
-- **THEN** no trial text SHALL be visible until authentication succeeds
+- **THEN** no patient data SHALL be visible until authentication succeeds
 
 #### Scenario: Short background stays open
 - **WHEN** the app is backgrounded for less than the timeout and reopened
@@ -49,7 +49,7 @@ The app SHALL require device-owner authentication on launch and after a backgrou
 
 #### Scenario: Privacy in app switcher
 - **WHEN** the app enters the background
-- **THEN** the app switcher snapshot SHALL show a neutral cover, not trial text
+- **THEN** the app switcher snapshot SHALL show a neutral cover, not patient data
 
 ### Requirement: No patient data off device
 The app SHALL NOT transmit patient data over any network, except via user-enabled CloudKit sync
@@ -61,7 +61,7 @@ logging SDKs. Logging SHALL use `os.Logger` with patient fields marked `.private
 - **THEN** a check SHALL fail the build if code references `URLSession`, `Network`, Private Cloud Compute
   or server-model APIs outside an allow-list file (allow-list empty in v1)
 
-### Requirement: Test data only
+### Requirement: Test data only (planned)
 Development builds SHALL offer a "Load demo data" action (DEBUG only) that seeds synthetic
 patients; release builds SHALL NOT contain demo data.
 

@@ -14,21 +14,21 @@ The app SHALL NOT use `SFSpeechRecognizer` server mode or any network speech ser
 - **THEN** the mic button SHALL show "Diktat nicht verfügbar" with reason, offer asset download (model only, no
   patient data), and manual entry SHALL remain fully usable
 
-### Requirement: Dictation per section
-Each step section SHALL have a mic button; live (volatile) text SHALL appear while speaking and finalized text SHALL be appended to the section transcript. Audio SHALL be deleted after recognition. The app SHALL NOT offer a control that keeps the recording.
+### Requirement: Dictation per section (planned)
+A microphone control on every step section is planned. Finalized dictation SHALL delete its audio. The app SHALL NOT offer a control that keeps the recording. Live text while speaking, and appending finalized text to the section transcript, are part of that planned control.
 
 #### Scenario: Audio deleted
 - **WHEN** a dictation is finalized
 - **THEN** no audio file SHALL remain in the container (unit test)
 
-### Requirement: Latency
+### Requirement: Latency (planned)
 On iPad Air M3, finalized text SHALL lag speech by ≤ 2 s (p90) for de-DE.
 
 #### Scenario: Latency measurement
 - **WHEN** the spike's 20 synthetic dictations are played
 - **THEN** p90 finalization lag SHALL be ≤ 2 s
 
-### Requirement: Custom vocabulary
+### Requirement: Custom vocabulary (planned)
 The app SHALL feed the user's catalogs (tests, techniques, patterns) as contextual strings/vocabulary where the API
 supports it, to improve recognition of terms like "Glenard", "FRS", "HVT".
 

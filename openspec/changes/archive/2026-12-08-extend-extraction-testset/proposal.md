@@ -2,7 +2,7 @@
 
 ## Why
 
-The on-device quality bar is variant B at 63/70 or better, with at most one SpanGuard drop, on the iPad. That 70 counts non-empty Soll fields in the original 12 sentences. Those sentences are clean. Franziska's dictation includes fillers, mid-sentence corrections, more than one complaint, negations, inflected regions, spoken pain, ranges, and colloquial time. A bar that never sees those cases does not measure the extraction she will get. Adding the new sentences into the same fraction would also make 63/70 incomparable.
+The on-device quality bar is variant B at 63/70 or better, with at most one SpanGuard drop, on the iPad. That 70 counts non-empty Soll fields in the original 12 sentences. Those sentences are clean. The practice cohort's dictation includes fillers, mid-sentence corrections, more than one complaint, negations, inflected regions, spoken pain, ranges, and colloquial time. A bar that never sees those cases does not measure the extraction those sessions will produce. Adding the new sentences into the same fraction would also make 63/70 incomparable.
 
 ## What Changes
 

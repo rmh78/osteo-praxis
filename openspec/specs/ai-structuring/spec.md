@@ -47,7 +47,7 @@ Extracted values SHALL keep a source span. On an appointment, prefill SHALL writ
 - **WHEN** the user accepts an offer
 - **THEN** the offer SHALL be written into the field and the field SHALL be marked dictated
 
-### Requirement: No blind accept-all
+### Requirement: No blind accept-all (planned)
 A bulk "Alle übernehmen / Accept all" action SHALL be disabled until every proposal in the sheet has been
 viewed (scrolled fully into view or opened). Its label SHALL show progress, e.g. "3 / 5 angesehen / viewed".
 
@@ -59,7 +59,7 @@ viewed (scrolled fully into view or opened). Its label SHALL show progress, e.g.
 - **WHEN** the user has viewed all 5 proposals
 - **THEN** "Accept all" SHALL become enabled and accept only proposals not yet rejected
 
-### Requirement: Quality targets
+### Requirement: Quality targets (planned)
 The extraction SHALL meet these targets on the synthetic test set (≥ 20 dictations, gold annotation) on iPad Air M3: per-field precision ≥ 0.90,
 recall ≥ 0.75, unsupported-value rate after guard = 0, extraction latency ≤ 8 s for a 2-min dictation (p90),
 median correction time < 30 s per case.

@@ -6,7 +6,7 @@ following the school session structure with clearly marked app additions; school
 
 ## Requirements
 
-### Requirement: Anamnesis fields in school order
+### Requirement: Anamnesis fields in school order (planned)
 Step 1 SHALL list the school-flow fields in this order: main problem, secondary problem, differential diagnosis
 (as reported or considered by the therapist), medication, operations, imaging/radiology, traumas incl. emotional,
 system review, short summary. All are free text plus dictation; only main problem is required.
@@ -15,7 +15,7 @@ system review, short summary. All are free text plus dictation; only main proble
 - **WHEN** the user opens step 1 of a first visit
 - **THEN** the school-flow fields SHALL appear in the order above, each with the "school flow" marker
 
-### Requirement: Anamnesis app additions
+### Requirement: Anamnesis app additions (planned)
 Step 1 SHALL offer app-addition fields, visually grouped and marked "app addition": since when, trigger,
 better with, worse with, prior diagnostics/therapies and their effect.
 
@@ -23,7 +23,7 @@ better with, worse with, prior diagnostics/therapies and their effect.
 - **WHEN** the user opens step 1
 - **THEN** the app-addition fields SHALL appear in a separate group marked "app addition"
 
-### Requirement: System review with ten systems
+### Requirement: System review with ten systems (planned)
 The system review SHALL list ten systems, each with a short example hint: craniosacral (headache, birth, falls),
 parietal, visceral-abdominal-urogenital (digestion, nocturia), venolymphatic (congestion, oedema), immune
 (allergies, recurrent illness), endocrine (thyroid, menopause), psycho-emotional, neurovegetative (sleep, stress
@@ -33,7 +33,7 @@ response), metabolic (food intolerances), cardiopulmonary (blood pressure, pulse
 - **WHEN** the user opens the system review
 - **THEN** each system SHALL offer the states not asked / unremarkable / finding (+ note)
 
-### Requirement: Short summary
+### Requirement: Short summary (planned)
 Step 1 SHALL end with a short summary field (soft limit 300 characters) meant as a final check that nothing was
 missed. Leaving it empty SHALL show a non-blocking completeness hint, never a block.
 
@@ -63,15 +63,15 @@ Tapping the sketch SHALL create a pin and select its row. The osteopath SHALL be
 - **THEN** patient side SHALL be unset and the row SHALL show a prompt to choose the patient side
 
 ### Requirement: Inspection fields
-Step 2 SHALL offer a direction of feet to head or head to feet, the school-flow fields breathing and skin, an optional posture chip that can be cleared, and the visual-findings note. Position tabs SHALL NOT be shown. The screen SHALL NOT score, interpret, or suggest a finding.
+Step 2 SHALL offer a direction of feet to head or head to feet, the school-flow fields breathing and skin, an optional posture chip that can be cleared, and the visual-findings note. Position tabs for standing, sitting, and supine MAY be shown and SHALL be marked as an app addition when they are shown. The screen SHALL NOT score, interpret, or suggest a finding.
 
 #### Scenario: Breathing and skin
 - **WHEN** the user opens step 2
 - **THEN** the fields "Atmung" or "Breathing", and "Haut" or "Skin", SHALL be present with the school-flow caption
 
-#### Scenario: No position tabs
+#### Scenario: Position tabs optional
 - **WHEN** the user opens step 2
-- **THEN** standing, sitting, and supine tabs SHALL NOT be shown
+- **THEN** standing, sitting, and supine tabs MAY be absent, and any tab that is shown SHALL be marked as an app addition
 
 ### Requirement: Palpation and tests per system
 Step 3 SHALL start with "Inspektion überprüft / Inspection reviewed", off by default. It SHALL then show these systems in order: craniosacral, parietal, visceral-abdominal-urogenital, venolymphatic, immune, endocrine, psycho-emotional, neurovegetative, metabolic, and cardiopulmonary. Each system SHALL offer not assessed, unremarkable, and finding, a quick-test field, and a note. A new case SHALL start not assessed with empty text. An empty quick test SHALL show the system as open.
@@ -80,7 +80,7 @@ Step 3 SHALL start with "Inspektion überprüft / Inspection reviewed", off by d
 - **WHEN** step 3 opens on a new case
 - **THEN** inspection reviewed SHALL be off, every system SHALL be not assessed with an empty quick test and note, and no test, chip, leading system, or dysfunction SHALL be present
 
-### Requirement: Named symptom areas tested
+### Requirement: Named symptom areas tested (planned)
 Every symptom area the user documented in step 1 SHALL appear in step 3 as a row to test (region, test, side,
 result). The row list SHALL come only from the user's own entries.
 
@@ -95,7 +95,7 @@ Step 3 SHALL offer "Führendes System (Inhibitionstest) / Leading system (inhibi
 - **WHEN** step 3 opens
 - **THEN** the leading-system field SHALL be empty
 
-### Requirement: Neurological tests prompt for radiating symptoms
+### Requirement: Neurological tests prompt for radiating symptoms (planned)
 When the user ticks "ausstrahlend / radiating" on a symptom, step 3 SHALL show a required block "Neurologische
 Tests" with a test field. The prompt SHALL be triggered only by that checkbox and SHALL NOT name or suggest
 specific tests.
@@ -122,7 +122,7 @@ Step 3 SHALL offer structured spinal notation (segment, type NSR/FRS/ERS, side) 
 - **WHEN** the user selects L4, FRS, and right
 - **THEN** the German chip "L4 FRS re" or the English chip "L4 FRS R" SHALL be shown, and the stored value SHALL keep segment, type, and side
 
-### Requirement: User-defined templates and checklists
+### Requirement: User-defined templates and checklists (planned)
 The user SHALL be able to create, edit and order her own templates (sets of fields/tests) and checklists, and
 choose a default per appointment type. Templates contain only what the user defined.
 
@@ -130,7 +130,7 @@ choose a default per appointment type. Templates contain only what the user defi
 - **WHEN** the user selects her template "HWS" in step 3
 - **THEN** exactly the rows defined in that template SHALL be added, empty
 
-### Requirement: Optional global exam sheet
+### Requirement: Optional global exam sheet (planned)
 The app SHALL ship an optional, school-configurable global exam template (body type, balance and fascial
 pattern tests, listening, abdominal and diaphragm tone, free text), off by default and marked "app addition".
 
@@ -138,7 +138,7 @@ pattern tests, listening, abdominal and diaphragm tone, free text), off by defau
 - **WHEN** the user enables the global exam template in Settings
 - **THEN** its fields SHALL appear as an extra section in step 3
 
-### Requirement: Optional measurements
+### Requirement: Optional measurements (planned)
 The app SHALL offer optional NRS pain 0–10 and range-of-motion entries, disabled by default and marked as not
 part of the school scheme.
 
