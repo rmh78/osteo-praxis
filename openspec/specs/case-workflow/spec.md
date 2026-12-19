@@ -14,9 +14,9 @@ in the user's four working steps, with the six-point school session structure ma
 - **THEN** an appointment starting now SHALL be created and step 1 SHALL open in at most 2 taps
 
 ### Requirement: Four steps
-A case SHALL be documented in four steps shown as a stepper with status (empty / in progress / done):
+A case SHALL be documented in four steps shown as a single-row stepper with status (empty / in progress / done):
 1 Anamnesis, 2 Inspection, 3 General exam, 4 Treatment & close. The user SHALL be able to move freely between
-steps 1–3 at any time; autosave SHALL persist input ≤ 1 s after the last edit.
+steps 1–3 at any time; autosave SHALL persist input ≤ 1 s after the last edit. The stepper SHALL NOT repeat a second title for the current step.
 
 #### Scenario: Navigate steps
 - **WHEN** the user taps step 3 in the stepper during step 1
@@ -49,7 +49,7 @@ the working hypothesis is filled (see working-hypothesis). Both gates SHALL chec
 NOT evaluate content.
 
 #### Scenario: Finish blocked without hypothesis
-- **WHEN** the user taps "Termin abschließen" or "Complete appointment" while the working hypothesis is empty
+- **WHEN** the user taps "Abschließen" or "Complete" while the working hypothesis is empty
 - **THEN** the app SHALL keep the case open, show Step 3 at the hypothesis field, and show "Arbeitshypothese fehlt" or "Working hypothesis missing"
 
 #### Scenario: Treatment locked
@@ -135,6 +135,18 @@ Every documentation field for a visit SHALL belong to one appointment of one pat
 #### Scenario: Delete appointment
 - **WHEN** the user deletes one appointment
 - **THEN** the patient and the other appointments SHALL remain
+
+#### Scenario: Toolbar chrome
+- **WHEN** an appointment is open
+- **THEN** the toolbar SHALL show the patient name, the date, and the status
+
+#### Scenario: Edit date from the toolbar
+- **WHEN** the user opens the date and status control in the appointment toolbar
+- **THEN** the date picker and status control SHALL be available without a permanent metadata form on the canvas
+
+#### Scenario: Delete from overflow
+- **WHEN** the user opens the appointment overflow control
+- **THEN** Delete SHALL be available and SHALL ask for confirmation
 
 ### Requirement: Four steps, three phases
 The appointment screen SHALL show four steps. Step 1 SHALL show the phase 1 label. The working hypothesis on step 3 SHALL show the phase 2 label. Step 4 SHALL show the phase 3 label. The user SHALL be able to move between the steps. Step 2 SHALL be the body sketch, together with the visual-findings note.

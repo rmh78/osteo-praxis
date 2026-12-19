@@ -34,6 +34,9 @@ jobs:
       - name: Network guard
         run: sh scripts/check-network.sh
 
+      - name: Theme token guard
+        run: python3 scripts/check-theme-tokens.py
+
       - name: Detect code changes
         id: filter
         run: |
