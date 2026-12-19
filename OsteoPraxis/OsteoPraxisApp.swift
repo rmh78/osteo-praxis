@@ -52,6 +52,8 @@ struct OsteoPraxisApp: App {
             switch launch {
             case .ready(let container, let session, let dictation, let lock, let gate):
                 RootView(session: session, dictation: dictation, lock: lock, gate: gate)
+                    .environment(\.osteoTheme, .standard)
+                    .tint(Color.osteoAccent)
                     .modelContainer(container)
             case .storeFailed(let code):
                 StoreOpenFailureView(code: code)
