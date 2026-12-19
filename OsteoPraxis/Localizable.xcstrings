@@ -2285,13 +2285,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Termin abschließen"
+            "value": "Abschließen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Complete appointment"
+            "value": "Complete"
           }
         }
       }
@@ -4893,6 +4893,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Time order"
+          }
+        }
+      }
+    },
+    "appointment.more": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        }
+      }
+    },
+    "appointment.editMeta": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum und Status"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date and status"
           }
         }
       }

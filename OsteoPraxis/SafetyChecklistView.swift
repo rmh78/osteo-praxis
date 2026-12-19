@@ -9,7 +9,7 @@ struct SafetyChecklistView: View {
     @State private var rationaleDraft = ""
 
     var body: some View {
-        Section {
+        VStack(alignment: .leading, spacing: 16) {
             header
             if !SafetyChecklist.isComplete(record) {
                 remaining
@@ -25,16 +25,14 @@ struct SafetyChecklistView: View {
             if SafetyChecklist.showsHint(record) {
                 hintAndDecision
             }
+            ForEach(record.items) { item in
+                itemRow(item)
+            }
         }
         .onAppear { rationaleDraft = record.rationale }
         .onChange(of: record.rationale) { _, newValue in
             if newValue != rationaleDraft {
                 rationaleDraft = newValue
-            }
-        }
-        Section {
-            ForEach(record.items) { item in
-                itemRow(item)
             }
         }
     }

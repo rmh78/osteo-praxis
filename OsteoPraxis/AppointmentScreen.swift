@@ -6,76 +6,63 @@ struct AppointmentScreen: View {
     @Bindable var dictation: AppointmentDictation
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.osteoTheme) private var theme
+    @Environment(\.osteoLayoutWidth) private var layoutWidth
     @State private var step: AppointmentStep = .anamnesis
     @State private var hypothesisMissing = false
     @FocusState private var hypothesisFocused: Bool
     @State private var confirmDelete = false
+    @State private var showMeta = false
+    @State private var showOverflow = false
+    @ScaledMetric(relativeTo: .body) private var stepMinHeight: CGFloat = 44
 
     var body: some View {
         VStack(spacing: 0) {
-            Form {
-                Section {
-                    DatePicker("appointment.date", selection: $appointment.startsAt)
-                        .accessibilityIdentifier("appointment.date")
-                    Picker("appointment.status", selection: statusBinding) {
-                        ForEach(AppointmentStatus.allCases) { status in
-                            Text(LocalizedStringKey(status.titleKey)).tag(status)
-                        }
-                    }
-                    .accessibilityIdentifier("appointment.status")
-                    Text(LocalizedStringKey(appointment.isFollowUp ? "appointment.followUp" : "appointment.first"))
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier(appointment.isFollowUp ? "appointment.kind.followUp" : "appointment.kind.first")
-                }
-                Section {
-                    stepPicker
-                    Text(LocalizedStringKey(step.titleKey))
-                        .font(.title3.weight(.semibold))
-                        .accessibilityIdentifier("appointment.stepTitle")
-                }
-                if hypothesisMissing {
-                    Section {
-                        Text("appointment.hypothesisMissing")
-                            .foregroundStyle(.red)
-                            .accessibilityIdentifier("appointment.hypothesisMissing")
-                    }
-                }
-                if step != .visualFindings, !showsLockedSafety {
-                    stepContent
-                }
-            }
-            .frame(maxHeight: step == .visualFindings || step == .examination || showsLockedSafety ? 340 : .infinity)
-            .layoutPriority(0)
-            .accessibilityIdentifier("appointment.screen")
+            stepPicker
+                .padding(.horizontal, theme.spacing.sm)
+                .padding(.vertical, theme.spacing.xs)
             openSystemBar
-            if step == .visualFindings {
-                InspectionStep(appointment: appointment)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if step == .examination {
-                GeneralExamStep(
-                    appointment: appointment,
-                    hypothesisMissing: hypothesisMissing,
-                    hypothesisFocused: $hypothesisFocused
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if showsLockedSafety {
-                Form {
-                    safetyChecklist
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
+            appointmentBody
         }
-        .navigationTitle(Text(appointment.startsAt, format: .dateTime.day().month().year().hour().minute()))
+        .frame(maxWidth: readableContentWidth)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.osteoCanvas)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("appointment.screen")
+        .navigationTitle(appointment.patient?.name ?? "")
+        .navigationSubtitle(subtitleText)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                metaButton
+            }
             ToolbarItem(placement: .confirmationAction) {
                 Button("appointment.complete") { complete() }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color.osteoAccent)
                     .accessibilityIdentifier("appointment.complete")
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("appointment.delete", role: .destructive) { confirmDelete = true }
+                Button {
+                    showOverflow = true
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .accessibilityIdentifier("appointment.more")
+                .accessibilityLabel(Text("appointment.more"))
+                .confirmationDialog("appointment.more", isPresented: $showOverflow, titleVisibility: .hidden) {
+                    Button("appointment.delete", role: .destructive) {
+                        confirmDelete = true
+                    }
                     .accessibilityIdentifier("appointment.delete")
+                    Button("patient.cancel", role: .cancel) {}
+                }
             }
+        }
+        .popover(isPresented: $showMeta, arrowEdge: .top) {
+            metaEditor
+                .presentationCompactAdaptation(.popover)
         }
         .alert("appointment.delete.confirm", isPresented: $confirmDelete) {
             Button("appointment.delete.confirm.action", role: .destructive) {
@@ -109,11 +96,92 @@ struct AppointmentScreen: View {
         )
     }
 
+    private var subtitleText: Text {
+        let date = appointment.startsAt.formatted(.dateTime.day().month().year().hour().minute())
+        let status = String(localized: String.LocalizationValue(appointment.status.titleKey))
+        return Text("\(date) · \(status)")
+    }
+
+    private var metaButton: some View {
+        Button {
+            showMeta = true
+        } label: {
+            Image(systemName: "calendar")
+                .font(.body)
+                .foregroundStyle(Color.osteoTextPrimary)
+                .frame(minWidth: 44, minHeight: 44)
+                .background(Color.osteoSubtle, in: Capsule())
+                .overlay {
+                    Capsule().stroke(Color.osteoHairline, lineWidth: 1)
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("appointment.meta")
+        .accessibilityLabel(Text("appointment.editMeta"))
+        .overlay {
+            Text(appointment.startsAt, format: .dateTime.day().month().hour().minute())
+                .opacity(0)
+                .accessibilityIdentifier("appointment.date")
+            Text(LocalizedStringKey(appointment.status.titleKey))
+                .opacity(0)
+                .accessibilityIdentifier("appointment.status")
+            Text(LocalizedStringKey(appointment.isFollowUp ? "appointment.followUp" : "appointment.first"))
+                .opacity(0)
+                .accessibilityIdentifier(appointment.isFollowUp ? "appointment.kind.followUp" : "appointment.kind.first")
+        }
+    }
+
+    private var metaEditor: some View {
+        VStack(alignment: .leading, spacing: theme.spacing.sm) {
+            DatePicker("appointment.date", selection: $appointment.startsAt)
+                .accessibilityIdentifier("appointment.date.editor")
+            OsteoSegmentedControl(
+                options: AppointmentStatus.allCases,
+                selection: statusBinding,
+                title: { LocalizedStringKey($0.titleKey) }
+            )
+            .accessibilityIdentifier("appointment.status.editor")
+            Text(LocalizedStringKey(appointment.isFollowUp ? "appointment.followUp" : "appointment.first"))
+                .foregroundStyle(Color.osteoTextSecondary)
+        }
+        .padding(theme.spacing.sm)
+        .frame(minWidth: 460)
+        .background(Color.osteoCard)
+    }
+
+    @ViewBuilder
+    private var appointmentBody: some View {
+        if step == .visualFindings {
+            InspectionStep(appointment: appointment)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if step == .examination {
+            GeneralExamStep(
+                appointment: appointment,
+                hypothesisMissing: hypothesisMissing,
+                hypothesisFocused: $hypothesisFocused
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            ScrollView {
+                OsteoCard {
+                    if showsLockedSafety {
+                        safetyChecklist
+                    } else {
+                        stepContent
+                    }
+                }
+                .padding(theme.spacing.sm)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
     private var stepPicker: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            stepGrid
+        VStack(alignment: .leading, spacing: theme.spacing.xs) {
+            stepRow
             Text(LocalizedStringKey(examMark.titleKey))
                 .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.osteoTextSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("appointment.step.examination.status")
         }
@@ -135,32 +203,43 @@ struct AppointmentScreen: View {
                     }
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
+            .padding(.horizontal, theme.spacing.sm)
+            .padding(.vertical, theme.spacing.xs)
             .frame(maxWidth: .infinity, alignment: .leading)
             .layoutPriority(1)
             .accessibilityElement(children: .contain)
         }
     }
 
-    private var stepGrid: some View {
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+    private var stepRow: some View {
+        HStack(spacing: theme.spacing.xs) {
             ForEach(AppointmentStep.allCases) { item in
                 Button {
                     step = item
                 } label: {
                     Text(LocalizedStringKey(item.titleKey))
-                        .frame(maxWidth: .infinity)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(step == item ? Color.osteoAccentInk : Color.osteoTextPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity, minHeight: stepMinHeight)
+                        .background(
+                            step == item ? Color.osteoAccent : Color.osteoSubtle,
+                            in: RoundedRectangle(cornerRadius: theme.radius.control, style: .continuous)
+                        )
+                        .overlay {
+                            RoundedRectangle(cornerRadius: theme.radius.control, style: .continuous)
+                                .stroke(step == item ? Color.osteoAccent : Color.osteoHairline, lineWidth: 1)
+                        }
                 }
-                .buttonStyle(.bordered)
-                .tint(step == item ? Color.accentColor : Color.secondary)
+                .buttonStyle(.plain)
                 .accessibilityIdentifier(item.accessibilityID)
                 .accessibilityAddTraits(step == item ? .isSelected : [])
                 .overlay(alignment: .trailing) {
                     if item == .therapy, !safetyComplete {
                         Image(systemName: "lock.fill")
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(step == item ? Color.osteoAccentInk : Color.osteoTextSecondary)
                             .padding(.trailing, 8)
                             .allowsHitTesting(false)
                             .accessibilityIdentifier("appointment.step.therapy.locked")
@@ -172,6 +251,14 @@ struct AppointmentScreen: View {
 
     private var examMark: ExamStepMark {
         ExamProgress.mark(appointment.generalExam, hypothesis: appointment.hypothesis)
+    }
+
+    private var readableContentWidth: CGFloat {
+        let singleColumn = step != .visualFindings && step != .examination
+        if singleColumn, layoutWidth > 0, layoutWidth < theme.wideBreakpoint {
+            return theme.readableMeasure
+        }
+        return .infinity
     }
 
     @ViewBuilder
@@ -188,9 +275,9 @@ struct AppointmentScreen: View {
         }
     }
 
-    @ViewBuilder
     private var anamnesis: some View {
-        Section {
+        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("appointment.phase.anamnesis")
                 .font(.headline)
                 .accessibilityIdentifier("appointment.phase.anamnesis")
@@ -198,10 +285,10 @@ struct AppointmentScreen: View {
         dictationControls
         transcripts
         if appointment.isFollowUp {
-            Section {
+            VStack(alignment: .leading, spacing: 12) {
                 updateField
             }
-            Section {
+            VStack(alignment: .leading, spacing: 12) {
                 Text("appointment.prior")
                     .font(.headline)
                     .accessibilityIdentifier("appointment.prior")
@@ -222,7 +309,7 @@ struct AppointmentScreen: View {
                 }
             }
         }
-        Section {
+        VStack(alignment: .leading, spacing: 12) {
             anamnesisField(.chiefComplaint, title: "field.chiefComplaint", text: $appointment.chiefComplaint, axis: false)
             anamnesisField(.sinceWhen, title: "field.sinceWhen", text: $appointment.sinceWhen)
             anamnesisField(.trigger, title: "field.trigger", text: $appointment.trigger)
@@ -235,11 +322,12 @@ struct AppointmentScreen: View {
                 .accessibilityIdentifier("appointment.anamnesisNote")
         }
         safetyChecklist
+        }
     }
 
     @ViewBuilder
     private var dictationControls: some View {
-        Section {
+        VStack(alignment: .leading, spacing: 12) {
             if !dictation.status.canExtract {
                 Text("appointment.modelUnavailable")
                     .accessibilityIdentifier("appointment.modelUnavailable")
@@ -296,7 +384,9 @@ struct AppointmentScreen: View {
     private var transcripts: some View {
         let lines = note.transcripts.filter { !$0.isEmpty }
         if !lines.isEmpty {
-            Section("appointment.transcripts") {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("appointment.transcripts")
+                    .font(.headline)
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                     Text(verbatim: line)
                         .textSelection(.enabled)
@@ -344,7 +434,7 @@ struct AppointmentScreen: View {
     }
 
     private var therapy: some View {
-        Section {
+        VStack(alignment: .leading, spacing: 12) {
             Text("appointment.phase.treatment")
                 .font(.headline)
                 .accessibilityIdentifier("appointment.phase.treatment")

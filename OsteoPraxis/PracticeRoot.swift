@@ -16,6 +16,8 @@ struct PracticeRoot: View {
     @State private var columnVisibility = NavigationSplitViewVisibility.all
     @State private var appointmentPath = NavigationPath()
     @State private var showSettings = false
+    @State private var layoutWidth: CGFloat = 0
+    @Environment(\.osteoTheme) private var theme
 
     private var filtered: [Patient] {
         PatientListFilter.visible(patients: patients, query: query, showArchived: showArchived)
@@ -104,8 +106,15 @@ struct PracticeRoot: View {
         }
         .navigationSplitViewStyle(.balanced)
         .navigationSplitViewColumnWidth(min: 260, ideal: 320, max: 380)
-        .onChange(of: appointmentPath.count) { _, count in
-            columnVisibility = count == 0 ? .all : .detailOnly
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { width in
+            layoutWidth = width
+            updateColumnVisibility()
+        }
+        .environment(\.osteoLayoutWidth, layoutWidth)
+        .onChange(of: appointmentPath.count) { _, _ in
+            updateColumnVisibility()
         }
         .onChange(of: selectedPatientID) { _, _ in
             if !appointmentPath.isEmpty {
@@ -133,6 +142,16 @@ struct PracticeRoot: View {
             return "patient.search.empty"
         }
         return showArchived ? "patient.archived.empty" : "patient.empty"
+    }
+
+    private func updateColumnVisibility() {
+        if appointmentPath.isEmpty {
+            columnVisibility = .all
+        } else if layoutWidth > 0, layoutWidth < theme.wideBreakpoint {
+            columnVisibility = .detailOnly
+        } else {
+            columnVisibility = .all
+        }
     }
 
     private func archive(_ patient: Patient) {
