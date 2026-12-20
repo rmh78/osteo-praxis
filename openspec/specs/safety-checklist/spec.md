@@ -70,3 +70,10 @@ school session structure.
 #### Scenario: Marker
 - **WHEN** the user opens the checklist
 - **THEN** its header SHALL show the "App-Zusatz / App addition" marker
+
+### Requirement: Selected decision is visible
+Each of the four safety decisions SHALL show an unmistakable selected state: accent border, accent-soft fill, and a selected badge. Unselected decisions SHALL keep the opaque card or subtle fill.
+
+#### Scenario: Treat is selected
+- **WHEN** the user taps treat after a yes answer
+- **THEN** the treat control SHALL show the selected badge and the selected accessibility trait
