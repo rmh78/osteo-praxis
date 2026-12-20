@@ -1,9 +1,11 @@
 import Foundation
 
-enum SafetyAnswerState: String, Codable, CaseIterable, Sendable {
+enum SafetyAnswerState: String, Codable, CaseIterable, Identifiable, Sendable {
     case yes
     case no
     case notAssessed
+
+    var id: String { rawValue }
 
     var titleKey: String { "safety.answer.\(rawValue)" }
 }

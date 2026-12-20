@@ -4,45 +4,49 @@ import UIKit
 
 struct InspectionStep: View {
     @Bindable var appointment: Appointment
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.osteoTheme) private var theme
+    @Environment(\.osteoLayoutWidth) private var layoutWidth
     @State private var activeView: BodySketchView = .front
     @State private var selectedCategory: InspectionPinCategory = .postureAsymmetry
     @State private var selectedPinID: UUID?
     @State private var dragPinID: UUID?
     @State private var dragMarkRole: InspectionSketchMarkRole = .stored
+    @State private var pickerBlockHeight: CGFloat = 236
+
+    private var isWide: Bool {
+        layoutWidth >= theme.wideBreakpoint
+    }
 
     var body: some View {
         Group {
-            if sizeClass == .compact {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+            if isWide {
+                HStack(alignment: .top, spacing: theme.spacing.sm) {
+                    OsteoCard {
                         sketchChrome
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    }
+                    .frame(maxWidth: 420, maxHeight: .infinity, alignment: .top)
+                    ScrollView {
                         fields
                     }
-                    .padding(16)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    .scrollDismissesKeyboard(.immediately)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(theme.spacing.sm)
             } else {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 16) {
-                        Spacer(minLength: 0)
-                        figurePicker.frame(maxWidth: 220)
-                        viewPicker.frame(maxWidth: 360)
-                        Spacer(minLength: 0)
-                    }
-                    categoryPicker
-                    HStack(alignment: .top, spacing: 20) {
-                        sketchWithEdges
-                        ScrollView {
-                            fields
+                ScrollView {
+                    VStack(alignment: .leading, spacing: theme.spacing.sm) {
+                        OsteoCard {
+                            sketchChrome
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .scrollDismissesKeyboard(.immediately)
+                        fields
                     }
+                    .padding(theme.spacing.sm)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
             }
         }
+        .background(Color.osteoCanvas)
         .onChange(of: activeView) { _, view in
             if let id = selectedPinID,
                appointment.inspectionPins.first(where: { $0.id == id })?.view != view {
@@ -52,91 +56,78 @@ struct InspectionStep: View {
     }
 
     private var fields: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: theme.spacing.sm) {
             ForEach(visiblePins) { pin in
-                pinRow(pin)
+                OsteoCard {
+                    pinRow(pin)
+                }
             }
-            globalFields
+            OsteoCard {
+                globalFields
+            }
         }
     }
 
     private var sketchChrome: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        Group {
+            if isWide {
+                GeometryReader { geo in
+                    VStack(alignment: .leading, spacing: theme.spacing.sm) {
+                        pickerBlock
+                        sketchWithEdges
+                            .frame(height: wideSketchHeight(in: geo.size.height), alignment: .top)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: theme.spacing.sm) {
+                    pickerBlock
+                    sketchWithEdges
+                }
+            }
+        }
+    }
+
+    private var pickerBlock: some View {
+        VStack(alignment: .leading, spacing: theme.spacing.sm) {
             figurePicker
             viewPicker
             categoryPicker
-            sketchWithEdges
         }
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.height
+        } action: { height in
+            pickerBlockHeight = height
+        }
+    }
+
+    private func wideSketchHeight(in total: CGFloat) -> CGFloat {
+        min(BodySketchCanvas.height, max(240, total - pickerBlockHeight - theme.spacing.sm))
     }
 
     private var figurePicker: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(InspectionBodyFigure.allCases.enumerated()), id: \.element.id) { index, figure in
-                if index > 0 {
-                    Rectangle()
-                        .fill(Color.secondary.opacity(0.35))
-                        .frame(width: 1, height: 18)
-                }
-                Button {
-                    appointment.inspectionFigure = figure
-                } label: {
-                    Text(LocalizedStringKey(figure.titleKey))
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .background(
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(appointment.inspectionFigure == figure ? Color.accentColor.opacity(0.22) : Color.clear)
-                                .padding(3)
-                        )
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("appointment.inspection.figure.\(figure.rawValue)")
-                .accessibilityAddTraits(appointment.inspectionFigure == figure ? .isSelected : [])
-            }
-        }
-        .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(Color.secondary.opacity(0.28), lineWidth: 1)
-        }
+        OsteoSegmentedControl(
+            options: InspectionBodyFigure.allCases,
+            selection: figureBinding,
+            title: { LocalizedStringKey($0.titleKey) },
+            identifier: { "appointment.inspection.figure.\($0.rawValue)" }
+        )
     }
 
     private var viewPicker: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(BodySketchView.allCases.enumerated()), id: \.element.id) { index, view in
-                if index > 0 {
-                    Rectangle()
-                        .fill(Color.secondary.opacity(0.35))
-                        .frame(width: 1, height: 18)
-                }
-                Button {
-                    activeView = view
-                } label: {
-                    Text(LocalizedStringKey(view.titleKey))
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .background(
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(activeView == view ? Color.accentColor.opacity(0.22) : Color.clear)
-                                .padding(3)
-                        )
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("appointment.inspection.view.\(view.rawValue)")
-                .accessibilityAddTraits(activeView == view ? .isSelected : [])
-            }
-        }
-        .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(Color.secondary.opacity(0.28), lineWidth: 1)
-        }
+        OsteoSegmentedControl(
+            options: BodySketchView.allCases,
+            selection: $activeView,
+            title: { LocalizedStringKey($0.titleKey) },
+            identifier: { "appointment.inspection.view.\($0.rawValue)" }
+        )
+    }
+
+    private var figureBinding: Binding<InspectionBodyFigure> {
+        Binding(
+            get: { appointment.inspectionFigure },
+            set: { appointment.inspectionFigure = $0 }
+        )
     }
 
     private var categoryPicker: some View {
@@ -157,20 +148,20 @@ struct InspectionStep: View {
                             .frame(width: 16)
                         Text(LocalizedStringKey(style.titleKey))
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(Color.osteoTextPrimary)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .padding(.horizontal, 8)
-                    .padding(.vertical, 6)
+                    .frame(minHeight: 44)
                     .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(style.color.opacity(selected ? 0.18 : 0.07))
+                        RoundedRectangle(cornerRadius: theme.radius.control, style: .continuous)
+                            .fill(selected ? Color.osteoAccentSoft : Color.osteoSubtle)
                     )
                     .overlay {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .stroke(selected ? style.color : Color.secondary.opacity(0.28), lineWidth: selected ? 2 : 1)
+                        RoundedRectangle(cornerRadius: theme.radius.control, style: .continuous)
+                            .stroke(selected ? Color.osteoAccent : Color.osteoHairline, lineWidth: selected ? 2 : 1)
                     }
                 }
                 .buttonStyle(.plain)
@@ -182,7 +173,7 @@ struct InspectionStep: View {
     }
 
     private var categoryColumns: [GridItem] {
-        let count = sizeClass == .compact ? 2 : 3
+        let count = isWide ? 3 : 2
         return Array(repeating: GridItem(.flexible(), spacing: 8), count: count)
     }
 
@@ -198,99 +189,110 @@ struct InspectionStep: View {
                     .accessibilityIdentifier(activeView == .front ? "appointment.inspection.edge.l" : "appointment.inspection.edge.r")
             }
         }
+        .frame(maxWidth: .infinity, alignment: .top)
     }
 
     private func edgeLabel(_ key: LocalizedStringKey) -> some View {
         Text(key)
             .font(.headline.weight(.bold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.osteoTextSecondary)
             .frame(width: 18)
             .accessibilityHidden(false)
     }
 
     private var sketchCanvas: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color.secondary.opacity(0.06))
-                    .frame(width: geo.size.width, height: geo.size.height)
-                Image(appointment.inspectionFigure.assetName(for: activeView))
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundStyle(.primary)
-                    .frame(width: geo.size.width, height: geo.size.height)
-                    .accessibilityHidden(true)
-                SketchHitView(
-                    onTap: { point in handleTap(at: point, size: geo.size) },
-                    onDrag: { point in
-                        if dragPinID == nil, let hit = hitMark(at: point, size: geo.size) {
-                            dragPinID = hit.pin.id
-                            dragMarkRole = hit.mark.role
-                        }
-                        if let id = dragPinID {
-                            movePin(id: id, role: dragMarkRole, to: point, size: geo.size)
-                        }
-                    },
-                    onDragEnd: {
-                        dragPinID = nil
-                        dragMarkRole = .stored
-                    }
-                )
-                .frame(width: geo.size.width, height: geo.size.height)
-                .accessibilityHidden(true)
-                ForEach(visiblePins) { pin in
-                    ForEach(InspectionGeometry.marks(for: pin)) { mark in
-                        let style = InspectionCategoryRegistry.style(pin.category)
-                        pinMark(pin)
-                            .frame(width: 30, height: 30)
-                            .overlay {
-                                InspectionAccessibilityTarget(
-                                    identifier: "appointment.inspection.pin.\(pin.id.uuidString).\(mark.role.rawValue)",
-                                    label: Bundle.main.localizedString(forKey: style.titleKey, value: nil, table: nil),
-                                    selected: pin.id == selectedPinID
-                                )
-                            }
-                            .offset(
-                                x: CGFloat(mark.x) * geo.size.width - 15,
-                                y: CGFloat(mark.y) * geo.size.height - 15
-                            )
-                            .allowsHitTesting(false)
-                    }
-                    if InspectionGeometry.showsPairedBadge(for: pin),
-                       let stored = InspectionGeometry.marks(for: pin).first(where: { $0.role == .stored }) {
-                        pairedBadge(pin)
-                            .overlay {
-                                InspectionAccessibilityTarget(
-                                    identifier: "appointment.inspection.pin.\(pin.id.uuidString).badge",
-                                    label: Bundle.main.localizedString(
-                                        forKey: "appointment.inspection.side.bilateral",
-                                        value: nil,
-                                        table: nil
-                                    ),
-                                    selected: false
-                                )
-                            }
-                            .offset(
-                                x: CGFloat(stored.x) * geo.size.width + 7,
-                                y: CGFloat(stored.y) * geo.size.height - 22
-                            )
-                            .allowsHitTesting(false)
-                    }
+        Color.clear
+            .aspectRatio(BodySketchCanvas.aspect, contentMode: .fit)
+            .overlay {
+                GeometryReader { geo in
+                    sketchContents(in: geo.size)
                 }
             }
-            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+            .frame(
+                maxWidth: BodySketchCanvas.width,
+                maxHeight: BodySketchCanvas.height
+            )
+            .contentShape(Rectangle())
+            .background {
+                Color.clear
+                    .accessibilityElement()
+                    .accessibilityIdentifier("appointment.inspection.sketch")
+                    .accessibilityLabel(Text("appointment.inspection.sketch"))
+                    .accessibilityValue(Text("\(appointment.inspectionPins.count)"))
+            }
+    }
+
+    private func sketchContents(in size: CGSize) -> some View {
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color.osteoSubtle)
+                .frame(width: size.width, height: size.height)
+            Image(appointment.inspectionFigure.assetName(for: activeView))
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(Color.osteoTextPrimary)
+                .frame(width: size.width, height: size.height)
+                .accessibilityHidden(true)
+            SketchHitView(
+                onTap: { point in handleTap(at: point, size: size) },
+                onDrag: { point in
+                    if dragPinID == nil, let hit = hitMark(at: point, size: size) {
+                        dragPinID = hit.pin.id
+                        dragMarkRole = hit.mark.role
+                    }
+                    if let id = dragPinID {
+                        movePin(id: id, role: dragMarkRole, to: point, size: size)
+                    }
+                },
+                onDragEnd: {
+                    dragPinID = nil
+                    dragMarkRole = .stored
+                }
+            )
+            .frame(width: size.width, height: size.height)
+            .accessibilityHidden(true)
+            ForEach(visiblePins) { pin in
+                ForEach(InspectionGeometry.marks(for: pin)) { mark in
+                    let style = InspectionCategoryRegistry.style(pin.category)
+                    pinMark(pin)
+                        .frame(width: 30, height: 30)
+                        .overlay {
+                            InspectionAccessibilityTarget(
+                                identifier: "appointment.inspection.pin.\(pin.id.uuidString).\(mark.role.rawValue)",
+                                label: Bundle.main.localizedString(forKey: style.titleKey, value: nil, table: nil),
+                                selected: pin.id == selectedPinID
+                            )
+                        }
+                        .offset(
+                            x: CGFloat(mark.x) * size.width - 15,
+                            y: CGFloat(mark.y) * size.height - 15
+                        )
+                        .allowsHitTesting(false)
+                }
+                if InspectionGeometry.showsPairedBadge(for: pin),
+                   let stored = InspectionGeometry.marks(for: pin).first(where: { $0.role == .stored }) {
+                    pairedBadge(pin)
+                        .overlay {
+                            InspectionAccessibilityTarget(
+                                identifier: "appointment.inspection.pin.\(pin.id.uuidString).badge",
+                                label: Bundle.main.localizedString(
+                                    forKey: "appointment.inspection.side.bilateral",
+                                    value: nil,
+                                    table: nil
+                                ),
+                                selected: false
+                            )
+                        }
+                        .offset(
+                            x: CGFloat(stored.x) * size.width + 7,
+                            y: CGFloat(stored.y) * size.height - 22
+                        )
+                        .allowsHitTesting(false)
+                }
+            }
         }
-        .frame(width: BodySketchCanvas.width, height: BodySketchCanvas.height)
-        .contentShape(Rectangle())
-        .background {
-            Color.clear
-                .frame(width: BodySketchCanvas.width, height: BodySketchCanvas.height)
-                .accessibilityElement()
-                .accessibilityIdentifier("appointment.inspection.sketch")
-                .accessibilityLabel(Text("appointment.inspection.sketch"))
-                .accessibilityValue(Text("\(appointment.inspectionPins.count)"))
-        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
     }
 
     private func handleTap(at point: CGPoint, size: CGSize) {
@@ -311,10 +313,10 @@ struct InspectionStep: View {
                     .frame(width: 30, height: 30)
             }
             Image(systemName: style.symbolName)
-                .font(.system(size: 12, weight: .bold))
+                .font(.caption.weight(.bold))
                 .foregroundStyle(style.color)
                 .frame(width: 22, height: 22)
-                .background(.thinMaterial, in: Circle())
+                .background(Color.osteoCard, in: Circle())
         }
     }
 
@@ -326,10 +328,10 @@ struct InspectionStep: View {
             Image(systemName: style.symbolName)
                 .offset(x: 4)
         }
-        .font(.system(size: 9, weight: .bold))
+        .font(.caption2.weight(.bold))
         .foregroundStyle(style.color)
         .frame(width: 22, height: 16)
-        .background(.thinMaterial, in: Capsule())
+        .background(Color.osteoCard, in: Capsule())
     }
 
     private func pinRow(_ pin: InspectionPin) -> some View {
@@ -338,21 +340,28 @@ struct InspectionStep: View {
             if pin.side == nil {
                 Text("appointment.inspection.side.required")
                     .font(.caption)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.osteoDestructive)
                     .accessibilityIdentifier("appointment.inspection.side.required")
             }
-            TextField("appointment.inspection.note", text: noteBinding(pin.id), axis: .vertical)
-                .accessibilityIdentifier("appointment.inspection.note")
+            OsteoTextField(
+                title: "appointment.inspection.note",
+                text: noteBinding(pin.id),
+                axis: .vertical,
+                identifier: "appointment.inspection.note"
+            )
             Button("appointment.inspection.delete", role: .destructive) {
                 deletePin(pin.id)
             }
+            .frame(minHeight: 44)
             .accessibilityIdentifier("appointment.inspection.delete")
         }
-        .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(pin.id == selectedPinID ? Color.accentColor.opacity(0.08) : Color.secondary.opacity(0.06))
-        )
+        .overlay {
+            if pin.id == selectedPinID {
+                RoundedRectangle(cornerRadius: theme.radius.card, style: .continuous)
+                    .stroke(Color.osteoAccent, lineWidth: 2)
+                    .padding(-theme.spacing.sm)
+            }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("appointment.inspection.row.\(pin.id.uuidString)")
     }
@@ -403,7 +412,7 @@ struct InspectionStep: View {
                             .padding(.vertical, 6)
                             .background(
                                 RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                    .fill(pin.side == side ? Color.accentColor.opacity(0.22) : Color.secondary.opacity(0.10))
+                                    .fill(pin.side == side ? Color.osteoAccentSoft : Color.osteoSubtle)
                             )
                     }
                     .buttonStyle(.plain)
@@ -431,7 +440,8 @@ struct InspectionStep: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
-                        .tint(appointment.inspectionDirection == direction ? Color.accentColor : Color.secondary)
+                        .tint(appointment.inspectionDirection == direction ? Color.osteoAccent : Color.osteoTextSecondary)
+                        .frame(minHeight: 44)
                         .accessibilityIdentifier("appointment.inspection.direction.\(direction.rawValue)")
                         .accessibilityAddTraits(appointment.inspectionDirection == direction ? .isSelected : [])
                     }
@@ -456,28 +466,41 @@ struct InspectionStep: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
-                        .tint(appointment.postureType == type ? Color.accentColor : Color.secondary)
+                        .tint(appointment.postureType == type ? Color.osteoAccent : Color.osteoTextSecondary)
+                        .frame(minHeight: 44)
                         .accessibilityIdentifier("appointment.inspection.posture.\(type.rawValue)")
                         .accessibilityAddTraits(appointment.postureType == type ? .isSelected : [])
                     }
                 }
             }
-            schoolLabeled("appointment.inspection.breathing") {
-                TextField("", text: $appointment.breathing, axis: .vertical)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .accessibilityLabel(Text("appointment.inspection.breathing"))
-                    .accessibilityIdentifier("appointment.inspection.breathing")
+            VStack(alignment: .leading, spacing: 4) {
+                Text("appointment.inspection.schoolFlow")
+                    .font(.caption)
+                    .foregroundStyle(Color.osteoTextSecondary)
+                OsteoTextField(
+                    title: "appointment.inspection.breathing",
+                    text: $appointment.breathing,
+                    axis: .vertical,
+                    identifier: "appointment.inspection.breathing"
+                )
             }
-            schoolLabeled("appointment.inspection.skin") {
-                TextField("", text: $appointment.skin, axis: .vertical)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .accessibilityLabel(Text("appointment.inspection.skin"))
-                    .accessibilityIdentifier("appointment.inspection.skin")
+            VStack(alignment: .leading, spacing: 4) {
+                Text("appointment.inspection.schoolFlow")
+                    .font(.caption)
+                    .foregroundStyle(Color.osteoTextSecondary)
+                OsteoTextField(
+                    title: "appointment.inspection.skin",
+                    text: $appointment.skin,
+                    axis: .vertical,
+                    identifier: "appointment.inspection.skin"
+                )
             }
-            TextField("appointment.visual", text: $appointment.visualFindingsNote, axis: .vertical)
-                .accessibilityIdentifier("appointment.visual")
+            OsteoTextField(
+                title: "appointment.visual",
+                text: $appointment.visualFindingsNote,
+                axis: .vertical,
+                identifier: "appointment.visual"
+            )
         }
     }
 
@@ -487,7 +510,7 @@ struct InspectionStep: View {
                 .font(.subheadline.weight(.semibold))
             Text("appointment.inspection.schoolFlow")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.osteoTextSecondary)
             content()
         }
     }
@@ -581,7 +604,8 @@ struct InspectionStep: View {
 
 private enum BodySketchCanvas {
     static let height: CGFloat = 540
-    static let width: CGFloat = height * 310 / 814
+    static let aspect: CGFloat = 310 / 814
+    static let width: CGFloat = height * aspect
 }
 
 private struct InspectionAccessibilityTarget: UIViewRepresentable {
@@ -697,11 +721,5 @@ private final class SketchHitUIView: UIControl {
 
     override func cancelTracking(with event: UIEvent?) {
         if moved { onDragEnd?() }
-    }
-}
-
-private extension InspectionCategoryStyle {
-    var color: Color {
-        Color(red: red, green: green, blue: blue)
     }
 }

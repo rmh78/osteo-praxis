@@ -57,3 +57,9 @@ extension ShapeStyle where Self == Color {
     static var osteoAccentInk: Color { .osteoAccentInk }
     static var osteoDestructive: Color { .osteoDestructive }
 }
+
+extension InspectionCategoryStyle {
+    var color: Color {
+        Color(red: red, green: green, blue: blue)
+    }
+}

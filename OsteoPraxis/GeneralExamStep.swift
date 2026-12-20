@@ -4,7 +4,8 @@ struct GeneralExamStep: View {
     @Bindable var appointment: Appointment
     var hypothesisMissing: Bool
     var hypothesisFocused: FocusState<Bool>.Binding
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.osteoTheme) private var theme
+    @Environment(\.osteoLayoutWidth) private var layoutWidth
     @Environment(\.locale) private var locale
     @State private var spinalSegment = ""
     @State private var spinalMotion: SpinalMotion?
@@ -12,32 +13,20 @@ struct GeneralExamStep: View {
     @State private var customPatterns: [String] = []
     @State private var customStructures: [String] = []
 
+    private var isWide: Bool {
+        layoutWidth >= theme.wideBreakpoint
+    }
+
     var body: some View {
         Group {
-            if sizeClass == .compact {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 16) {
+            if isWide {
+                VStack(alignment: .leading, spacing: theme.spacing.sm) {
                     legend
-                    systemColumn
-                            detailColumn
+                    HStack(alignment: .top, spacing: theme.spacing.sm) {
+                        ScrollView {
+                            OsteoCard { systemColumn }
                         }
-                        .padding(16)
-                    }
-                    .onChange(of: hypothesisMissing) { _, missing in
-                        focusHypothesis(proxy, missing: missing)
-                    }
-                    .onAppear {
-                        reloadCatalog()
-                        focusHypothesis(proxy, missing: hypothesisMissing)
-                    }
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 12) {
-                    legend
-                    HStack(alignment: .top, spacing: 16) {
-                        ScrollView { systemColumn }
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         ScrollViewReader { proxy in
                             ScrollView { detailColumn }
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -52,11 +41,29 @@ struct GeneralExamStep: View {
                         }
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
+                .padding(theme.spacing.sm)
                 .onAppear { reloadCatalog() }
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: theme.spacing.sm) {
+                            legend
+                            OsteoCard { systemColumn }
+                            detailColumn
+                        }
+                        .padding(theme.spacing.sm)
+                    }
+                    .onChange(of: hypothesisMissing) { _, missing in
+                        focusHypothesis(proxy, missing: missing)
+                    }
+                    .onAppear {
+                        reloadCatalog()
+                        focusHypothesis(proxy, missing: hypothesisMissing)
+                    }
+                }
             }
         }
+        .background(Color.osteoCanvas)
         .accessibilityIdentifier("exam.screen")
     }
 
@@ -79,7 +86,7 @@ struct GeneralExamStep: View {
             }
             .accessibilityIdentifier("exam.legend.addition")
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.osteoTextSecondary)
     }
 
     private var systemColumn: some View {
@@ -87,7 +94,7 @@ struct GeneralExamStep: View {
             sectionTitle("exam.section.palpation", marker: .school, identifier: "exam.section.palpation")
             Toggle("exam.inspectionReviewed", isOn: inspectionReviewed)
                 .accessibilityIdentifier("exam.inspectionReviewed")
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12)], spacing: 12) {
+            VStack(alignment: .leading, spacing: 12) {
                 ForEach(appointment.generalExam.systems) { entry in
                     systemCard(entry)
                 }
@@ -96,11 +103,11 @@ struct GeneralExamStep: View {
     }
 
     private var detailColumn: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            testSection
-            spinalSection
-            leadingSection
-            hypothesisSection
+        VStack(alignment: .leading, spacing: theme.spacing.sm) {
+            OsteoCard { testSection }
+            OsteoCard { spinalSection }
+            OsteoCard { leadingSection }
+            OsteoCard { hypothesisSection }
         }
     }
 
@@ -120,10 +127,13 @@ struct GeneralExamStep: View {
     private var spinalSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             sectionTitle("exam.spinal.title", marker: .addition, identifier: "exam.section.spinal")
-            TextField("exam.spinal.segment", text: $spinalSegment)
-                .textInputAutocapitalization(.characters)
-                .autocorrectionDisabled()
-                .accessibilityIdentifier("exam.spinal.segment")
+            OsteoTextField(
+                title: "exam.spinal.segment",
+                text: $spinalSegment,
+                identifier: "exam.spinal.segment"
+            )
+            .textInputAutocapitalization(.characters)
+            .autocorrectionDisabled()
             choiceRow(SpinalMotion.allCases, selected: spinalMotion, idPrefix: "exam.spinal.motion") { motion in
                 Text(verbatim: motion.label)
             } choose: { motion in
@@ -164,11 +174,14 @@ struct GeneralExamStep: View {
             }
             .accessibilityIdentifier("exam.leadingSystem")
             .accessibilityValue(Text(LocalizedStringKey(leadingValueKey)))
-            TextField("exam.leadingNote", text: leadingNote, axis: .vertical)
-                .lineLimit(1...4)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .accessibilityIdentifier("exam.leadingNote")
+            OsteoTextField(
+                title: "exam.leadingNote",
+                text: leadingNote,
+                axis: .vertical,
+                identifier: "exam.leadingNote"
+            )
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
         }
     }
 
@@ -181,23 +194,26 @@ struct GeneralExamStep: View {
             )
             Text("appointment.hypothesis.hint")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.osteoTextSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("appointment.hypothesis.hint")
             if hypothesisMissing {
                 Text("appointment.hypothesisMissing")
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.osteoDestructive)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("appointment.hypothesisMissing")
             }
-            TextField("appointment.hypothesis", text: $appointment.hypothesis, axis: .vertical)
-                .lineLimit(2...6)
-                .focused(hypothesisFocused)
-                .textInputAutocapitalization(.sentences)
-                .autocorrectionDisabled()
-                .accessibilityIdentifier("appointment.hypothesis")
-                .id("exam.hypothesis")
+            OsteoTextField(
+                title: "appointment.hypothesis",
+                text: $appointment.hypothesis,
+                axis: .vertical,
+                identifier: "appointment.hypothesis",
+                externalFocus: hypothesisFocused
+            )
+            .textInputAutocapitalization(.sentences)
+            .autocorrectionDisabled()
+            .id("exam.hypothesis")
             Button("exam.dysfunction.add") {
                 update { $0.dysfunctions.append(.empty()) }
             }
@@ -205,11 +221,14 @@ struct GeneralExamStep: View {
             ForEach(appointment.generalExam.dysfunctions) { row in
                 dysfunctionRow(row)
             }
-            TextField("exam.timeOrder", text: timeOrder, axis: .vertical)
-                .lineLimit(1...4)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .accessibilityIdentifier("exam.timeOrder")
+            OsteoTextField(
+                title: "exam.timeOrder",
+                text: timeOrder,
+                axis: .vertical,
+                identifier: "exam.timeOrder"
+            )
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
         }
     }
 
@@ -218,54 +237,44 @@ struct GeneralExamStep: View {
         return VStack(alignment: .leading, spacing: 8) {
             Text(LocalizedStringKey(entry.system.titleKey))
                 .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.osteoTextPrimary)
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("exam.system.\(entry.system.rawValue).title")
-            ForEach(SystemExamState.allCases) { state in
-                Button {
-                    update { exam in
-                        guard let index = exam.systems.firstIndex(where: { $0.system == entry.system }) else { return }
-                        exam.systems[index].state = state
-                    }
-                } label: {
-                    Text(LocalizedStringKey(state.titleKey))
-                        .font(.caption.weight(.semibold))
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 6)
-                        .background(
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(entry.state == state ? Color.accentColor.opacity(0.22) : Color.secondary.opacity(0.10))
-                        )
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("exam.system.\(entry.system.rawValue).state.\(state.rawValue)")
-                .accessibilityAddTraits(entry.state == state ? .isSelected : [])
-            }
-            TextField("exam.quickTest", text: quickTest(entry.system), axis: .vertical)
-                .lineLimit(1...3)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .accessibilityIdentifier("exam.system.\(entry.system.rawValue).quickTest")
-            TextField("exam.note", text: note(entry.system), axis: .vertical)
-                .lineLimit(1...3)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .accessibilityIdentifier("exam.system.\(entry.system.rawValue).note")
+            OsteoSegmentedControl(
+                options: SystemExamState.allCases,
+                selection: stateBinding(entry.system),
+                title: { LocalizedStringKey($0.titleKey) },
+                identifier: { "exam.system.\(entry.system.rawValue).state.\($0.rawValue)" }
+            )
+            OsteoTextField(
+                title: "exam.quickTest",
+                text: quickTest(entry.system),
+                axis: .vertical,
+                identifier: "exam.system.\(entry.system.rawValue).quickTest"
+            )
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            OsteoTextField(
+                title: "exam.note",
+                text: note(entry.system),
+                axis: .vertical,
+                identifier: "exam.system.\(entry.system.rawValue).note"
+            )
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
             if open {
                 Text("exam.open")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.osteoTextSecondary)
                     .accessibilityIdentifier("exam.system.\(entry.system.rawValue).open")
             }
         }
-        .padding(10)
+        .padding(theme.spacing.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color.secondary.opacity(0.06))
+            RoundedRectangle(cornerRadius: theme.radius.control, style: .continuous)
+                .fill(Color.osteoSubtle)
         )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("exam.system.\(entry.system.rawValue)")
@@ -281,14 +290,20 @@ struct GeneralExamStep: View {
             }
             .accessibilityIdentifier("exam.test.\(row.id.uuidString).system")
             HStack(spacing: 8) {
-                TextField("exam.test.region", text: testText(row.id, \.region))
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .accessibilityIdentifier("exam.test.\(row.id.uuidString).region")
-                TextField("exam.test.name", text: testText(row.id, \.name))
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .accessibilityIdentifier("exam.test.\(row.id.uuidString).name")
+                OsteoTextField(
+                    title: "exam.test.region",
+                    text: testText(row.id, \.region),
+                    identifier: "exam.test.\(row.id.uuidString).region"
+                )
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                OsteoTextField(
+                    title: "exam.test.name",
+                    text: testText(row.id, \.name),
+                    identifier: "exam.test.\(row.id.uuidString).name"
+                )
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
             }
             Text("appointment.inspection.side.label")
                 .font(.caption.weight(.semibold))
@@ -302,7 +317,7 @@ struct GeneralExamStep: View {
             if row.side == nil {
                 Text("exam.test.sideMissing")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.osteoDestructive)
                     .accessibilityIdentifier("exam.test.\(row.id.uuidString).incomplete")
             }
             choiceRow(TestResultKind.allCases, selected: row.result, idPrefix: "exam.test.\(row.id.uuidString).result") { kind in
@@ -313,19 +328,22 @@ struct GeneralExamStep: View {
                     exam.tests[index].result = kind
                 }
             }
-            TextField("exam.resultText", text: testText(row.id, \.resultText))
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .accessibilityIdentifier("exam.test.\(row.id.uuidString).resultText")
+            OsteoTextField(
+                title: "exam.resultText",
+                text: testText(row.id, \.resultText),
+                identifier: "exam.test.\(row.id.uuidString).resultText"
+            )
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
             Button("exam.test.delete", role: .destructive) {
                 update { $0.tests.removeAll { $0.id == row.id } }
             }
             .accessibilityIdentifier("exam.test.\(row.id.uuidString).delete")
         }
-        .padding(10)
+        .padding(theme.spacing.xs)
         .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color.secondary.opacity(0.06))
+            RoundedRectangle(cornerRadius: theme.radius.control, style: .continuous)
+                .fill(Color.osteoSubtle)
         )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("exam.test.row.\(row.id.uuidString)")
@@ -352,8 +370,8 @@ struct GeneralExamStep: View {
         }
         .padding(8)
         .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(Color.accentColor.opacity(0.12))
+            RoundedRectangle(cornerRadius: theme.radius.control, style: .continuous)
+                .fill(Color.osteoAccentSoft)
         )
     }
 
@@ -424,10 +442,13 @@ struct GeneralExamStep: View {
                     exam.dysfunctions[index].side = side
                 }
             }
-            TextField("exam.dysfunction.direction", text: dysfunctionText(row.id, \.direction))
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .accessibilityIdentifier("exam.dysfunction.\(row.id.uuidString).direction")
+            OsteoTextField(
+                title: "exam.dysfunction.direction",
+                text: dysfunctionText(row.id, \.direction),
+                identifier: "exam.dysfunction.\(row.id.uuidString).direction"
+            )
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
             HStack(spacing: 8) {
                 ForEach(DysfunctionRank.allCases) { rank in
                     Button {
@@ -443,7 +464,8 @@ struct GeneralExamStep: View {
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
-                    .tint(row.rank == rank ? Color.accentColor : Color.secondary)
+                    .tint(row.rank == rank ? Color.osteoAccent : Color.osteoTextSecondary)
+                    .frame(minHeight: 44)
                     .accessibilityIdentifier("exam.dysfunction.\(row.id.uuidString).rank.\(rank.rawValue)")
                     .accessibilityAddTraits(row.rank == rank ? .isSelected : [])
                 }
@@ -453,10 +475,10 @@ struct GeneralExamStep: View {
             }
             .accessibilityIdentifier("exam.dysfunction.\(row.id.uuidString).delete")
         }
-        .padding(10)
+        .padding(theme.spacing.xs)
         .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color.secondary.opacity(0.06))
+            RoundedRectangle(cornerRadius: theme.radius.control, style: .continuous)
+                .fill(Color.osteoSubtle)
         )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("exam.dysfunction.row.\(row.id.uuidString)")
@@ -475,10 +497,9 @@ struct GeneralExamStep: View {
         choose: @escaping (String) -> Void
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            TextField(title, text: text)
+            OsteoTextField(title: title, text: text, identifier: identifier)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .accessibilityIdentifier(identifier)
             if !suggestions.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
@@ -492,7 +513,7 @@ struct GeneralExamStep: View {
                                     .fixedSize(horizontal: true, vertical: false)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 4)
-                                    .background(Color.secondary.opacity(0.12), in: Capsule())
+                                    .background(Color.osteoSubtle, in: Capsule())
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("\(suggestionPrefix).\(match)")
@@ -521,7 +542,7 @@ struct GeneralExamStep: View {
                 .accessibilityIdentifier(identifier)
             Text(marker == .school ? "appointment.inspection.schoolFlow" : "safety.appAddition")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.osteoTextSecondary)
                 .accessibilityIdentifier("\(identifier).marker")
         }
     }
@@ -557,7 +578,7 @@ struct GeneralExamStep: View {
                         .padding(.vertical, 6)
                         .background(
                             RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(selected == side ? Color.accentColor.opacity(0.22) : Color.secondary.opacity(0.10))
+                                .fill(selected == side ? Color.osteoAccentSoft : Color.osteoSubtle)
                         )
                 }
                 .buttonStyle(.plain)
@@ -587,7 +608,7 @@ struct GeneralExamStep: View {
                         .padding(.vertical, 6)
                         .background(
                             RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(selected == item ? Color.accentColor.opacity(0.22) : Color.secondary.opacity(0.10))
+                                .fill(selected == item ? Color.osteoAccentSoft : Color.osteoSubtle)
                         )
                 }
                 .buttonStyle(.plain)
@@ -662,6 +683,18 @@ struct GeneralExamStep: View {
         Binding(
             get: { appointment.generalExam.timeOrder },
             set: { value in update { $0.timeOrder = value } }
+        )
+    }
+
+    private func stateBinding(_ system: ExamSystem) -> Binding<SystemExamState> {
+        Binding(
+            get: { appointment.generalExam.systems.first { $0.system == system }?.state ?? .notAssessed },
+            set: { value in
+                update { exam in
+                    guard let index = exam.systems.firstIndex(where: { $0.system == system }) else { return }
+                    exam.systems[index].state = value
+                }
+            }
         )
     }
 

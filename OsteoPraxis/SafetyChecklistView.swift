@@ -6,27 +6,37 @@ struct SafetyChecklistView: View {
     var prior: Appointment?
     var onChange: (SafetyRecord) -> Void
     @Environment(\.locale) private var locale
+    @Environment(\.osteoTheme) private var theme
     @State private var rationaleDraft = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            header
+        VStack(alignment: .leading, spacing: theme.spacing.sm) {
+            OsteoCard {
+                header
+            }
             if !SafetyChecklist.isComplete(record) {
                 remaining
             }
             if let prior, let priorRecord {
-                priorAnswers(prior, priorRecord)
+                OsteoCard {
+                    priorAnswers(prior, priorRecord)
+                }
             }
             if record.confirmation != nil {
                 Text("safety.confirmed")
                     .font(.body.weight(.semibold))
+                    .foregroundStyle(Color.osteoTextPrimary)
                     .accessibilityIdentifier("safety.confirmed")
             }
             if SafetyChecklist.showsHint(record) {
-                hintAndDecision
+                OsteoCard {
+                    hintAndDecision
+                }
             }
             ForEach(record.items) { item in
-                itemRow(item)
+                OsteoCard {
+                    itemRow(item)
+                }
             }
         }
         .onAppear { rationaleDraft = record.rationale }
@@ -48,9 +58,10 @@ struct SafetyChecklistView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text("safety.title")
                 .font(.title2.weight(.semibold))
+                .foregroundStyle(Color.osteoTextPrimary)
             Text("safety.appAddition")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.osteoTextSecondary)
                 .accessibilityIdentifier("safety.appAddition")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -67,61 +78,91 @@ struct SafetyChecklistView: View {
             )
         )
         .font(.body)
-        .foregroundStyle(.primary)
+        .foregroundStyle(Color.osteoTextPrimary)
         .accessibilityIdentifier("safety.remaining")
     }
 
     private var hintAndDecision: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: theme.spacing.sm) {
             Text("safety.hint")
                 .font(.title3)
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color.osteoTextPrimary)
                 .accessibilityIdentifier("safety.hint")
-            VStack(spacing: 8) {
+            VStack(spacing: theme.spacing.xs) {
                 ForEach(SafetyDecision.allCases) { decision in
-                    Button {
-                        onChange(SafetyChecklist.setDecision(record, decision))
-                    } label: {
-                        Text(LocalizedStringKey(decision.titleKey))
-                            .font(.body)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(.primary)
-                    .foregroundStyle(.primary)
-                    .accessibilityIdentifier("safety.decision.\(decision.rawValue)")
-                    .accessibilityAddTraits(record.decision == decision ? .isSelected : [])
+                    decisionButton(decision)
                 }
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("safety.decision")
-            TextField("safety.rationale", text: $rationaleDraft, axis: .vertical)
-                .font(.title3)
-                .accessibilityIdentifier("safety.rationale")
-                .onChange(of: rationaleDraft) { _, newValue in
-                    if newValue != record.rationale {
-                        onChange(SafetyChecklist.setRationale(record, newValue))
-                    }
+            OsteoTextField(
+                title: "safety.rationale",
+                text: $rationaleDraft,
+                axis: .vertical,
+                identifier: "safety.rationale"
+            )
+            .onChange(of: rationaleDraft) { _, newValue in
+                if newValue != record.rationale {
+                    onChange(SafetyChecklist.setRationale(record, newValue))
                 }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func decisionButton(_ decision: SafetyDecision) -> some View {
+        let selected = record.decision == decision
+        return Button {
+            onChange(SafetyChecklist.setDecision(record, decision))
+        } label: {
+            HStack(spacing: theme.spacing.xs) {
+                Text(LocalizedStringKey(decision.titleKey))
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Color.osteoTextPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if selected {
+                    Text("safety.decision.selected")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.osteoAccentInk)
+                        .padding(.horizontal, theme.spacing.xs)
+                        .padding(.vertical, 4)
+                        .background(Color.osteoAccent, in: Capsule())
+                        .accessibilityIdentifier("safety.decision.\(decision.rawValue).selected")
+                }
+            }
+            .padding(.horizontal, theme.spacing.sm)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(
+                selected ? Color.osteoAccentSoft : Color.osteoSubtle,
+                in: RoundedRectangle(cornerRadius: theme.radius.control, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: theme.radius.control, style: .continuous)
+                    .stroke(selected ? Color.osteoAccent : Color.osteoHairline, lineWidth: selected ? 2 : 1)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("safety.decision.\(decision.rawValue)")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func priorAnswers(_ appointment: Appointment, _ priorRecord: SafetyRecord) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("safety.prior")
                 .font(.headline)
+                .foregroundStyle(Color.osteoTextPrimary)
                 .accessibilityIdentifier("safety.prior")
             Text(appointment.startsAt, format: .dateTime.day().month().year())
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.osteoTextSecondary)
                 .accessibilityIdentifier("safety.prior.date")
             ForEach(priorRecord.items) { item in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.text(for: locale))
+                        .foregroundStyle(Color.osteoTextPrimary)
                     if let state = item.state {
                         Text(LocalizedStringKey(state.titleKey))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.osteoTextSecondary)
                     }
                 }
                 .accessibilityIdentifier("safety.prior.\(item.key)")
@@ -137,6 +178,7 @@ struct SafetyChecklistView: View {
                 )
             }
             .buttonStyle(.bordered)
+            .tint(Color.osteoAccent)
             .frame(maxWidth: .infinity, minHeight: 44)
             .accessibilityIdentifier("safety.confirmUnchanged")
         }
@@ -148,47 +190,32 @@ struct SafetyChecklistView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(item.text(for: locale))
                 .font(.title3)
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color.osteoTextPrimary)
             if !item.explanation(for: locale).isEmpty {
                 Text(item.explanation(for: locale))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.osteoTextSecondary)
                     .accessibilityIdentifier("safety.explanation.\(item.key)")
             }
-            HStack(spacing: 0) {
-                ForEach(Array(SafetyAnswerState.allCases.enumerated()), id: \.element) { index, state in
-                    if index > 0 {
-                        Rectangle()
-                            .fill(Color.secondary.opacity(0.35))
-                            .frame(width: 1, height: 22)
-                    }
-                    Button {
-                        onChange(SafetyChecklist.answer(record, key: item.key, state: state))
-                    } label: {
-                        Text(LocalizedStringKey(state.titleKey))
-                            .font(.body.weight(.semibold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .fill(item.state == state ? Color.accentColor.opacity(0.22) : Color.clear)
-                                    .padding(3)
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("safety.answer.\(item.key).\(state.rawValue)")
-                    .accessibilityAddTraits(item.state == state ? .isSelected : [])
-                }
-            }
-            .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .stroke(Color.secondary.opacity(0.28), lineWidth: 1)
-            }
+            OsteoChoiceChips(
+                options: SafetyAnswerState.allCases,
+                selection: answerBinding(item.key),
+                title: { LocalizedStringKey($0.titleKey) },
+                identifier: { "safety.answer.\(item.key).\($0.rawValue)" }
+            )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("safety.item.\(item.key)")
+    }
+
+    private func answerBinding(_ key: String) -> Binding<SafetyAnswerState?> {
+        Binding(
+            get: { record.items.first { $0.key == key }?.state },
+            set: { state in
+                guard let state else { return }
+                onChange(SafetyChecklist.answer(record, key: key, state: state))
+            }
+        )
     }
 }

@@ -13,12 +13,7 @@ FORBIDDEN = (
     "Color(hex:",
     ".font(.system(size:",
 )
-# Step 1-4 and Safety Checklist still own local drawing. PR 2 removes these files.
-ALLOWLIST = {
-    SCAN_ROOT / "InspectionStep.swift",
-    SCAN_ROOT / "GeneralExamStep.swift",
-    SCAN_ROOT / "SafetyChecklistView.swift",
-}
+ALLOWLIST: set[Path] = set()
 
 
 def main() -> int:
