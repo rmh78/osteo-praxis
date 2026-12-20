@@ -262,15 +262,12 @@ final class GeneralExamUITests: XCTestCase {
     }
 
     private func focus(_ element: XCUIElement, in app: XCUIApplication) {
-        let window = app.windows.firstMatch
-        let height = max(window.frame.height, 1)
-        let outside = !element.exists || !element.isHittable || element.frame.midY < 120 || element.frame.midY > height * 0.62
-        if outside {
-            let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.62))
-            let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.38))
-            start.press(forDuration: 0.02, thenDragTo: end)
+        reveal(element, in: app)
+        if element.isHittable {
+            element.tap()
+        } else {
+            element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
-        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         _ = app.keyboards.firstMatch.waitForExistence(timeout: 2)
     }
 
@@ -285,9 +282,16 @@ final class GeneralExamUITests: XCTestCase {
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         let window = app.windows.firstMatch
         let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.72))
-        let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.42))
-        if element.exists, element.isHittable { return }
-        start.press(forDuration: 0.02, thenDragTo: end)
+        let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.38))
+        for _ in 0..<16 {
+            if element.exists, element.isHittable,
+               element.frame.midY > 160,
+               element.frame.midY < window.frame.height * 0.72 {
+                return
+            }
+            start.press(forDuration: 0.02, thenDragTo: end)
+        }
+        XCTAssertTrue(element.waitForExistence(timeout: 2), element.identifier)
     }
 
     private func showHypothesisSentence(in app: XCUIApplication) {

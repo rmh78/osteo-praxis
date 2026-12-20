@@ -27,6 +27,7 @@ struct OsteoSegmentedControl<Option: Hashable>: View {
                         .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, minHeight: minHeight)
                         .background(selection == option ? Color.osteoAccent : Color.clear)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selection == option ? .isSelected : [])

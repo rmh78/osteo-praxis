@@ -15,6 +15,7 @@ struct PracticeRoot: View {
     @State private var selectedPatientID: UUID?
     @State private var columnVisibility = NavigationSplitViewVisibility.all
     @State private var appointmentPath = NavigationPath()
+    @State private var pendingAppointmentID: UUID?
     @State private var showSettings = false
     @State private var layoutWidth: CGFloat = 0
     @Environment(\.osteoTheme) private var theme
@@ -117,15 +118,19 @@ struct PracticeRoot: View {
             updateColumnVisibility()
         }
         .onChange(of: selectedPatientID) { _, _ in
-            if !appointmentPath.isEmpty {
-                appointmentPath = NavigationPath()
+            appointmentPath = NavigationPath()
+            if let pendingAppointmentID {
+                appointmentPath.append(AppointmentRoute(id: pendingAppointmentID))
+                self.pendingAppointmentID = nil
             }
         }
         .sheet(isPresented: $showSettings) {
             SafetySettingsView()
         }
         .sheet(item: $editor) { route in
-            PatientEditor(patient: route.patient)
+            PatientEditor(patient: route.patient) { outcome in
+                handleCreatedPatient(outcome)
+            }
         }
         .fullScreenCover(isPresented: $showDictation) {
             DictationTestView(session: session, lock: lock, gate: gate) {
@@ -161,6 +166,26 @@ struct PracticeRoot: View {
             selectedPatientID = nil
         }
         try? modelContext.save()
+    }
+
+    private func handleCreatedPatient(_ outcome: PatientEditorOutcome) {
+        switch outcome {
+        case .saved(let patient):
+            selectedPatientID = patient.patientID
+        case .savedAndStarted(let patient):
+            let appointment = AppointmentFactory.make(for: patient, startsAt: Date(), status: .inProgress)
+            modelContext.insert(appointment)
+            patient.updatedAt = Date()
+            try? modelContext.save()
+            pendingAppointmentID = appointment.appointmentID
+            if selectedPatientID == patient.patientID {
+                appointmentPath = NavigationPath()
+                appointmentPath.append(AppointmentRoute(id: appointment.appointmentID))
+                pendingAppointmentID = nil
+            } else {
+                selectedPatientID = patient.patientID
+            }
+        }
     }
 }
 

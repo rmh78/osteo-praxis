@@ -61,15 +61,34 @@ final class PatientUITests: XCTestCase {
         name.tap()
         name.typeText("Nora Beispiel")
         app.buttons["patient.save"].tap()
-        let row = app.descendants(matching: .any)["patient.row.Nora Beispiel"].firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
-        row.tap()
+        let detail = app.descendants(matching: .any)["patient.detail"].firstMatch
+        XCTAssertTrue(detail.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["patient.detail.name"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.descendants(matching: .any)["patient.detail.name"].firstMatch.label.contains("Nora Beispiel"), true)
         let now = app.buttons["appointment.now"]
         XCTAssertTrue(now.waitForExistence(timeout: 5))
         now.tap()
         XCTAssertTrue(app.descendants(matching: .any)["appointment.screen"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["appointment.kind.first"].firstMatch.exists)
         XCTAssertTrue(app.descendants(matching: .any)["appointment.phase.anamnesis"].firstMatch.exists)
+    }
+
+    func testSaveAndStartFirstAppointment() {
+        let app = launch(language: "de", locale: "de_DE")
+        let add = app.buttons["patient.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 30))
+        add.tap()
+        let name = app.textFields["patient.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["patient.saveAndStartFirst"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["patient.saveAndStartFirst"].label, "Speichern & Ersttermin starten")
+        name.tap()
+        name.typeText("Nora Beispiel")
+        app.buttons["patient.saveAndStartFirst"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["appointment.screen"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["appointment.kind.first"].firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["appointment.phase.anamnesis"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["appointment.step.anamnesis"].exists)
     }
 
     func testPhasesFollowUpAndHypothesisGateInGerman() {

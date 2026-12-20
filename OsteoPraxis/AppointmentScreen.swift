@@ -25,7 +25,7 @@ struct AppointmentScreen: View {
             appointmentBody
         }
         .frame(maxWidth: readableContentWidth)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color.osteoCanvas)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("appointment.screen")
@@ -163,7 +163,7 @@ struct AppointmentScreen: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollView {
-                OsteoCard {
+                Group {
                     if showsLockedSafety {
                         safetyChecklist
                     } else {
@@ -254,8 +254,7 @@ struct AppointmentScreen: View {
     }
 
     private var readableContentWidth: CGFloat {
-        let singleColumn = step != .visualFindings && step != .examination
-        if singleColumn, layoutWidth > 0, layoutWidth < theme.wideBreakpoint {
+        if layoutWidth > 0, layoutWidth < theme.wideBreakpoint {
             return theme.readableMeasure
         }
         return .infinity
@@ -276,52 +275,76 @@ struct AppointmentScreen: View {
     }
 
     private var anamnesis: some View {
-        VStack(alignment: .leading, spacing: 16) {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: theme.spacing.sm) {
             Text("appointment.phase.anamnesis")
                 .font(.headline)
+                .foregroundStyle(Color.osteoTextPrimary)
                 .accessibilityIdentifier("appointment.phase.anamnesis")
-        }
-        dictationControls
-        transcripts
-        if appointment.isFollowUp {
-            VStack(alignment: .leading, spacing: 12) {
-                updateField
-            }
-            VStack(alignment: .leading, spacing: 12) {
-                Text("appointment.prior")
-                    .font(.headline)
-                    .accessibilityIdentifier("appointment.prior")
-                if let snapshot = AnamnesisSnapshot.decode(appointment.priorAnamnesisJSON), !snapshot.lines.isEmpty {
-                    ForEach(snapshot.lines, id: \.key) { line in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(LocalizedStringKey(line.key))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            Text(verbatim: line.value)
-                                .accessibilityIdentifier("appointment.prior.\(line.key)")
+            OsteoColumns {
+                VStack(alignment: .leading, spacing: theme.spacing.sm) {
+                    OsteoCard {
+                        VStack(alignment: .leading, spacing: theme.spacing.sm) {
+                            dictationControls
+                            transcripts
                         }
                     }
-                } else {
-                    Text("appointment.prior.empty")
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier("appointment.prior.empty")
+                    if appointment.isFollowUp {
+                        OsteoCard {
+                            priorVisit
+                        }
+                    }
+                }
+            } trailing: {
+                VStack(alignment: .leading, spacing: theme.spacing.sm) {
+                    OsteoCard {
+                        VStack(alignment: .leading, spacing: theme.spacing.sm) {
+                            if appointment.isFollowUp {
+                                updateField
+                            }
+                            anamnesisField(.chiefComplaint, title: "field.chiefComplaint", text: $appointment.chiefComplaint, axis: false)
+                            anamnesisField(.sinceWhen, title: "field.sinceWhen", text: $appointment.sinceWhen)
+                            anamnesisField(.trigger, title: "field.trigger", text: $appointment.trigger)
+                            anamnesisField(.localisation, title: "field.localisation", text: $appointment.localisation)
+                            anamnesisField(.painIntensity, title: "field.painIntensity", text: $appointment.painText, axis: false)
+                            anamnesisField(.character, title: "field.character", text: $appointment.character)
+                            anamnesisField(.aggravatingFactors, title: "field.aggravatingFactors", text: $appointment.aggravatingFactors)
+                            anamnesisField(.relievingFactors, title: "field.relievingFactors", text: $appointment.relievingFactors)
+                            OsteoTextField(
+                                title: "appointment.anamnesisNote",
+                                text: $appointment.anamnesisNote,
+                                axis: .vertical,
+                                identifier: "appointment.anamnesisNote"
+                            )
+                        }
+                    }
+                    safetyChecklist
                 }
             }
         }
+    }
+
+    private var priorVisit: some View {
         VStack(alignment: .leading, spacing: 12) {
-            anamnesisField(.chiefComplaint, title: "field.chiefComplaint", text: $appointment.chiefComplaint, axis: false)
-            anamnesisField(.sinceWhen, title: "field.sinceWhen", text: $appointment.sinceWhen)
-            anamnesisField(.trigger, title: "field.trigger", text: $appointment.trigger)
-            anamnesisField(.localisation, title: "field.localisation", text: $appointment.localisation)
-            anamnesisField(.painIntensity, title: "field.painIntensity", text: $appointment.painText, axis: false)
-            anamnesisField(.character, title: "field.character", text: $appointment.character)
-            anamnesisField(.aggravatingFactors, title: "field.aggravatingFactors", text: $appointment.aggravatingFactors)
-            anamnesisField(.relievingFactors, title: "field.relievingFactors", text: $appointment.relievingFactors)
-            TextField("appointment.anamnesisNote", text: $appointment.anamnesisNote, axis: .vertical)
-                .accessibilityIdentifier("appointment.anamnesisNote")
-        }
-        safetyChecklist
+            Text("appointment.prior")
+                .font(.headline)
+                .foregroundStyle(Color.osteoTextPrimary)
+                .accessibilityIdentifier("appointment.prior")
+            if let snapshot = AnamnesisSnapshot.decode(appointment.priorAnamnesisJSON), !snapshot.lines.isEmpty {
+                ForEach(snapshot.lines, id: \.key) { line in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(LocalizedStringKey(line.key))
+                            .font(.caption)
+                            .foregroundStyle(Color.osteoTextSecondary)
+                        Text(verbatim: line.value)
+                            .foregroundStyle(Color.osteoTextPrimary)
+                            .accessibilityIdentifier("appointment.prior.\(line.key)")
+                    }
+                }
+            } else {
+                Text("appointment.prior.empty")
+                    .foregroundStyle(Color.osteoTextSecondary)
+                    .accessibilityIdentifier("appointment.prior.empty")
+            }
         }
     }
 
@@ -340,7 +363,7 @@ struct AppointmentScreen: View {
             case .preparing, .recording:
                 if case .recording = dictation.phase {
                     Text("appointment.recording")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.osteoTextSecondary)
                         .accessibilityIdentifier("appointment.dictation.recording")
                 }
                 Button {
@@ -398,16 +421,20 @@ struct AppointmentScreen: View {
 
     @ViewBuilder
     private var updateField: some View {
-        TextField("appointment.updateSinceLast", text: $appointment.updateSinceLast, axis: .vertical)
-            .onChange(of: appointment.updateSinceLast) { oldValue, newValue in
-                commitUpdateEdit(from: oldValue, to: newValue)
-            }
-            .accessibilityIdentifier("appointment.updateSinceLast")
+        OsteoTextField(
+            title: "appointment.updateSinceLast",
+            text: $appointment.updateSinceLast,
+            axis: .vertical,
+            identifier: "appointment.updateSinceLast"
+        )
+        .onChange(of: appointment.updateSinceLast) { oldValue, newValue in
+            commitUpdateEdit(from: oldValue, to: newValue)
+        }
         if note.updateDictated {
             HStack {
                 Text("appointment.dictated")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.osteoTextSecondary)
                     .accessibilityIdentifier("appointment.dictated.updateSinceLast")
                 Spacer()
                 Button("appointment.confirm") {
@@ -434,25 +461,48 @@ struct AppointmentScreen: View {
     }
 
     private var therapy: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: theme.spacing.sm) {
             Text("appointment.phase.treatment")
                 .font(.headline)
+                .foregroundStyle(Color.osteoTextPrimary)
                 .accessibilityIdentifier("appointment.phase.treatment")
-            if safetyRecord.confirmation != nil {
-                Text("safety.confirmed")
-                    .accessibilityIdentifier("safety.confirmed")
-            }
-            TextField("appointment.treatment", text: $appointment.treatmentNote, axis: .vertical)
-                .accessibilityIdentifier("appointment.treatment")
-            Picker("appointment.change", selection: changeBinding) {
-                Text("appointment.change.unset").tag(Optional<SessionChange>.none)
-                ForEach(SessionChange.allCases) { change in
-                    Text(LocalizedStringKey(change.titleKey)).tag(Optional(change))
+            OsteoColumns {
+                OsteoCard {
+                    VStack(alignment: .leading, spacing: theme.spacing.sm) {
+                        OsteoTextField(
+                            title: "appointment.treatment.note",
+                            text: $appointment.treatmentNote,
+                            axis: .vertical,
+                            identifier: "appointment.treatment"
+                        )
+                        OsteoTextField(
+                            title: "appointment.changeNote",
+                            text: $appointment.changeNote,
+                            axis: .vertical,
+                            identifier: "appointment.changeNote"
+                        )
+                    }
+                }
+            } trailing: {
+                OsteoCard {
+                    VStack(alignment: .leading, spacing: theme.spacing.sm) {
+                        if safetyRecord.confirmation != nil {
+                            Text("safety.confirmed")
+                                .foregroundStyle(Color.osteoTextPrimary)
+                                .accessibilityIdentifier("safety.confirmed")
+                        }
+                        Picker("appointment.change", selection: changeBinding) {
+                            Text("appointment.change.unset").tag(Optional<SessionChange>.none)
+                            ForEach(SessionChange.allCases) { change in
+                                Text(LocalizedStringKey(change.titleKey)).tag(Optional(change))
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("appointment.change")
+                    }
                 }
             }
-            .accessibilityIdentifier("appointment.change")
-            TextField("appointment.changeNote", text: $appointment.changeNote, axis: .vertical)
-                .accessibilityIdentifier("appointment.changeNote")
         }
     }
 
@@ -529,27 +579,33 @@ struct AppointmentScreen: View {
         let ownedByUser = !note.dictated.contains(field)
             && !text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .accessibilityIdentifier("appointment.label.\(field.rawValue)")
             if ownedByUser {
                 Text("appointment.entry")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.osteoTextSecondary)
                     .accessibilityIdentifier("appointment.entry.\(field.rawValue)")
             }
-            fieldInput(title, text: text, field: field, axis: axis)
+            OsteoTextField(
+                title: title,
+                text: text,
+                axis: axis ? .vertical : .horizontal,
+                identifier: "appointment.field.\(field.rawValue)",
+                labelIdentifier: "appointment.label.\(field.rawValue)"
+            )
+            .onChange(of: text.wrappedValue) { oldValue, newValue in
+                commitEdit(field, from: oldValue, to: newValue)
+            }
             if field == .painIntensity, case .needsCorrection = PainEntry(text: text.wrappedValue) {
                 Text("appointment.painNeedsCorrection")
                     .font(.caption)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.osteoDestructive)
                     .accessibilityIdentifier("appointment.painNeedsCorrection")
             }
             if note.dictated.contains(field) {
                 HStack {
                     Text("appointment.dictated")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.osteoTextSecondary)
                         .accessibilityIdentifier("appointment.dictated.\(field.rawValue)")
                     Spacer()
                     Button("appointment.confirm") {
@@ -561,7 +617,7 @@ struct AppointmentScreen: View {
             if let offer = note.offers[field] {
                 Text("appointment.proposal")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.osteoTextSecondary)
                     .accessibilityIdentifier("appointment.proposal.\(field.rawValue)")
                 Text(verbatim: offer)
                     .font(.callout)
@@ -578,27 +634,6 @@ struct AppointmentScreen: View {
                 }
             }
         }
-    }
-
-    @ViewBuilder
-    private func fieldInput(
-        _ title: LocalizedStringKey,
-        text: Binding<String>,
-        field: AnamnesisField,
-        axis: Bool
-    ) -> some View {
-        Group {
-            if axis {
-                TextField("", text: text, axis: .vertical)
-            } else {
-                TextField("", text: text)
-            }
-        }
-        .onChange(of: appointment[field]) { oldValue, newValue in
-            commitEdit(field, from: oldValue, to: newValue)
-        }
-        .accessibilityLabel(Text(title))
-        .accessibilityIdentifier("appointment.field.\(field.rawValue)")
     }
 
     private func commitEdit(_ field: AnamnesisField, from oldValue: String, to newValue: String) {

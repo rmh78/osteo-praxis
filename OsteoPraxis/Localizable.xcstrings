@@ -2551,6 +2551,23 @@
         }
       }
     },
+    "appointment.treatment.note": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behandlungsnotiz"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treatment note"
+          }
+        }
+      }
+    },
     "appointment.treatment": {
       "extractionState": "manual",
       "localizations": {
@@ -4927,6 +4944,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Date and status"
+          }
+        }
+      }
+    },
+    "patient.saveAndStartFirst": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichern & Ersttermin starten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save & Start First Appointment"
+          }
+        }
+      }
+    },
+    "safety.decision.selected": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgewählt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected"
           }
         }
       }
