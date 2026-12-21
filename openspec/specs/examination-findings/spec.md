@@ -42,11 +42,23 @@ missed. Leaving it empty SHALL show a non-blocking completeness hint, never a bl
 - **THEN** the stepper SHALL show step 1 as "in progress" with the hint "Kurze Zusammenfassung fehlt / Short summary missing"
 
 ### Requirement: Inspection
-Step 2 SHALL record inspection on a body sketch with Front, Back, and Side, and a female or male figure. The figure SHALL default to female. Switching the figure SHALL keep every pin. Front and Back SHALL label the patient-side edges. On Front the left edge is the patient's right. On Back those edges are swapped. Side SHALL be one neutral profile and SHALL NOT show R or L labels.
+Step 2 SHALL record inspection on a body sketch with Front, Back, and Side. The sketch SHALL follow the active patient's gender, and Step 2 SHALL NOT show a figure switcher. Changing gender SHALL keep every pin. Front and Back SHALL label the patient-side edges. On Front the left edge is the patient's right. On Back those edges are swapped. Side SHALL be one neutral profile and SHALL NOT show R or L labels.
 
 #### Scenario: Default figure
-- **WHEN** no figure is stored
+- **WHEN** the patient's gender is Not specified
 - **THEN** the sketch shows the female figure
+
+#### Scenario: Female patient
+- **WHEN** Step 2 opens for a Female patient
+- **THEN** the sketch shows the female figure and no figure switcher
+
+#### Scenario: Male patient
+- **WHEN** Step 2 opens for a Male patient
+- **THEN** the sketch shows the male figure and no figure switcher
+
+#### Scenario: Not specified
+- **WHEN** Step 2 opens for a patient whose gender is Not specified
+- **THEN** the sketch shows the female figure and no figure switcher
 
 ### Requirement: Inspection pin
 A pin SHALL store an id, the active view, normalized coordinates from 0 to 1, one category, patient side, and an optional note. The categories SHALL be posture and asymmetry, scar, skin change, swelling and edema, tissue and relief, and guarding and movement. Each category SHALL have its own color and symbol.
@@ -161,7 +173,7 @@ Step 2 SHALL keep an editable visual-findings note together with the body sketch
 - **THEN** the visual-findings note is editable and the body sketch is on the same step
 
 ### Requirement: Older visual findings stay intact
-Loading an appointment that already has a visual-findings note SHALL keep that note unchanged and SHALL start with no pins, empty breathing, skin, direction, and posture, and the female figure.
+Loading an appointment that already has a visual-findings note SHALL keep that note unchanged and SHALL start with no pins, empty breathing, skin, direction, and posture. The sketch SHALL follow the patient's gender, using the female figure when gender is Not specified.
 
 #### Scenario: Existing note
 - **WHEN** an appointment is loaded that stored only a visual-findings note

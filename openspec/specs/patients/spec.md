@@ -20,6 +20,13 @@ The app SHALL let the user create, edit, search, and archive patients. Each pati
 - **WHEN** the store has no patients
 - **THEN** the list SHALL show the empty state in the system language
 
+### Requirement: Patient gender
+Each patient SHALL have a gender of Female, Male, or Not specified. A new patient SHALL default to Not specified. The patient editor SHALL expose gender for create and edit.
+
+#### Scenario: Save gender
+- **WHEN** the user sets gender to Female, Male, or Not specified and taps Save
+- **THEN** the stored patient SHALL keep that gender
+
 ### Requirement: Consent record (GDPR Art. 9) (planned)
 Each patient SHALL have a consent record (date, version of consent text, how obtained: paper/signature on iPad,
 optional scanned/signed PDF). Starting a case for a patient without valid consent SHALL show a blocking
@@ -65,6 +72,13 @@ The appointment screen SHALL present Delete with a confirmation. Confirming SHAL
 #### Scenario: Delete one appointment
 - **WHEN** the osteopath confirms appointment delete
 - **THEN** that row is gone and the patient remains
+
+### Requirement: Sample patient gender
+The synthetic seed SHALL set Ada Beispiel to Female and Theo Müller to Male.
+
+#### Scenario: Seed genders
+- **WHEN** the sample seed is installed
+- **THEN** Ada Beispiel SHALL be Female and Theo Müller SHALL be Male
 
 ### Requirement: Sample patient build flag
 A TestFlight build SHALL compile the fictional seed patients and SHALL install them when the store is empty.
