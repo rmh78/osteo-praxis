@@ -18,9 +18,11 @@ struct OsteoChoiceChips<Option: Hashable>: View {
                     Text(title(option))
                         .font(.body.weight(.semibold))
                         .foregroundStyle(selected ? Color.osteoAccentInk : Color.osteoTextPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .padding(.horizontal, theme.spacing.sm)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.85)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, theme.spacing.xs)
                         .frame(maxWidth: .infinity, minHeight: minHeight)
                         .background(
                             selected ? Color.osteoAccent : Color.osteoSubtle,

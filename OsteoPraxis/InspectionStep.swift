@@ -11,7 +11,7 @@ struct InspectionStep: View {
     @State private var selectedPinID: UUID?
     @State private var dragPinID: UUID?
     @State private var dragMarkRole: InspectionSketchMarkRole = .stored
-    @State private var pickerBlockHeight: CGFloat = 236
+    @State private var pickerBlockHeight: CGFloat = 112
 
     private var isWide: Bool {
         layoutWidth >= theme.wideBreakpoint
@@ -20,19 +20,21 @@ struct InspectionStep: View {
     var body: some View {
         Group {
             if isWide {
-                HStack(alignment: .top, spacing: theme.spacing.sm) {
-                    OsteoCard {
-                        sketchChrome
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                GeometryReader { geo in
+                    HStack(alignment: .top, spacing: theme.spacing.sm) {
+                        OsteoCard(fillsHeight: true) {
+                            sketchChrome(availableHeight: geo.size.height - theme.spacing.sm * 2)
+                        }
+                        .frame(maxWidth: 420, maxHeight: .infinity, alignment: .top)
+                        .frame(height: geo.size.height, alignment: .top)
+                        ScrollView {
+                            fields
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                        .scrollDismissesKeyboard(.immediately)
                     }
-                    .frame(maxWidth: 420, maxHeight: .infinity, alignment: .top)
-                    ScrollView {
-                        fields
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                    .scrollDismissesKeyboard(.immediately)
+                    .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .padding(theme.spacing.sm)
             } else {
                 ScrollView {
@@ -57,6 +59,11 @@ struct InspectionStep: View {
 
     private var fields: some View {
         VStack(alignment: .leading, spacing: theme.spacing.sm) {
+            if isWide {
+                OsteoCard {
+                    categoryPicker
+                }
+            }
             ForEach(visiblePins) { pin in
                 OsteoCard {
                     pinRow(pin)
@@ -69,31 +76,31 @@ struct InspectionStep: View {
     }
 
     private var sketchChrome: some View {
-        Group {
-            if isWide {
-                GeometryReader { geo in
-                    VStack(alignment: .leading, spacing: theme.spacing.sm) {
-                        pickerBlock
-                        sketchWithEdges
-                            .frame(height: wideSketchHeight(in: geo.size.height), alignment: .top)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                }
+        sketchChrome(availableHeight: nil)
+    }
+
+    private func sketchChrome(availableHeight: CGFloat?) -> some View {
+        VStack(alignment: .leading, spacing: theme.spacing.sm) {
+            pickerBlock
+            if let availableHeight {
+                sketchWithEdges
+                    .frame(height: wideSketchHeight(in: availableHeight), alignment: .top)
             } else {
-                VStack(alignment: .leading, spacing: theme.spacing.sm) {
-                    pickerBlock
-                    sketchWithEdges
-                }
+                sketchWithEdges
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: availableHeight == nil ? nil : .infinity, alignment: .top)
     }
 
     private var pickerBlock: some View {
         VStack(alignment: .leading, spacing: theme.spacing.sm) {
             figurePicker
             viewPicker
-            categoryPicker
+            if !isWide {
+                categoryPicker
+            }
         }
+        .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height
         } action: { height in
@@ -102,7 +109,7 @@ struct InspectionStep: View {
     }
 
     private func wideSketchHeight(in total: CGFloat) -> CGFloat {
-        min(BodySketchCanvas.height, max(240, total - pickerBlockHeight - theme.spacing.sm))
+        min(BodySketchCanvas.height, max(280, total - pickerBlockHeight - theme.spacing.sm))
     }
 
     private var figurePicker: some View {
@@ -149,8 +156,9 @@ struct InspectionStep: View {
                         Text(LocalizedStringKey(style.titleKey))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(Color.osteoTextPrimary)
-                            .lineLimit(2)
+                            .lineLimit(3)
                             .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .padding(.horizontal, 8)
@@ -170,11 +178,11 @@ struct InspectionStep: View {
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
+        .accessibilityIdentifier("appointment.inspection.categories")
     }
 
     private var categoryColumns: [GridItem] {
-        let count = isWide ? 3 : 2
-        return Array(repeating: GridItem(.flexible(), spacing: 8), count: count)
+        Array(repeating: GridItem(.flexible(), spacing: 8), count: 2)
     }
 
     private var sketchWithEdges: some View {

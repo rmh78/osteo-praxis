@@ -7,9 +7,38 @@ struct SafetyChecklistView: View {
     var onChange: (SafetyRecord) -> Void
     @Environment(\.locale) private var locale
     @Environment(\.osteoTheme) private var theme
+    @Environment(\.osteoLayoutWidth) private var layoutWidth
     @State private var rationaleDraft = ""
 
+    private var isWide: Bool {
+        layoutWidth >= theme.wideBreakpoint
+    }
+
     var body: some View {
+        Group {
+            if isWide, let prior, let priorRecord {
+                OsteoColumns {
+                    checklistColumn(includePrior: false)
+                } trailing: {
+                    OsteoCard {
+                        priorAnswers(prior, priorRecord)
+                    }
+                }
+            } else {
+                checklistColumn(includePrior: true)
+                    .frame(maxWidth: isWide ? theme.readableMeasure : .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: isWide ? .center : .leading)
+            }
+        }
+        .onAppear { rationaleDraft = record.rationale }
+        .onChange(of: record.rationale) { _, newValue in
+            if newValue != rationaleDraft {
+                rationaleDraft = newValue
+            }
+        }
+    }
+
+    private func checklistColumn(includePrior: Bool) -> some View {
         VStack(alignment: .leading, spacing: theme.spacing.sm) {
             OsteoCard {
                 header
@@ -17,7 +46,7 @@ struct SafetyChecklistView: View {
             if !SafetyChecklist.isComplete(record) {
                 remaining
             }
-            if let prior, let priorRecord {
+            if includePrior, let prior, let priorRecord {
                 OsteoCard {
                     priorAnswers(prior, priorRecord)
                 }
@@ -37,12 +66,6 @@ struct SafetyChecklistView: View {
                 OsteoCard {
                     itemRow(item)
                 }
-            }
-        }
-        .onAppear { rationaleDraft = record.rationale }
-        .onChange(of: record.rationale) { _, newValue in
-            if newValue != rationaleDraft {
-                rationaleDraft = newValue
             }
         }
     }

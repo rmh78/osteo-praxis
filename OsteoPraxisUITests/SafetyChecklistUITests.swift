@@ -133,9 +133,7 @@ final class SafetyChecklistUITests: XCTestCase {
 
     func testSettingsCustomItemAppearsOnANewAppointment() {
         let app = launch(language: "de", locale: "de_DE", seed: true)
-        let settings = app.descendants(matching: .any)["settings.open"].firstMatch
-        XCTAssertTrue(settings.waitForExistence(timeout: 30))
-        settings.tap()
+        openSettings(in: app)
         XCTAssertTrue(app.descendants(matching: .any)["settings.screen"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["safety.catalog"].firstMatch.exists)
 
@@ -157,6 +155,15 @@ final class SafetyChecklistUITests: XCTestCase {
         reveal(custom, in: app)
         XCTAssertTrue(custom.waitForExistence(timeout: 5))
         attach(app, name: "safety-settings-de")
+    }
+
+    private func openSettings(in app: XCUIApplication) {
+        let more = app.descendants(matching: .any)["patient.more"].firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 30))
+        more.tap()
+        let settings = app.descendants(matching: .any)["settings.open"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        settings.tap()
     }
 
     private func answer(_ key: String, _ state: String, in app: XCUIApplication) {
