@@ -24,12 +24,14 @@ enum PracticeSeed {
             name: "Ada Beispiel",
             dateOfBirth: date(1984, 3, 12),
             contactNote: "Nur Testdaten, keine echte Person",
+            gender: .female,
             now: date(2026, 1, 1)
         )
         let theo = Patient(
             name: "Theo Müller",
             dateOfBirth: date(1979, 11, 2),
             contactNote: "",
+            gender: .male,
             now: date(2026, 1, 2)
         )
         context.insert(ada)

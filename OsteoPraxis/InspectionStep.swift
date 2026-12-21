@@ -11,7 +11,7 @@ struct InspectionStep: View {
     @State private var selectedPinID: UUID?
     @State private var dragPinID: UUID?
     @State private var dragMarkRole: InspectionSketchMarkRole = .stored
-    @State private var pickerBlockHeight: CGFloat = 112
+    @State private var pickerBlockHeight: CGFloat = 44
 
     private var isWide: Bool {
         layoutWidth >= theme.wideBreakpoint
@@ -94,7 +94,6 @@ struct InspectionStep: View {
 
     private var pickerBlock: some View {
         VStack(alignment: .leading, spacing: theme.spacing.sm) {
-            figurePicker
             viewPicker
             if !isWide {
                 categoryPicker
@@ -112,28 +111,12 @@ struct InspectionStep: View {
         min(BodySketchCanvas.height, max(280, total - pickerBlockHeight - theme.spacing.sm))
     }
 
-    private var figurePicker: some View {
-        OsteoSegmentedControl(
-            options: InspectionBodyFigure.allCases,
-            selection: figureBinding,
-            title: { LocalizedStringKey($0.titleKey) },
-            identifier: { "appointment.inspection.figure.\($0.rawValue)" }
-        )
-    }
-
     private var viewPicker: some View {
         OsteoSegmentedControl(
             options: BodySketchView.allCases,
             selection: $activeView,
             title: { LocalizedStringKey($0.titleKey) },
             identifier: { "appointment.inspection.view.\($0.rawValue)" }
-        )
-    }
-
-    private var figureBinding: Binding<InspectionBodyFigure> {
-        Binding(
-            get: { appointment.inspectionFigure },
-            set: { appointment.inspectionFigure = $0 }
         )
     }
 
@@ -226,7 +209,7 @@ struct InspectionStep: View {
                     .accessibilityElement()
                     .accessibilityIdentifier("appointment.inspection.sketch")
                     .accessibilityLabel(Text("appointment.inspection.sketch"))
-                    .accessibilityValue(Text("\(appointment.inspectionPins.count)"))
+                    .accessibilityValue(Text(appointment.inspectionFigure.rawValue))
             }
     }
 

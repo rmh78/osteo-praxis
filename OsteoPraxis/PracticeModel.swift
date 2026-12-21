@@ -1,6 +1,23 @@
 import Foundation
 import SwiftData
 
+enum PatientGender: String, Codable, CaseIterable, Identifiable, Sendable {
+    case female
+    case male
+    case notSpecified
+
+    var id: String { rawValue }
+
+    var titleKey: String { "patient.gender.\(rawValue)" }
+
+    var bodyFigure: InspectionBodyFigure {
+        switch self {
+        case .female, .notSpecified: .female
+        case .male: .male
+        }
+    }
+}
+
 enum AppointmentStatus: String, Codable, CaseIterable, Identifiable, Sendable {
     case planned
     case inProgress
@@ -178,6 +195,7 @@ final class Patient {
     var patientID: UUID = UUID()
     var name: String = ""
     var dateOfBirth: Date = Date(timeIntervalSince1970: 0)
+    var genderRaw: String = PatientGender.notSpecified.rawValue
     var contactNote: String = ""
     var createdAt: Date = Date(timeIntervalSince1970: 0)
     var updatedAt: Date = Date(timeIntervalSince1970: 0)
@@ -185,14 +203,26 @@ final class Patient {
     @Relationship(deleteRule: .cascade, inverse: \Appointment.patient)
     var appointments: [Appointment] = []
 
-    init(name: String, dateOfBirth: Date, contactNote: String = "", now: Date = Date()) {
+    init(
+        name: String,
+        dateOfBirth: Date,
+        contactNote: String = "",
+        gender: PatientGender = .notSpecified,
+        now: Date = Date()
+    ) {
         self.patientID = UUID()
         self.name = name
         self.dateOfBirth = dateOfBirth
+        self.genderRaw = gender.rawValue
         self.contactNote = contactNote
         self.createdAt = now
         self.updatedAt = now
         self.appointments = []
+    }
+
+    var gender: PatientGender {
+        get { PatientGender(rawValue: genderRaw) ?? .notSpecified }
+        set { genderRaw = newValue.rawValue }
     }
 }
 
@@ -217,7 +247,6 @@ final class Appointment {
     var breathing: String = ""
     var skin: String = ""
     var inspectionDirectionRaw: String = ""
-    var inspectionFigureRaw: String = ""
     var postureTypeRaw: String = ""
     var inspectionPinsJSON: String = "[]"
     var examinationNote: String = ""
@@ -261,8 +290,7 @@ final class Appointment {
     }
 
     var inspectionFigure: InspectionBodyFigure {
-        get { InspectionBodyFigure(rawValue: inspectionFigureRaw) ?? .female }
-        set { inspectionFigureRaw = newValue.rawValue }
+        patient?.gender.bodyFigure ?? .female
     }
 
     var postureType: PostureType? {

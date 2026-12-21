@@ -206,6 +206,12 @@ struct InspectionPinsCodecTests {
         #expect(InspectionBodyFigure.allCases.count * BodySketchView.allCases.count == 6)
     }
 
+    @Test func patientGenderMapsToTheBodySketch() {
+        #expect(PatientGender.female.bodyFigure == .female)
+        #expect(PatientGender.male.bodyFigure == .male)
+        #expect(PatientGender.notSpecified.bodyFigure == .female)
+    }
+
     @Test func invalidJSONDecodesToAnEmptyPinList() {
         #expect(InspectionPins.decode("").isEmpty)
         #expect(InspectionPins.decode("not json").isEmpty)
@@ -219,7 +225,11 @@ struct InspectionStoreTests {
     @Test func saveAndFetchPinsDirectionPostureBreathingSkinAndNote() throws {
         let container = try AppModelContainer.make(inMemory: true)
         let context = ModelContext(container)
-        let patient = Patient(name: "Ada Beispiel", dateOfBirth: Date(timeIntervalSince1970: 0))
+        let patient = Patient(
+            name: "Ada Beispiel",
+            dateOfBirth: Date(timeIntervalSince1970: 0),
+            gender: .female
+        )
         context.insert(patient)
         let appointment = AppointmentFactory.make(
             for: patient,
@@ -252,12 +262,12 @@ struct InspectionStoreTests {
         #expect(row.skin == "unauffaellig")
         #expect(row.inspectionDirection == .feetToHead)
         #expect(row.inspectionFigure == .female)
-        appointment.inspectionFigure = .male
+        patient.gender = .male
         let pinsBefore = appointment.inspectionPins
         try context.save()
         let maleRow = try #require(try context.fetch(FetchDescriptor<Appointment>()).first)
         #expect(maleRow.inspectionFigure == .male)
-        #expect(maleRow.inspectionFigureRaw == "male")
+        #expect(maleRow.patient?.gender == .male)
         #expect(maleRow.inspectionPins == pinsBefore)
         #expect(row.postureType == .anterior)
         #expect(row.inspectionPins.count == 1)
@@ -293,9 +303,10 @@ struct InspectionStoreTests {
         #expect(row.inspectionDirection == nil)
         #expect(row.postureType == nil)
         #expect(row.inspectionPinsJSON == "[]")
-        #expect(row.inspectionFigureRaw.isEmpty)
+        #expect(row.patient?.gender == .notSpecified)
         #expect(row.inspectionFigure == .female)
-        row.inspectionFigureRaw = "other"
+        patient.genderRaw = "other"
+        #expect(patient.gender == .notSpecified)
         #expect(row.inspectionFigure == .female)
     }
 }

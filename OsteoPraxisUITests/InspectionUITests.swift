@@ -11,12 +11,12 @@ final class InspectionUITests: XCTestCase {
         let app = launch(language: "de", locale: "de_DE")
         openInspection(in: app)
 
-        let female = app.buttons["appointment.inspection.figure.female"]
-        XCTAssertTrue(female.waitForExistence(timeout: 5))
-        XCTAssertEqual(female.label, "Frau")
+        XCTAssertFalse(app.buttons["appointment.inspection.figure.female"].exists)
+        XCTAssertFalse(app.buttons["appointment.inspection.figure.male"].exists)
 
         let sketch = app.descendants(matching: .any)["appointment.inspection.sketch"].firstMatch
         XCTAssertTrue(sketch.waitForExistence(timeout: 5))
+        XCTAssertEqual(sketch.value as? String, "female")
         let edgeR = app.staticTexts["appointment.inspection.edge.r"]
         let edgeL = app.staticTexts["appointment.inspection.edge.l"]
         XCTAssertTrue(edgeR.waitForExistence(timeout: 5))
@@ -89,13 +89,12 @@ final class InspectionUITests: XCTestCase {
         XCTAssertTrue(front.waitForExistence(timeout: 5))
         XCTAssertEqual(front.label, "Front")
 
-        let male = app.buttons["appointment.inspection.figure.male"]
-        XCTAssertTrue(male.waitForExistence(timeout: 5))
-        XCTAssertEqual(male.label, "Male")
-        male.tap()
+        XCTAssertFalse(app.buttons["appointment.inspection.figure.female"].exists)
+        XCTAssertFalse(app.buttons["appointment.inspection.figure.male"].exists)
 
         let sketch = app.descendants(matching: .any)["appointment.inspection.sketch"].firstMatch
         XCTAssertTrue(sketch.waitForExistence(timeout: 5))
+        XCTAssertEqual(sketch.value as? String, "female")
         tapSketch(sketch, x: 0.25, y: 0.4, in: app)
         XCTAssertTrue(row(in: app).waitForExistence(timeout: 5), app.debugDescription)
         assertEditorRow(
