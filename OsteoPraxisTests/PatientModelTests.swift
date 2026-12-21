@@ -80,12 +80,14 @@ struct PatientStoreTests {
 
         created.name = "Ada Müller"
         created.contactNote = ""
+        created.gender = .female
         created.updatedAt = Date(timeIntervalSince1970: 40)
         try context.save()
 
         let stored = try context.fetch(FetchDescriptor<Patient>())
         #expect(stored.count == 1)
         #expect(stored.first?.name == "Ada Müller")
+        #expect(stored.first?.gender == .female)
         #expect(stored.first?.contactNote.isEmpty == true)
         #expect(stored.first?.updatedAt == Date(timeIntervalSince1970: 40))
         let names = stored.map(\.name).filter { PatientSearch.matches(name: $0, query: "mül") }

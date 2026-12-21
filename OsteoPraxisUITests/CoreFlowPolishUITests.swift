@@ -96,7 +96,8 @@ final class CoreFlowPolishUITests: XCTestCase {
         setOrientation(.landscapeLeft, in: app)
         XCTAssertTrue(sketch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["appointment.step.visual"].isHittable)
-        XCTAssertTrue(app.buttons["appointment.inspection.figure.female"].exists)
+        XCTAssertFalse(app.buttons["appointment.inspection.figure.female"].exists)
+        XCTAssertFalse(app.buttons["appointment.inspection.figure.male"].exists)
         XCTAssertTrue(app.buttons["appointment.inspection.view.front"].exists)
         assertChipLabels(labels, in: app)
 
@@ -105,8 +106,8 @@ final class CoreFlowPolishUITests: XCTestCase {
         XCTAssertGreaterThan(landscapeChip.frame.midX, sketch.frame.midX)
         XCTAssertGreaterThan(sketch.frame.height, 300)
         XCTAssertGreaterThan(sketch.frame.height, landscapeChip.frame.height * 4)
-        let figure = app.buttons["appointment.inspection.figure.female"]
-        let leftCardHeight = sketch.frame.maxY - figure.frame.minY
+        let view = app.buttons["appointment.inspection.view.front"]
+        let leftCardHeight = sketch.frame.maxY - view.frame.minY
         XCTAssertGreaterThan(sketch.frame.height / leftCardHeight, 0.55)
         XCTAssertTrue(app.descendants(matching: .any)["appointment.inspection.edge.r"].firstMatch.exists)
         XCTAssertTrue(app.descendants(matching: .any)["appointment.inspection.edge.l"].firstMatch.exists)

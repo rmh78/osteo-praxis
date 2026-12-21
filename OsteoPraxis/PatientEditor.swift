@@ -15,6 +15,7 @@ struct PatientEditor: View {
     var onComplete: ((PatientEditorOutcome) -> Void)?
     @State private var name: String
     @State private var birthDate: Date
+    @State private var gender: PatientGender
     @State private var contactNote: String
 
     init(patient: Patient?, onComplete: ((PatientEditorOutcome) -> Void)? = nil) {
@@ -22,6 +23,7 @@ struct PatientEditor: View {
         self.onComplete = onComplete
         _name = State(initialValue: patient?.name ?? "")
         _birthDate = State(initialValue: patient?.dateOfBirth ?? PatientEditor.defaultBirthDate)
+        _gender = State(initialValue: patient?.gender ?? .notSpecified)
         _contactNote = State(initialValue: patient?.contactNote ?? "")
     }
 
@@ -38,6 +40,19 @@ struct PatientEditor: View {
                         DatePicker("patient.birthDate", selection: $birthDate, displayedComponents: .date)
                             .frame(minHeight: 44)
                             .accessibilityIdentifier("patient.birthDate")
+                        VStack(alignment: .leading, spacing: theme.spacing.xs) {
+                            Text("patient.gender")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Color.osteoTextPrimary)
+                            OsteoSegmentedControl(
+                                options: PatientGender.allCases,
+                                selection: $gender,
+                                title: { LocalizedStringKey($0.titleKey) },
+                                identifier: { "patient.gender.\($0.rawValue)" }
+                            )
+                        }
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("patient.gender")
                         OsteoTextField(
                             title: "patient.contact",
                             text: $contactNote,
@@ -88,6 +103,7 @@ struct PatientEditor: View {
         if let patient {
             patient.name = trimmed
             patient.dateOfBirth = birthDate
+            patient.gender = gender
             patient.contactNote = contactNote.trimmingCharacters(in: .whitespacesAndNewlines)
             patient.updatedAt = now
             saved = patient
@@ -96,6 +112,7 @@ struct PatientEditor: View {
                 name: trimmed,
                 dateOfBirth: birthDate,
                 contactNote: contactNote.trimmingCharacters(in: .whitespacesAndNewlines),
+                gender: gender,
                 now: now
             )
             modelContext.insert(created)

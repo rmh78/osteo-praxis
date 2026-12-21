@@ -16,8 +16,6 @@ enum InspectionBodyFigure: String, Codable, CaseIterable, Identifiable, Sendable
 
     var id: String { rawValue }
 
-    var titleKey: String { "appointment.inspection.figure.\(rawValue)" }
-
     func assetName(for view: BodySketchView) -> String {
         switch (self, view) {
         case (.female, .front): "BodySketchFemaleFront"
