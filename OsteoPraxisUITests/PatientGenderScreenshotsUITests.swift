@@ -72,7 +72,7 @@ final class PatientGenderScreenshotsUITests: XCTestCase {
         app.buttons["appointment.step.visual"].tap()
         let sketch = app.descendants(matching: .any)["appointment.inspection.sketch"].firstMatch
         XCTAssertTrue(sketch.waitForExistence(timeout: 5))
-        XCTAssertEqual(sketch.value as? String, figure)
+        XCTAssertTrue(app.descendants(matching: .any)["appointment.inspection.bodyFigure.\(figure)"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["appointment.inspection.figure.female"].exists)
         XCTAssertFalse(app.buttons["appointment.inspection.figure.male"].exists)
         capture(app, name: "\(name)-portrait-\(suffix)")

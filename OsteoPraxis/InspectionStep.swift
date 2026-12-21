@@ -205,11 +205,17 @@ struct InspectionStep: View {
             )
             .contentShape(Rectangle())
             .background {
-                Color.clear
-                    .accessibilityElement()
-                    .accessibilityIdentifier("appointment.inspection.sketch")
-                    .accessibilityLabel(Text("appointment.inspection.sketch"))
-                    .accessibilityValue(Text(appointment.inspectionFigure.rawValue))
+                ZStack {
+                    Color.clear
+                        .accessibilityElement()
+                        .accessibilityIdentifier("appointment.inspection.sketch")
+                        .accessibilityLabel(Text("appointment.inspection.sketch"))
+                        .accessibilityValue(Text("\(appointment.inspectionPins.count)"))
+                    Color.clear
+                        .accessibilityElement()
+                        .accessibilityIdentifier("appointment.inspection.bodyFigure.\(appointment.inspectionFigure.rawValue)")
+                        .accessibilityLabel(Text(LocalizedStringKey(appointment.patient?.gender.titleKey ?? PatientGender.notSpecified.titleKey)))
+                }
             }
     }
 

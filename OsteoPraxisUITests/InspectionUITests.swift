@@ -16,7 +16,8 @@ final class InspectionUITests: XCTestCase {
 
         let sketch = app.descendants(matching: .any)["appointment.inspection.sketch"].firstMatch
         XCTAssertTrue(sketch.waitForExistence(timeout: 5))
-        XCTAssertEqual(sketch.value as? String, "female")
+        XCTAssertTrue(app.descendants(matching: .any)["appointment.inspection.bodyFigure.female"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(sketch.value as? String, "0")
         let edgeR = app.staticTexts["appointment.inspection.edge.r"]
         let edgeL = app.staticTexts["appointment.inspection.edge.l"]
         XCTAssertTrue(edgeR.waitForExistence(timeout: 5))
@@ -94,7 +95,8 @@ final class InspectionUITests: XCTestCase {
 
         let sketch = app.descendants(matching: .any)["appointment.inspection.sketch"].firstMatch
         XCTAssertTrue(sketch.waitForExistence(timeout: 5))
-        XCTAssertEqual(sketch.value as? String, "female")
+        XCTAssertTrue(app.descendants(matching: .any)["appointment.inspection.bodyFigure.female"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(sketch.value as? String, "0")
         tapSketch(sketch, x: 0.25, y: 0.4, in: app)
         XCTAssertTrue(row(in: app).waitForExistence(timeout: 5), app.debugDescription)
         assertEditorRow(

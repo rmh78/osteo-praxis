@@ -146,7 +146,8 @@ final class PatientGenderUITests: XCTestCase {
     private func assertSketch(_ figure: String, in app: XCUIApplication) {
         let sketch = app.descendants(matching: .any)["appointment.inspection.sketch"].firstMatch
         XCTAssertTrue(sketch.waitForExistence(timeout: 5))
-        XCTAssertEqual(sketch.value as? String, figure)
+        XCTAssertTrue(app.descendants(matching: .any)["appointment.inspection.bodyFigure.\(figure)"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(sketch.value as? String, "0")
     }
 
     private func assertNoFigureSwitcher(in app: XCUIApplication) {
