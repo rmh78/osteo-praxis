@@ -57,6 +57,11 @@ struct InspectionStep: View {
 
     private var fields: some View {
         VStack(alignment: .leading, spacing: theme.spacing.sm) {
+            if isWide {
+                OsteoCard {
+                    categoryPicker
+                }
+            }
             ForEach(visiblePins) { pin in
                 OsteoCard {
                     pinRow(pin)
@@ -92,7 +97,9 @@ struct InspectionStep: View {
         VStack(alignment: .leading, spacing: theme.spacing.sm) {
             figurePicker
             viewPicker
-            categoryPicker
+            if !isWide {
+                categoryPicker
+            }
         }
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height
@@ -149,8 +156,9 @@ struct InspectionStep: View {
                         Text(LocalizedStringKey(style.titleKey))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(Color.osteoTextPrimary)
-                            .lineLimit(2)
+                            .lineLimit(3)
                             .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .padding(.horizontal, 8)
@@ -170,11 +178,11 @@ struct InspectionStep: View {
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
+        .accessibilityIdentifier("appointment.inspection.categories")
     }
 
     private var categoryColumns: [GridItem] {
-        let count = isWide ? 3 : 2
-        return Array(repeating: GridItem(.flexible(), spacing: 8), count: count)
+        Array(repeating: GridItem(.flexible(), spacing: 8), count: 2)
     }
 
     private var sketchWithEdges: some View {

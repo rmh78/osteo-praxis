@@ -76,21 +76,27 @@ struct PracticeRoot: View {
                             .accessibilityIdentifier("practice.openDictation")
                     }
                 }
-                ToolbarItemGroup(placement: .primaryAction) {
-                    Button("settings.open", systemImage: "gearshape") { showSettings = true }
-                        .accessibilityIdentifier("settings.open")
+                ToolbarItem(placement: .primaryAction) {
                     Button("patient.add", systemImage: "plus") {
                         editor = .create
                     }
                     .accessibilityIdentifier("patient.add")
                 }
-                ToolbarItem(placement: .secondaryAction) {
-                    Button("patient.showArchived") {
-                        showArchived.toggle()
-                        selectedPatientID = nil
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Button("settings.open", systemImage: "gearshape") { showSettings = true }
+                            .accessibilityIdentifier("settings.open")
+                        Button("patient.showArchived") {
+                            showArchived.toggle()
+                            selectedPatientID = nil
+                        }
+                        .accessibilityIdentifier("patient.showArchived")
+                        .accessibilityAddTraits(showArchived ? .isSelected : [])
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
                     }
-                    .accessibilityIdentifier("patient.showArchived")
-                    .accessibilityAddTraits(showArchived ? .isSelected : [])
+                    .accessibilityIdentifier("patient.more")
+                    .accessibilityLabel(Text("patient.more"))
                 }
             }
             .accessibilityIdentifier("patient.list")
