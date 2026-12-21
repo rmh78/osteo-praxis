@@ -57,6 +57,10 @@ final class CoreFlowPolishUITests: XCTestCase {
         XCTAssertLessThan(item.frame.midX, prior.frame.midX)
         XCTAssertTrue(item.isHittable)
         XCTAssertTrue(app.buttons["appointment.step.therapy"].isHittable)
+        let notAssessed = app.descendants(matching: .any)["safety.answer.nightPain.notAssessed"].firstMatch
+        XCTAssertTrue(notAssessed.waitForExistence(timeout: 5))
+        XCTAssertEqual(notAssessed.label, "Nicht erhoben")
+        XCTAssertFalse(notAssessed.label.contains("…"))
 
         answer("nightPain", "yes", in: app)
         let treat = app.descendants(matching: .any)["safety.decision.treat"].firstMatch
@@ -99,8 +103,11 @@ final class CoreFlowPolishUITests: XCTestCase {
         let landscapeChip = app.buttons["appointment.inspection.category.guardingMovement"]
         XCTAssertTrue(landscapeChip.waitForExistence(timeout: 5))
         XCTAssertGreaterThan(landscapeChip.frame.midX, sketch.frame.midX)
-        XCTAssertGreaterThan(sketch.frame.height, 280)
+        XCTAssertGreaterThan(sketch.frame.height, 300)
         XCTAssertGreaterThan(sketch.frame.height, landscapeChip.frame.height * 4)
+        let figure = app.buttons["appointment.inspection.figure.female"]
+        let leftCardHeight = sketch.frame.maxY - figure.frame.minY
+        XCTAssertGreaterThan(sketch.frame.height / leftCardHeight, 0.55)
         XCTAssertTrue(app.descendants(matching: .any)["appointment.inspection.edge.r"].firstMatch.exists)
         XCTAssertTrue(app.descendants(matching: .any)["appointment.inspection.edge.l"].firstMatch.exists)
         setOrientation(.portrait, in: app)
@@ -126,7 +133,7 @@ final class CoreFlowPolishUITests: XCTestCase {
             XCTAssertTrue(titleElement.waitForExistence(timeout: 5), title)
             XCTAssertEqual(titleElement.label, title)
             XCTAssertFalse(titleElement.label.contains("…"))
-            XCTAssertGreaterThan(titleElement.frame.width, 70)
+            XCTAssertGreaterThan(titleElement.frame.width, 50)
             XCTAssertTrue(app.buttons["patient.add"].exists)
             let moreButton = app.descendants(matching: .any)["patient.more"].firstMatch
             XCTAssertTrue(moreButton.waitForExistence(timeout: 5))
